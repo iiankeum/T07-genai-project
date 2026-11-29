@@ -29,7 +29,7 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(data["calls_with_unwarned_error"], 1)
         self.assertEqual(data["calls_with_unsure_fields"], 2)
         self.assertEqual(data["fields"], dict(
-            recorded=8, judged=5, warned_wrong=1, unwarned_wrong=2,
+            recorded=8, judged=5, correct=2, warned_wrong=1, unwarned_wrong=2,
             warned_correct=1, unsure=2, not_applicable=1,
         ))
         self.assertEqual(data["by_field"]["part"]["unwarned_wrong"], 1)
@@ -75,6 +75,30 @@ class AuditTest(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertNotIn(marker, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_plate_and_vehicle_keep_separate_counts(self):
+        data = summarize([
+            ["C001", "vehicle", "correct", "no"],
+            ["C001", "plate", "wrong", "yes"],
+            ["C002", "plate", "wrong", "no"],
+        ])
+        self.assertEqual(data["by_field"]["vehicle"]["correct"], 1)
+        self.assertEqual(data["by_field"]["plate"]["warned_wrong"], 1)
+        self.assertEqual(data["by_field"]["plate"]["unwarned_wrong"], 1)
+        self.assertEqual(data["calls_with_unwarned_error"], 1)
+
+    def test_excel_blank_line_spacing_and_case_through_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "synthetic.csv"
+            file.write_bytes((
+                ",".join(HEADER) + "\r\n\r\n"
+                "C001, plate , Correct , YES \r\n"
+                "C002,vehicle, WRONG, No\r\n"
+            ).encode("utf-8-sig"))
+            result = self.run_cli(file)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            counts = json.loads(result.stdout)["fields"]
+            self.assertEqual((counts["correct"], counts["warned_correct"], counts["unwarned_wrong"]), (1, 1, 1))
 
     def test_utf8_bom(self):
         with tempfile.TemporaryDirectory() as directory:

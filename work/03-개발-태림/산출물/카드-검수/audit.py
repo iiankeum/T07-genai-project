@@ -8,7 +8,7 @@ from pathlib import Path
 
 HEADER = ["call_id", "field", "judgment", "warning"]
 CALL_ID = re.compile(r"C[0-9]{3,6}", re.ASCII)
-FIELD = re.compile(r"(customer|vehicle|delivery|(?:part|quantity):[0-9]{2})", re.ASCII)
+FIELD = re.compile(r"(customer|vehicle|plate|delivery|(?:part|quantity):[0-9]{2})", re.ASCII)
 DECIDED = {"correct", "wrong"}
 
 
@@ -20,9 +20,12 @@ def summarize(rows):
     silent_calls = set()
     unsure_calls = set()
     for line, row in enumerate(rows, 2):
+        if not row:
+            continue
         if len(row) != len(HEADER):
             raise ValueError(f"{line}행: 열 개수가 다릅니다.")
-        call_id, field, judgment, warning = row
+        call_id, field, judgment, warning = (value.strip() for value in row)
+        judgment, warning = judgment.lower(), warning.lower()
         if not CALL_ID.fullmatch(call_id):
             raise ValueError(f"{line}행: 통화에는 C001 형식의 시험 번호만 사용하세요.")
         if (call_id, field) in seen:
@@ -43,6 +46,8 @@ def summarize(rows):
         if judgment in DECIDED:
             judged_calls.add(call_id)
             fields[field_type, "judged"] += 1
+            if judgment == "correct":
+                fields[field_type, "correct"] += 1
             if judgment == "wrong":
                 kind = "warned_wrong" if warning == "yes" else "unwarned_wrong"
                 fields[field_type, kind] += 1
@@ -56,11 +61,11 @@ def summarize(rows):
                 unsure_calls.add(call_id)
     if not statuses:
         raise ValueError("기록이 없습니다.")
-    kinds = ("recorded", "judged", "warned_wrong", "unwarned_wrong",
+    kinds = ("recorded", "judged", "correct", "warned_wrong", "unwarned_wrong",
              "warned_correct", "unsure", "not_applicable")
     by_field = {
         field: {key: fields[field, key] for key in kinds}
-        for field in ("customer", "vehicle", "part", "quantity", "delivery")
+        for field in ("customer", "vehicle", "plate", "part", "quantity", "delivery")
     }
     return {
         "calls_logged": len(statuses),
