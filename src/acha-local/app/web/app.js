@@ -179,7 +179,10 @@ function planHtml(plan, total, showTerms = true) {
   const over = plan.excluded.length;
   let s = `<b>30초마다 엔진에 알려 줄 낱말 ${plan.included.length}개</b> / 단어장 ${total}개 <span class="muted">· 힌트 자리 ${plan.tokens}/${plan.budget} 토큰${plan.exactTokens ? '' : '(어림)'}</span>`;
   s += `<div class="meter"><div style="width:${pct}%"></div></div>`;
-  if (over) s += `<div class="muted" style="margin-top:6px">자리가 모자라 ${over}개는 처음엔 빠져요. 그래서 <b>두 번 듣기</b>를 합니다: 한 번 받아쓴 글에 비슷한 소리로 나온 낱말을 골라 다시 받아써요(시간 2배). 빠지면 안 되는 낱말은 「항상」을 켜세요.</div>`;
+  const cpu = (S.state?.engine?.message || '').includes('(CPU)');
+  if (over) s += `<div class="muted" style="margin-top:6px">${cpu
+    ? `자리가 모자라 ${over}개는 힌트에서 빠져요. 이 PC 는 빨리 끝나게 한 번만 들어요. 빠진 낱말은 받아쓴 뒤 단어장으로 고쳐 봐요. 꼭 맞아야 하는 낱말은 「항상」을 켜세요.`
+    : `자리가 모자라 ${over}개는 처음엔 빠져요. 그래서 <b>두 번 듣기</b>를 합니다: 한 번 받아쓴 글에 비슷한 소리로 나온 낱말을 골라 다시 받아써요(시간 2배). 빠지면 안 되는 낱말은 「항상」을 켜세요.`}</div>`;
   if (showTerms) s += `<details style="margin-top:6px"><summary>엔진에 알려 줄 낱말 보기</summary><div class="terms">${plan.included.map((t) => `<span class="t">${esc(t)}</span>`).join('')}${plan.excluded.slice(0, 60).map((t) => `<span class="t out" title="이번엔 자리가 없어요">${esc(t)}</span>`).join('')}</div></details>`;
   return s;
 }

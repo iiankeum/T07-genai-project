@@ -5,7 +5,8 @@
 - 첫머리 힌트만(initial_prompt) — 흔히 쓰는 방식 · 한 번 듣기
 - 30초마다 힌트(hotwords) · 한 번 듣기 — 바로 위와 「힌트 넣는 자리」만 다르다
 - 30초마다 힌트 · 두 번 듣기 — 바로 위와 「두 번 듣기」만 다르다(단어장이 힌트 자리를 넘칠 때만 두 번 듣는다)
-- 30초마다 힌트 · 두 번 듣기 + 받아쓴 뒤 고치기 — 이 프로그램의 기본
+- 30초마다 힌트 · 두 번 듣기 + 받아쓴 뒤 고치기 — 그래픽카드가 있을 때 이 프로그램의 기본
+  (CPU 는 받아쓸 때 한 번만 듣지만, 여기서는 견주려고 두 번 듣기를 따로 켠다. 10분 넘는 녹음은 빼고)
 
 한 줄씩 내려가며 한 가지만 바꾼다. 그래야 차이가 어디서 나왔는지 따로 보인다
 (첫머리 힌트와 30초마다 힌트를 비교할 때 두 번 듣기가 섞이지 않게 — 태림 리뷰 · PR #48 · 2026-11-26).
@@ -70,10 +71,12 @@ def compare(engine: Engine, audio, reference: str, glossary: Glossary, context: 
     cache: dict[tuple, dict] = {}
     # 단어장이 힌트 자리에 다 들어가면 「두 번 듣기」가 켜지지 않으므로 한 번 듣기 결과를 그대로 쓴다
     overflow = bool(pipeline.plan_for(glossary, context, engine).excluded)
+    long_on_cpu = engine.device == "cpu" and len(audio) / 16000 > 600
+    two_mode = "on" if overflow and not long_on_cpu else "off"
     for i, (key, label, opt) in enumerate(CONDITIONS):
         if progress:
             progress(f"{label} 받아쓰는 중", i / len(CONDITIONS))
-        two = opt["two_pass"] if (overflow and opt["hint_mode"] == "hotwords") else "off"
+        two = two_mode if opt["two_pass"] == "auto" else "off"
         ck = (opt["glossary"], opt["hint_mode"], two)
         if ck in cache:
             base = cache[ck]
@@ -95,7 +98,7 @@ def compare(engine: Engine, audio, reference: str, glossary: Glossary, context: 
     if progress:
         progress("끝", 1.0)
     first = next(iter(cache.values()))
-    hinted = cache.get((True, "hotwords", "auto" if overflow else "off"), first)
+    hinted = cache.get((True, "hotwords", two_mode), first)
     return {"rows": rows, "duration": first["meta"]["duration"], "hints": hinted["hints"]}
 
 
