@@ -4,6 +4,21 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-12-02 12:01 KST · PR #104 README 고침 확인 · Mac 검사 다시 · 데모 받아쓰기 일꾼 켬(#73)
+- 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 없음
+- 한 일:
+  - [PR #104](https://github.com/iiankeum/T07-genai-project/pull/104) 에 신*림이 올린 `1e9a02b`(아차(로컬) README 6줄)를 읽었다. 09:01 에 부탁한 세 가지가 다 들어갔다 — Windows 「추가 정보 → 실행」 · Mac 첫 실행은 Apple 「Mac에서 앱 안전하게 열기」 안내 링크(그 페이지에 「개인정보 보호 및 보안 → 그래도 열기」 순서가 있는 것을 확인) · Mac 은 Dock 아이콘이 없고 탭을 닫으면 약 2분 뒤 꺼짐. 코드는 바뀌지 않아 테스트는 다시 돌리지 않았다.
+  - Mac 자동 검사는 새 커밋에서도(4번째) · 다시 돌린 것도(5번째) 15분 만에 취소됐다. 알림은 같고(「not acquired by Runner」) 이번엔 「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」가 같이 떴다. GitHub 상태 페이지의 Actions 는 「정상」이었다. Mac 검사만 몇 번 더 다시 돌리도록 걸어 두었다.
+  - 배*결이 PR #104 에 [댓글](https://github.com/iiankeum/T07-genai-project/pull/104#issuecomment-7333263726)을 달았다 — README 확인 · Mac 검사가 시작 못 한 까닭 · Mac 이 통과하면 합치고 `acha-local-v0.2.1` 태그로 설치 파일을 낸다 · Mac 자리가 계속 안 나면 회의에서 정한다.
+  - #73 에서 신*림이 [데모의 받아쓰기 일꾼을 켜 달라고](https://github.com/iiankeum/T07-genai-project/issues/73#issuecomment-7333394268) 했다(합성 통화 한 건으로 올리기 → 받아쓰기 → 주문 카드 초안 확인 · 실제 녹음 없이). 이 PC 의 일꾼(`src/pc-agent` · faster-whisper large-v3 · RTX 5060 Ti)을 11/25 와 같은 방식으로 켰다. `check` 로 서버 연결 · 토큰 있음 · GPU 를 먼저 확인했고, 켠 뒤 데모 서버가 일꾼을 「온라인」으로 보는 것을 확인했다. 배*결이 [답글](https://github.com/iiankeum/T07-genai-project/issues/73#issuecomment-7333454481)로 알렸다.
+- 왜: 배*결 요청(「검사하고 댓글도 달고 진행해줘」 · 「원하는대로 켜줘」).
+- 어떻게: GitHub API 로 PR 커밋 · 자동 검사 · 작업 알림(annotation)을 읽었다. 일꾼은 작업 표시줄에 최소화된 창으로 떠 있다(닫으면 꺼짐). 일꾼 기록에는 길이 · 걸린 시간만 남고 받아쓴 글은 남지 않는다.
+- 결과물: PR #104 댓글 · #73 답글 · `docs/meetings/2026-12-02.md` 3번 · 날짜별 12/2 · 이 기록
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - Mac 검사 없이 합치지는 않았다. 합쳐도 Windows 는 v0.2.0 과 쓰는 게 같고, 태그로 낼 때도 Mac 빌드가 있어야 릴리스 초안이 생기기 때문이다.
+  - 공개 데모 서버에는 가짜(연습) 녹음만 들어간다 — 서버가 가짜가 아닌 녹음을 거절한다. 신*림도 합성 통화로 한다고 했다.
+- 다음 할 일: Mac 검사가 통과하면 합치기 → `acha-local-v0.2.1` 태그 → 릴리스. 신*림 확인이 끝나면 일꾼 끄기.
+
 ## 2026-12-02 09:12 KST · 현장 피드백 기록 대조 · 결정 기록 11/26 ~ 12/2 · 기록 다듬기
 - 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 없음
 - 한 일:
