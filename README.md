@@ -132,7 +132,7 @@ AI 에게는 초안과 되풀이하는 일을 맡기고, 무엇을 할지 정하
 - [개발·무과금 테스트](src/app/README.md) · [시스템 구조](docs/architecture.md) · [시스템 구성도 한 장](docs/시스템구성도/README.md) · [개발 일지](work/03-개발-태림/LOG.md)
 
 ## 🚨 Up Next 🚨
-**[ 12/02(수) 22:00 ]** Weekly Meeting
+**[ 12/09(수) 22:00 ]** Weekly Meeting
 
 ## 전체 일정
 Weekly Meeting: 매주 수요일 22:00 · 주차별 할 일은 [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones)에서 이슈로 관리한다.
