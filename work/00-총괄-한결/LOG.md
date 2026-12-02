@@ -4,6 +4,22 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-12-02 09:01 KST · PR #104(신*림 · 아차(로컬) Windows · Mac 설치본) 검토 · 답글
+- 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 없음
+- 한 일:
+  - [PR #104](https://github.com/iiankeum/T07-genai-project/pull/104)의 바뀐 파일 17개(워크플로 · 앱 · 엔진 · 패키징 · README)를 읽었다. Windows 에서 달라지는 것은 없다 — 자료 폴더 `%LOCALAPPDATA%\AchaLocal` · GPU 가속 · 녹음 형식(webm) 그대로. Mac 만 따로 갈린다(기본 브라우저로 열기 · `~/Library/Application Support/AchaLocal` · CPU 전용 · Safari 녹음 m4a).
+  - 이 PC 에서 PR 코드로 테스트 35개 통과(자료 폴더는 임시 폴더로 돌림) · 파이썬 · 자바스크립트 문법 검사 통과 · 지금 `main` 과 합쳐도 충돌 없음.
+  - Mac 자동 검사가 세 번 모두 취소된 까닭을 찾았다 — 「The job was not acquired by Runner」(GitHub 에 Mac arm64 서버 자리가 없음). 코드 문제가 아니라서 Mac 검사만 다시 돌렸다(실행 46698415059 의 2번째 시도).
+  - 배*결 이름으로 [답글](https://github.com/iiankeum/T07-genai-project/pull/104#issuecomment-7330046858)을 달았다 — 확인한 것 · Mac 검사 취소 까닭 · 합치기 전 README 세 가지(Windows 「추가 정보 → 실행」 안내 남기기 · Mac 「그래도 열기」 순서 · Mac 은 Dock 아이콘이 없으니 끄는 법) · 작은 것 네 가지(워크플로 액션 고정 방식 맞추기 · Mac CPU 속도 재기 · 빈 릴리스 초안 정리 · taejs 계정 쓰기 권한 그대로).
+- 왜: 배*결 요청(「검토하고 답글도 달아주고 해」).
+- 어떻게: PR 가지를 별도 작업 폴더(`T07-wt/pr104`)에 받아 읽고 돌렸다. 실제 `%LOCALAPPDATA%\AchaLocal` 은 건드리지 않았다. CI 의 Mac 작업은 단계가 하나도 없고 로그가 없어서 작업 결과의 알림(annotation)으로 까닭을 확인했다. 설치 파일은 이 PC 에서 따로 만들지 않았다(Windows 는 CI 가 설치 · 받아쓰기 · 다시 켜기까지 검사함).
+- 결과물: PR #104 답글 · `docs/meetings/2026-12-02.md` 3번 · 날짜별 12/2 · 이 기록
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - README 세 가지는 합치기 전에 고쳐 달라고 했다(처음 까는 사람이 막히는 곳). 나머지는 「안 해도 돼요」로 적었다.
+  - Mac 앱은 실제 Mac 에서 아무도 열어 보지 않았다 — Mac 검사가 통과해도 브라우저 · 마이크는 사람이 직접 봐야 한다.
+  - 합치기는 하지 않았다. 기능 PR 이라 배*결이 「합쳐」라고 할 때 합친다.
+- 다음 할 일: Mac 검사 결과 확인 · 신*림 README 고침 → 합치기 → `acha-local-v0.2.1` 태그 → 릴리스 초안 공개.
+
 ## 2026-12-02 08:45 KST · 밤사이 새로 올라온 것 확인 — 신*림 PR #104(아차(로컬) Mac · Windows 설치본) · 내려받기 수
 - 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 없음
 - 한 일:
