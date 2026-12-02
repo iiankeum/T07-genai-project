@@ -4,11 +4,27 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-12-02 15:10 KST · PR #104 Mac 검사 열 번 확인 · macos-26 제안 · 꺼진 데모 일꾼 다시 켬
+- 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 없음
+- 한 일:
+  - [PR #104](https://github.com/iiankeum/T07-genai-project/pull/104) 의 Mac 자동 검사를 네 번 더 다시 돌렸다(12:06 ~ 13:09). 실행 4개 · 시도 10번을 하나씩 다시 읽으니 모두 15분 만에 취소 · 단계 0개 · 같은 알림이다. Mac 빌드 코드는 아직 한 번도 돌지 않았다.
+  - GitHub 공식 안내에서 `macos-latest` 가 macOS 26(arm64)인 것을 확인했다. 같은 날 다른 공개 저장소의 Mac 작업을 견주니 `macos-26`(python/cpython) · `macos-latest`(astral-sh/uv)는 2 ~ 4초, `macos-15`(rust-lang/rust)도 5초 만에 시작했다. 그래서 「macos-15 자리만 모자라다」는 추측은 근거가 약하고, 우리 저장소 쪽 사정일 수도 있다. GitHub 상태 페이지에 알려진 장애는 없다.
+  - 배*결이 신*림에게 [Mac 서버를 `macos-26` 으로 바꿔 보자고 댓글](https://github.com/iiankeum/T07-genai-project/pull/104#issuecomment-7336712255)을 달았다 — 꼭 된다는 보장은 없음 · macOS 14 · 15 에서 열리는지 확인 부탁.
+  - 데모 서버 받아쓰기 일꾼이 꺼져 있는 것을 찾았다. 서버가 마지막으로 본 때 13:30:05, Claude 앱이 다시 켜진 때 13:30:06 — 앱이 다시 켜지며 같이 꺼졌다. 15:08 에 다시 켜고 「온라인」 · 대기 0건을 확인했다. **13:30 ~ 15:08 은 꺼져 있었다.**
+  - 12:01 기록 · 회의 안건 · 날짜별의 틀린 횟수와 안내 설명을 고쳤다.
+- 왜: 배*결이 「태림님께 바꿔보자 댓글」을 골랐다. 일꾼은 신*림 확인이 끝날 때까지 켜 두기로 했다(#73).
+- 어떻게: GitHub API 로 시도마다 작업 · 알림(annotation)을 읽었다. 일꾼은 11/25 · 12:01 과 같은 방식으로 켰다.
+- 결과물: PR #104 댓글 · `docs/meetings/2026-12-02.md` 3번 · 날짜별 12/2 · 이 기록
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - 다른 저장소는 요금제가 다를 수 있어 그대로 견줄 수 없다. `macos-26` 으로 바꿔도 안 될 수 있다.
+  - 일꾼은 Claude 앱을 다시 켜면 또 꺼진다.
+- 다음 할 일: 신*림 답 → Mac 검사가 통과하면 합치기 · `acha-local-v0.2.1`. 신*림 확인이 끝나면 일꾼 끄기.
+
 ## 2026-12-02 12:01 KST · PR #104 README 고침 확인 · Mac 검사 다시 · 데모 받아쓰기 일꾼 켬(#73)
 - 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 없음
 - 한 일:
   - [PR #104](https://github.com/iiankeum/T07-genai-project/pull/104) 에 신*림이 올린 `1e9a02b`(아차(로컬) README 6줄)를 읽었다. 09:01 에 부탁한 세 가지가 다 들어갔다 — Windows 「추가 정보 → 실행」 · Mac 첫 실행은 Apple 「Mac에서 앱 안전하게 열기」 안내 링크(그 페이지에 「개인정보 보호 및 보안 → 그래도 열기」 순서가 있는 것을 확인) · Mac 은 Dock 아이콘이 없고 탭을 닫으면 약 2분 뒤 꺼짐. 코드는 바뀌지 않아 테스트는 다시 돌리지 않았다.
-  - Mac 자동 검사는 새 커밋에서도(4번째) · 다시 돌린 것도(5번째) 15분 만에 취소됐다. 알림은 같고(「not acquired by Runner」) 이번엔 「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」가 같이 떴다. GitHub 상태 페이지의 Actions 는 「정상」이었다. Mac 검사만 몇 번 더 다시 돌리도록 걸어 두었다.
+  - Mac 자동 검사는 새 커밋에서도(5번째) · 다시 돌린 것도(6번째) 15분 만에 취소됐다. 알림은 앞과 같다(「not acquired by Runner」 · 「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」). (15:10 고침 — 처음에 4 · 5번째, 안내가 이번에 처음 뜬 것으로 잘못 적었다.) GitHub 상태 페이지의 Actions 는 「정상」이었다. Mac 검사만 몇 번 더 다시 돌리도록 걸어 두었다.
   - 배*결이 PR #104 에 [댓글](https://github.com/iiankeum/T07-genai-project/pull/104#issuecomment-7333263726)을 달았다 — README 확인 · Mac 검사가 시작 못 한 까닭 · Mac 이 통과하면 합치고 `acha-local-v0.2.1` 태그로 설치 파일을 낸다 · Mac 자리가 계속 안 나면 회의에서 정한다.
   - #73 에서 신*림이 [데모의 받아쓰기 일꾼을 켜 달라고](https://github.com/iiankeum/T07-genai-project/issues/73#issuecomment-7333394268) 했다(합성 통화 한 건으로 올리기 → 받아쓰기 → 주문 카드 초안 확인 · 실제 녹음 없이). 이 PC 의 일꾼(`src/pc-agent` · faster-whisper large-v3 · RTX 5060 Ti)을 11/25 와 같은 방식으로 켰다. `check` 로 서버 연결 · 토큰 있음 · GPU 를 먼저 확인했고, 켠 뒤 데모 서버가 일꾼을 「온라인」으로 보는 것을 확인했다. 배*결이 [답글](https://github.com/iiankeum/T07-genai-project/issues/73#issuecomment-7333454481)로 알렸다.
 - 왜: 배*결 요청(「검사하고 댓글도 달고 진행해줘」 · 「원하는대로 켜줘」).
