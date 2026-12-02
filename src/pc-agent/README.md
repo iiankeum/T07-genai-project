@@ -24,9 +24,11 @@
 | `send <파일>` | 파일 하나를 바로 올린다(시험용). |
 | `check` | 서버 주소 · 토큰 유무 · 서버 응답 · GPU 를 확인한다. 토큰 값은 찍지 않는다. |
 
-## 설치 (윈도우)
+## 설치 (Windows · macOS)
 
-준비물: Python 3.10 이상. NVIDIA 그래픽카드가 있으면 빠르다(없으면 CPU 로 느리게 돈다). **ffmpeg 는 필요 없다** — 일꾼은 서버가 바꿔 둔 WAV 만 받는다.
+준비물은 Python 3.10 이상이다. Windows에서는 NVIDIA GPU 또는 CPU를 선택하고, macOS에서는 CPU로 실행한다. 일꾼은 서버가 변환한 WAV를 받으므로 FFmpeg는 서버에 설치한다.
+
+Windows PowerShell
 
 ```
 cd src\pc-agent
@@ -35,11 +37,19 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements-gpu.txt     # NVIDIA 그래픽카드가 있을 때만
 ```
 
+macOS 터미널
+
+```sh
+cd src/pc-agent
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
 처음 일꾼을 켜면 음성 인식 모델(약 3GB)을 내려받는다. 대표님 PC 에는 프로토타입 때 받은 것이 있어 바로 뜬다.
 
 ## 토큰 · 서버 주소
 
-저장소 밖 비밀 폴더(`%USERPROFILE%\.t07-secrets\`)의 파일을 읽는다. 저장소에 넣지 않는다.
+저장소 밖 비밀 폴더의 파일을 읽는다. Windows에서는 `%USERPROFILE%\.t07-secrets\`, macOS에서는 `~/.t07-secrets/`를 사용한다.
 
 | 파일 | 줄 |
 |---|---|
@@ -57,6 +67,8 @@ python -m venv .venv
 .venv\Scripts\python callnote_agent.py run D:\녹음\가짜통화 --name gpu-pc-1
 .venv\Scripts\python callnote_agent.py send 가짜통화01.wav
 ```
+
+macOS에서는 `.venv/bin/python callnote_agent.py check`로 연결을 확인한 뒤 `.venv/bin/python callnote_agent.py worker --device cpu`를 실행한다.
 
 - 멈출 때는 `Ctrl+C`. 받아쓰던 일감이 있으면 서버에 「다시 줄 세움」을 알리고 끝난다.
 - 기록: `%LOCALAPPDATA%\callnote-agent\agent.log`, 폴더 감시 상태 `watch-<폴더 해시>.json`(어느 파일을 언제 올렸는지).
@@ -157,3 +169,12 @@ python -m unittest discover -s src/pc-agent/tests -v
 | `bench_stt.py` | 음성 인식 모델 비교 |
 | `tests/test_agent.py` | 위 시험 |
 | `requirements.txt` · `requirements-gpu.txt` | 설치 목록 |
+
+### 선택: 녹음 종료 후 오프라인 화자 분리
+
+기본 설치는 전과 같이 받아쓰기와 카드 정리만 합니다. 사용하려면 일꾼의 Python 환경에 `requirements-diarization.txt`의 선택 의존성을 별도로 설치하고, **일꾼을 시작하는 환경**에 아래 두 로컬 ONNX 파일의 절대 경로를 설정합니다.
+
+- `ACHA_DIARIZATION_SEGMENTATION`: [sherpa-onnx Pyannote segmentation 모델](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models)의 `sherpa-onnx-pyannote-segmentation-3-0/model.onnx`
+- `ACHA_DIARIZATION_EMBEDDING`: [sherpa-onnx 3D-Speaker 임베딩 모델](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models)의 `3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`
+
+모델은 자동 다운로드하지 않고 패키지에 번들하지 않습니다. 외부 API에 녹음을 전송하지 않습니다. 녹음마다 **화자 1·2**처럼 별도로 붙이며 실제 사람을 식별하거나 통화 간에 목소리를 연결하지 않습니다. 겹침, 짧은 맞장구, 무음은 근거가 부족하면 번호를 붙이지 않습니다. 전사 전문에서 화자 역할을 확정하며 미확정인 같은 화자의 다른 구간에 함께 적용할 수 있습니다. 의존성이나 모델이 없거나 분석이 실패하면 전사는 정상적으로 계속됩니다. 이 설정은 실시간 스트림이 아닌 통화 완료 후 전사 일꾼에만 적용됩니다.

@@ -180,6 +180,11 @@ export function createApp(router) {
         return;
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method_not_allowed', '허용하지 않는 방식입니다.');
+      if (pathname === '/orders.html') {
+        res.writeHead(302, { Location: '/#/calls', 'Cache-Control': 'no-cache' });
+        res.end();
+        return;
+      }
       // 방문 수(숫자만): 소개 페이지 · 데모 첫 화면
       if (req.method === 'GET') {
         if (pathname === '/intro/' || pathname === '/intro/index.html') countVisit('intro', cleanSrc(url.searchParams.get('src')), clientIp(req));
@@ -232,7 +237,7 @@ async function main() {
   server.headersTimeout = 30_000;
   server.keepAliveTimeout = 5_000;
   server.listen(config.port, config.host, () => {
-    console.log(`[callnote] http://${config.host}:${config.port} · commit ${config.commit.slice(0, 7)} · data ${config.dataDir}`);
+    console.log(`[callnote] http://${config.host}:${server.address().port} · commit ${config.commit.slice(0, 7)} · data ${config.dataDir}`);
   });
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
   process.on('SIGTERM', stop);
