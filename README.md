@@ -62,7 +62,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | 팀원 | 역할 | 한 일 | 기록 |
 |---|---|---|---|
 | 금\*현 ([iiankeum](https://github.com/iiankeum)) | 마케팅 | 저장소와 기본 틀을 만듦 · 아이디어 1 · 2번 · 로고와 브랜드 묶음 · 공감 카드뉴스 · 카툰 · 「아차 모먼트」 · 부품 이름 퀴즈 쇼츠를 만들어 인스타 · 유튜브에 올림(게시 기록 28개) · 지표를 매일 기록 · 인스타 정지 뒤 새 계정 | [마케팅 작업 기록](work/02-마케팅-강현/LOG.md) · [홍보 기록](docs/promotion/README.md) |
-| 김\*희 ([kamnamhee](https://github.com/kamnamhee)) | 기획 | 아이디어 3 · 4번 · 기획서 v1.4 ~ v1.7 — SW 개발기획서 · 개발 요청서 · 정보 구조도 · 통합기획서(11/17), 이름 「아차」와 앱 아이콘을 넣은 v1.7(11/24) | [기획 산출물](work/01-기획-남희/산출물/README.md) · [기획 작업 기록](work/01-기획-남희/LOG.md) |
+| 김\*희 ([kamnamhee](https://github.com/kamnamhee)) | 기획 | 아이디어 3 · 4번 · 킥오프 프로토타입 2개(11/11 · [7번 전화 주문 받아쓰기](https://github.com/iiankeum/T07-genai-project/tree/feat/phone-order-prototype-kamnamhee/src/prototypes/kamnamhee/phone-order-transcriber) · [4번 단체 식사 예약](https://github.com/iiankeum/T07-genai-project/tree/feat/group-dining-prototype-kamnamhee/src/prototypes/kamnamhee/group-dining-helper) — 가지에만 있음, 7번은 기능 목록 v0 에 반영) · 기획서 v1.4 ~ v1.7 — SW 개발기획서 · 개발 요청서 · 정보 구조도 · 통합기획서(11/17), 이름 「아차」와 앱 아이콘을 넣은 v1.7(11/24) · [PR #47 리뷰](https://github.com/iiankeum/T07-genai-project/pull/47)(11/26) 「확인 필요 표시 없이 틀린 카드도 세자」 → [5장 찾음](src/prototypes/dmms0830-lang/call-order-card/results/표시없이-틀린-카드-2026-11-27.md) · [#72](https://github.com/iiankeum/T07-genai-project/issues/72) 지우는 순서 확인(12/2) | [기획 산출물](work/01-기획-남희/산출물/README.md) · [기획 작업 기록](work/01-기획-남희/LOG.md) |
 | 배\*결 ([dmms0830-lang](https://github.com/dmms0830-lang)) | 총괄 · 서버 · 음성 인식 | 아이디어 7번(뽑힘) · 회의 안건 · 회의록 · 데모 서버와 받아쓰기 일꾼(Whisper) · 실제 대리점 통화 200건 시험 · 아차(로컬) v0.1 ~ v0.2.0 · 11/30 현장 시험 · 저장소 점검 | [총괄 작업 기록](work/00-총괄-한결/LOG.md) · [날짜별](work/00-총괄-한결/날짜별/README.md) · [결정 기록](work/00-총괄-한결/자료/총괄-결정-기록.md) |
 | 신\*림 ([taejs](https://github.com/taejs)) | 개발 | 아이디어 5 · 6번 · 프로토타입 2개(7번 콜노트 · 4번 모임테이블) · 웹 아차 v1.6(11/18 ~ 11/20 — 주문 화면 · 업무 흐름 다듬기, 데모 서버 배포 전 검사) · Mac 앱 · v1.6 요구사항 110개 추적표 | [개발 일지](work/03-개발-태림/LOG.md) · [요구사항 추적표](work/03-개발-태림/산출물/v1.6-요구사항-추적표.md) |
 
@@ -73,7 +73,7 @@ AI 에게는 초안과 되풀이하는 일을 맡기고, 무엇을 할지 정하
 | 역할 | 쓴 AI | 맡긴 일 |
 |---|---|---|
 | 총괄 | Claude Code(Opus 5.5 · Fable 5.2) · ChatGPT(Codex) | 서버 · 받아쓰기 일꾼 · 시험 도구 · 아차(로컬) 코드 · 기록 정리 · 저장소 점검 · 그림과 검토 의견 |
-| 기획 | Codex(킥오프 밤 초안 v1 ~ v1.3 은 Claude Code) | 기획서 v1.7 — 이름 「아차」로 바꾸기 · 표지 아이콘 · 목차 쪽수 맞추기 |
+| 기획 | Codex · Claude(Opus 5.5)(킥오프 밤 초안 v1 ~ v1.3 은 Claude Code) | 기획서 v1.7 — 이름 「아차」로 바꾸기 · 표지 아이콘 · 목차 쪽수 맞추기(Codex) · 앱 화면을 기획서 메뉴 구조와 대조 · 역할 안내문 정리(Claude, 12/2) |
 | 마케팅 | Claude(Opus 5.5) · ChatGPT(이미지) · Google Flow(Veo 3.1 · 영상) | 소재 기획 · 쇼츠 만들기 · 예약 게시 · 매일 지표 기록 |
 | 개발 | ChatGPT | 웹 아차 v1.6 · Mac 앱 코드 · 디자인 검토 |
 | 제품 안 | Whisper(받아쓰기) · Ollama qwen3(주문 카드) · 작업공간이 동의하면 Claude | 위 「사람과 AI 가 나눠 하는 일」 |
