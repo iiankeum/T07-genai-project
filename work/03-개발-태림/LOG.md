@@ -1,3 +1,12 @@
+## 2026-12-03 19:00 KST · 아차 데모 검증 상태와 발표 범위 정리
+
+- 돌린 사람 · 도구 · 작업방: 신*림 · ChatGPT/Codex · 아차 #54 후속 확인.
+- 한 일: 12/2 회의의 범위를 확인해 [#54의 한결님 댓글에 답장](https://github.com/iiankeum/T07-genai-project/issues/54#issuecomment-7374592292)했다. 가입 우선, 통화 전사·재생·검색 중심, 차량·부품·개수 표시 및 발표용 할 일 흐름을 정리했다.
+- 어떻게: [#110](https://github.com/iiankeum/T07-genai-project/pull/110)의 `dev` 병합과 [#104](https://github.com/iiankeum/T07-genai-project/pull/104)의 `main` 병합, 두 PR의 GitHub Actions 결과를 다시 확인했다. #110에 기록된 Mac 샘플 검증은 통화 61건 조회와 Node 테스트 310개 통과다. [#110의 Actions](https://github.com/iiankeum/T07-genai-project/actions/runs/46857431391)와 [#104 설치판 Actions](https://github.com/iiankeum/T07-genai-project/actions/runs/46861874406)에서 두 Windows 작업은 성공, 두 macOS 작업은 취소였다. #104 릴리스 초안 단계는 건너뛰었다.
+- 결과물: [검증 기록 #118](https://github.com/iiankeum/T07-genai-project/issues/118). 메뉴를 잠시 숨기는 제안에 동의했고 세부 범위 결정은 팀 논의로 남겼다.
+- 확인할 것: 이번에는 검증 결과와 기록을 정리했다. 실제 가입·녹음 전사/검색, 새 Mac 첫 설치와 오프라인 재실행, 용어집 유지 여부는 새로 확인하지 않았다.
+- 다음: 합성 시연 음성을 받아 올리기부터 전사·재생·찾기와 할 일까지 점검한다. #74·#75·#76은 남는 화면 범위에 맞춰 다시 검토한다.
+
 ## 2026-12-02 00:39 KST · 공유 아차(로컬) Windows·macOS 설치본 빌드 추가
 
 - 돌린 사람 · 도구 · 작업방: 신*림 · Codex · 아차(로컬) 공통 설치본
