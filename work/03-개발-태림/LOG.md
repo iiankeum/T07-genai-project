@@ -5,6 +5,11 @@
 - 확인한 범위: GitHub에 게시된 샘플 링크 및 피드백을 확인했다. 실제 샘플의 전체 처리, 가입, 깨끗한 Mac의 첫 설치 및 오프라인 재시작은 이 시점에 확인하지 않았다. [macOS 후속 #118](https://github.com/iiankeum/T07-genai-project/issues/118#issuecomment-7381072249) · [문서 리뷰 #119](https://github.com/iiankeum/T07-genai-project/pull/119#issuecomment-7381074587)
 - 다음: [#76](https://github.com/iiankeum/T07-genai-project/issues/76)의 대기 표시를 점검하고 코드 변경은 별도 PR로 팀 리뷰를 받는다.
 
+### #76 대기 표시 후속
+
+- [PR #121](https://github.com/iiankeum/T07-genai-project/pull/121)로 빈 오프라인 예시 화면은 ‘예시 둘러보기’, 실제 녹음 작업이 줄에 들어가면 기존 대기 표시가 나타나도록 수정했다.
+- 정확한 변경 커밋에서 Node 테스트 311개가 통과했다. Apple Silicon Mac의 Chrome 로컬 390px 메뉴와 데스크톱 화면에서 두 상태를 확인했고, 작업 전환은 합성 음성으로 시험했다. 정렬·모바일 머리줄, 실제 고객 샘플 전체 흐름, 병합 및 배포는 이 확인 범위에 없다.
+
 ## 2026-12-03 19:00 KST · 아차 데모 검증 상태와 발표 범위 정리
 
 - 돌린 사람 · 도구 · 작업방: 신*림 · ChatGPT/Codex · 아차 #54 후속 확인.
