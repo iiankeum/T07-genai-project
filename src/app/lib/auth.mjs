@@ -167,9 +167,22 @@ export function requireRole(...roles) {
   return access;
 }
 
+const privateLegacyEnabled = () => process.env.LEGACY_WORKSPACE_PRIVATE === '1';
+const configuredLegacyOwner = () => process.env.LEGACY_WORKSPACE_OWNER_EMAIL?.trim().toLowerCase() || '';
+
 function listMemberships(userId) {
+  // Check authenticated membership on each request, including sessions selected before the lock.
+  // A missing owner fails closed for the legacy workspace only.
   return accountDb().prepare(`SELECT w.*, m.role FROM memberships m JOIN workspaces w ON w.id = m.workspace_id
-    WHERE m.user_id = ? AND m.active = 1 ORDER BY w.created_at, w.id`).all(userId);
+    JOIN users u ON u.id = m.user_id WHERE m.user_id = ? AND m.active = 1
+    AND (w.id <> ? OR ? = 0 OR (u.verified_at IS NOT NULL AND u.email = ?))
+    ORDER BY w.created_at, w.id`).all(userId, LEGACY_WORKSPACE_ID, Number(privateLegacyEnabled()), configuredLegacyOwner());
+}
+
+function requireShareableWorkspace(id) {
+  if (id === LEGACY_WORKSPACE_ID && privateLegacyEnabled()) {
+    throw new HttpError(403, 'legacy_workspace_private', '기존 자료 공간은 지정된 계정만 사용할 수 있습니다.');
+  }
 }
 
 function sessionInfo(req) {
@@ -238,15 +251,18 @@ export async function login(req, res, body) {
   d.prepare('UPDATE users SET failed_logins = 0, locked_until = 0 WHERE id = ?').run(user.id);
   if (!active.verified_at) throw new HttpError(403, 'verification_required', '이메일 인증 링크를 먼저 열어 주세요.');
   const previous = sessionInfo(req);
-  const workspaces = listMemberships(user.id);
-  const selected = (previous?.row.id === user.id && workspaces.find((x) => x.id === previous.row.workspace_id)) || workspaces[0];
   const value = token();
   const duration = body.remember === true ? 30 * DAY : 12 * HOUR;
-  accountTransaction((d) => {
+  const selected = accountTransaction((d) => {
+    // A pre-verified owner can be designated later; only a successful password login binds it.
+    if (privateLegacyEnabled()) activateLegacyOwner(d, email);
+    const workspaces = listMemberships(user.id);
+    const selected = (previous?.row.id === user.id && workspaces.find((x) => x.id === previous.row.workspace_id)) || workspaces[0];
     d.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
     if (previous) d.prepare('DELETE FROM sessions WHERE token_hash = ?').run(previous.id);
     d.prepare('INSERT INTO sessions(token_hash, user_id, workspace_id, expires_at) VALUES (?, ?, ?, ?)')
       .run(digest(value), user.id, selected?.id ?? null, Date.now() + duration);
+    return selected;
   });
   res.setHeader('Set-Cookie', cookie(req, value, body.remember === true ? duration / 1000 : null));
   return { ok: true, workspaceId: selected?.id ?? null };
@@ -360,8 +376,8 @@ function sendUserLink(email, kind) {
   return { ok: true };
 }
 
-function activateLegacyOwner(d, email) {
-  if (process.env.LEGACY_WORKSPACE_OWNER_EMAIL?.trim().toLowerCase() !== email) return;
+export function activateLegacyOwner(d, email) {
+  if (!email || configuredLegacyOwner() !== email) return;
   const user = d.prepare('SELECT id FROM users WHERE email = ? AND verified_at IS NOT NULL').get(email);
   if (!user) return;
   const now = nowIso();
@@ -497,6 +513,7 @@ export function listMembers() {
 
 export function changeMember(userId, body) {
   const { workspace } = requireWorkspaceAdmin();
+  requireShareableWorkspace(workspace.id);
   const next = accountTransaction((d) => {
     const member = d.prepare('SELECT role, active FROM memberships WHERE workspace_id = ? AND user_id = ?').get(workspace.id, userId);
     if (!member) throw new HttpError(404, 'not_found', '없는 구성원입니다.');
@@ -523,6 +540,7 @@ export function changeMember(userId, body) {
 
 export function inviteMember(body, inviteId = null) {
   const { workspace } = requireWorkspaceAdmin();
+  requireShareableWorkspace(workspace.id);
   let file;
   try {
     accountTransaction((d) => {
@@ -555,6 +573,7 @@ export function cancelInvite(id) {
 export function inviteInfo(raw) {
   const d = accountDb();
   const invite = readLink(d, 'invite', raw);
+  requireShareableWorkspace(invite.workspace_id);
   return {
     email: invite.email, role: invite.role,
     workspace: d.prepare('SELECT name FROM workspaces WHERE id = ?').get(invite.workspace_id).name,
@@ -565,6 +584,7 @@ export function inviteInfo(raw) {
 export async function acceptInvite(req, body) {
   const d = accountDb();
   const initial = readLink(d, 'invite', body.token);
+  requireShareableWorkspace(initial.workspace_id);
   const info = sessionInfo(req);
   const existing = d.prepare('SELECT id FROM users WHERE email = ?').get(initial.email);
   if (info && !existing) throw new HttpError(409, 'other_account_signed_in', '현재 계정에서 로그아웃한 뒤 초대를 수락해 주세요.');
@@ -575,6 +595,7 @@ export async function acceptInvite(req, body) {
   const hash = fields ? await passwordHash(fields.password) : null;
   return accountTransaction((d) => {
     const link = readLink(d, 'invite', body.token);
+    requireShareableWorkspace(link.workspace_id);
     const user = d.prepare('SELECT id FROM users WHERE email = ?').get(link.email);
     if (user && (!info || user.id !== info.row.id || !sessionInfo(req))) {
       throw new HttpError(401, 'invited_account_required', '초대받은 이메일로 로그인한 뒤 이 링크를 다시 열어 주세요.');

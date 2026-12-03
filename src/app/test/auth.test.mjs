@@ -241,3 +241,65 @@ test('다른 탭에서 워크스페이스를 바꿨으면 이전 탭의 읽기�
   assert.equal((await upload(nextWorkspace)).status, 201);
   assert.equal((await requestInTab(nextWorkspace, '/api/settings/data', settings)).status, 200);
 });
+
+test('기존 자료 잠금: 기존 세션·초대까지 차단하고 지정 계정과 새 작업공간은 분리한다', async () => {
+  const legacyEmail = process.env.LEGACY_WORKSPACE_OWNER_EMAIL;
+  const legacyCookie = readCookie(await authPost('login', { email: legacyEmail, password: PASSWORD }));
+  assert.ok(legacyCookie);
+  const invitee = 'old-legacy-member@example.test';
+  const collaborator = await addAccount(invitee, '가짜 이전 구성원');
+  const pendingEmail = 'pending-legacy@example.test';
+  assert.equal((await post('/api/settings/invites', {email:invitee,role:'viewer'},legacyCookie)).status,200);
+  assert.equal((await authPost('invite/accept',{token:mailToken(invitee,'invite')},collaborator)).status,200);
+  assert.equal((await post('/api/settings/invites', {email:pendingEmail,role:'viewer'},legacyCookie)).status,200);
+  const pending = mailToken(pendingEmail,'invite');
+
+  const wav = makeWav(0.14, { freq: 554 });
+  mkdirSync(path.join(process.env.DATA_DIR, 'audio'), {recursive:true});
+  writeFileSync(path.join(process.env.DATA_DIR, 'audio', 'legacyqa.wav'), wav);
+  globalDb().prepare(`INSERT INTO calls(id,created_at,recorded_at,source,status,title,transcript,audio_file,is_fake)
+    VALUES('legacy-qa',?,?,'ingest','ready','가짜 기존자료','legacyqaprobe','audio/legacyqa.wav',1)`)
+    .run(nowIso(),nowIso());
+  assert.equal((await request('/api/calls/legacy-qa/audio',{cookie:collaborator})).status,200);
+  process.env.LEGACY_WORKSPACE_PRIVATE='1';
+  try {
+    const search = '/api/calls?q=legacyqaprobe';
+    assert.equal((await (await request(search,{cookie:legacyCookie})).json()).total,1);
+    assert.deepEqual(Buffer.from(await (await request('/api/calls/legacy-qa/audio',{cookie:legacyCookie})).arrayBuffer()),wav);
+    const previous = await (await request('/api/auth/me',{cookie:collaborator})).json();
+    assert.equal(previous.access,null);
+    assert.ok(!previous.workspaces.some(w=>w.id==='legacy'));
+    assert.equal((await authPost('workspaces/switch',{workspaceId:'legacy'},collaborator)).status,403);
+    for(const route of [search,'/api/calls/legacy-qa','/api/calls/legacy-qa/audio','/api/assistant?callId=legacy-qa']){
+      assert.equal((await request(route,{cookie:collaborator})).status,403,route);
+    }
+    assert.equal((await authPost('invite/info',{token:pending})).status,403);
+    assert.equal((await authPost('invite/accept',{token:pending})).status,403);
+    assert.equal((await post('/api/settings/invites',{email:'other-legacy@example.test',role:'viewer'},legacyCookie)).status,403);
+    assert.equal((await request('/api/settings/members/'+previous.user.id, {method:'PATCH',body:{role:'admin'},cookie:legacyCookie})).status,403);
+    const fresh = await addAccount('new-isolated-legacy@example.test','가짜 신규 사용자');
+    await ownWorkspace('빈 테스트 작업공간',fresh);
+    assert.equal((await (await request('/api/calls',{cookie:fresh})).json()).total,0);
+    for(const route of ['/api/calls/legacy-qa','/api/calls/legacy-qa/audio','/api/assistant?callId=legacy-qa']){
+      assert.equal((await request(route,{cookie:fresh})).status,404,route);
+    }
+    assert.equal((await request('/api/calls/legacy-qa/audio')).status,401);
+    // 운영자가 이미 인증된 계정을 지정했을 때 정상 비밀번호 로그인에서만 인계한다.
+    const replacementEmail = 'new-isolated-legacy@example.test';
+    process.env.LEGACY_WORKSPACE_OWNER_EMAIL = replacementEmail;
+    assert.equal((await authPost('login',{email:replacementEmail,password:'wrong-123'})).status,401);
+    assert.equal((await authPost('workspaces/switch',{workspaceId:'legacy'},fresh)).status,403);
+    const replacement = readCookie(await authPost('login',{email:replacementEmail,password:PASSWORD}));
+    assert.equal((await authPost('workspaces/switch',{workspaceId:'legacy'},replacement)).status,200);
+    assert.equal((await request('/api/calls/legacy-qa/audio',{cookie:replacement})).status,200);
+    assert.equal((await request('/api/calls/legacy-qa/audio',{cookie:legacyCookie})).status,403);
+    delete process.env.LEGACY_WORKSPACE_OWNER_EMAIL;
+    assert.equal((await request('/api/calls/legacy-qa/audio',{cookie:legacyCookie})).status,403);
+    process.env.LEGACY_WORKSPACE_OWNER_EMAIL=legacyEmail;
+    assert.equal((await request('/api/calls/legacy-qa/audio',{cookie:legacyCookie})).status,200);
+  } finally {
+    delete process.env.LEGACY_WORKSPACE_PRIVATE;
+    process.env.LEGACY_WORKSPACE_OWNER_EMAIL=legacyEmail;
+  }
+  assert.equal((await request('/api/calls/legacy-qa/audio',{cookie:collaborator})).status,200);
+});
