@@ -135,12 +135,17 @@ function setupLogin(el, ctx) {
 }
 
 function setupSignup(el, ctx) {
+  if (ctx.meta?.accountMailAvailable === false) {
+    show(el, '회원가입', '현재 가입 인증을 준비 중이에요. 기존 계정은 로그인할 수 있어요.',
+      html`<a class="btn btn-primary" href="#/login">로그인으로</a>`);
+    return;
+  }
   show(el, '회원가입', '이메일을 인증한 뒤 워크스페이스를 만들거나 초대받은 팀에 참여할 수 있어요.', html`
     <form class="account-form">${name}${email}${password}${consent}${submit('가입하기')}${status}</form>
     <div class="account-links"><a href="#/login">로그인</a><a href="#/verify">인증 메일 다시 받기</a></div>`);
   bindForm(el.querySelector('form'), async (body) => {
     await api.post('/api/auth/signup', body);
-    return '가입을 요청했어요. 받은 인증 링크에서 이메일 인증을 마쳐 주세요.';
+    return '가입을 요청했어요. 운영자가 전달한 인증 링크에서 이메일 인증을 마쳐 주세요.';
   });
 }
 

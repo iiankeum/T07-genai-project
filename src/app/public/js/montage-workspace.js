@@ -178,6 +178,12 @@ async function start() {
     $('view').focus();
   };
   if (meta.demo) {
+    const accountEntry = $('workspaceAccountEntry');
+    accountEntry.hidden = false;
+    $('workspaceSignupLink').hidden = !meta.accountMailAvailable;
+    if (!meta.accountMailAvailable) {
+      accountEntry.querySelector('span').textContent = '계정으로 접속하려면 로그인하세요.';
+    }
     const notice = document.createElement('small');
     notice.className = 'typo-caption-1';
     notice.textContent = '가짜 통화 체험 공간';

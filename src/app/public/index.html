@@ -75,7 +75,13 @@
     <!-- =======================================================================
          PANE 2: SINGLE SPACIOUS CENTER CANVAS (#F7F7F8)
          ======================================================================= -->
-    <main class="center-canvas" id="view" tabindex="-1"><div id="centerCanvas" aria-live="polite"><p class="typo-label-2">작업공간을 불러오는 중…</p></div></main>
+    <main class="center-canvas" id="view" tabindex="-1">
+      <nav class="workspace-account-entry" id="workspaceAccountEntry" aria-label="계정" hidden>
+        <span class="typo-label-2">내 작업공간을 만들어 시작하세요.</span>
+        <a class="wds-btn wds-btn-sm wds-btn-outlined" href="/workspace-tools.html#/login">로그인</a>
+        <a class="wds-btn wds-btn-sm wds-btn-primary" id="workspaceSignupLink" href="/workspace-tools.html#/signup" hidden>회원가입</a>
+      </nav>
+      <div id="centerCanvas" aria-live="polite"><p class="typo-label-2">작업공간을 불러오는 중…</p></div></main>
 
     <!-- =======================================================================
          PANE 3: FIXED RIGHT AI AGENT (Always Available, Wanted Montage Pure White)

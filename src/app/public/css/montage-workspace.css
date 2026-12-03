@@ -1337,3 +1337,7 @@ button.transcript-speaker:hover, button.transcript-speaker:focus-visible { borde
 .transcript-speaker-form { display:grid; gap:6px; min-width:0; }
 .transcript-speaker-form select { max-width:100%; font:inherit; }
 .live-transcript-turn + .live-transcript-turn { margin-top:10px; }
+
+.workspace-account-entry { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+.workspace-account-entry > span { color:var(--label-alternative); margin-inline-end:auto; }
+.workspace-account-entry > a { text-decoration:none; }
