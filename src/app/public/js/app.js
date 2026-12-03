@@ -4,6 +4,7 @@
 //   ctx = { params, query, meta, navigate(path), refreshMeta() }
 // 화면마다 css/pages/<이름>.css 가 있으면 처음 열 때 자동으로 붙인다.
 import { getMeta } from './api.js';
+import { isSampleBrowsing } from './demo-worker.js';
 import { html, render, esc, routeOf } from './ui.js';
 import { icon } from './icons.js';
 import { createWorkspaceAsk } from './workspace-ask.js';
@@ -235,10 +236,11 @@ async function refreshWorker() {
   const w = meta.worker || {};
   const waiting = w.queue?.waiting || 0;
   pill.classList.toggle('online', Boolean(w.online));
-  pill.classList.toggle('offline', !w.online);
+  const browsing = isSampleBrowsing(meta);
+  pill.classList.toggle('offline', !w.online && !browsing);
   pill.querySelector('.worker-text').textContent = w.online
     ? `받아쓰기 연결됨${waiting ? ` · 대기 ${waiting}건` : ''}`
-    : `받아쓰기 대기${waiting ? ` ${waiting}건` : ' 중'}`;
+    : browsing ? '예시 둘러보기' : `받아쓰기 대기${waiting ? ` ${waiting}건` : ' 중'}`;
   pill.title = w.online ? '받아쓰기 처리 상태 보기' : '새 녹음은 처리 연결이 되면 차례로 받아씁니다.';
 }
 

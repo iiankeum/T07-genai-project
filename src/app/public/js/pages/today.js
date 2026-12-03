@@ -1,5 +1,6 @@
 // 오늘 브리핑(F10) · 처리 대기열, AI 브리핑, 마감 요약과 통화 기록.
 import { api } from '../api.js';
+import { isSampleBrowsing } from '../demo-worker.js';
 import { html, render, kstDay, fmtDate, fmtWhen, fmtClock, callChip, cardChip, toast, copyText, errorBox, aiOffNotice, href } from '../ui.js';
 import { worklistAsk, bindWorklistAsk } from './worklist-ask.js';
 import { partsText, callHref } from './board.js';
@@ -82,6 +83,7 @@ export default {
       const yesterday = yesterdayOf();
       const isToday = st.day === today;
       const worker = st.meta.worker || {};
+      const browsing = isSampleBrowsing(st.meta);
       const waiting = num(worker.queue?.waiting);
       const working = num(worker.queue?.working);
       return html`<header class="today-header">
@@ -105,9 +107,9 @@ export default {
           </div>
           <p class="today-worker" title="${worker.online ? '' : '받아쓰기 워커가 연결되면 대기 중인 녹음을 처리합니다.'}">
             <span class="today-worker-state ${worker.online ? 'is-online' : ''}">
-              <span class="today-worker-dot" aria-hidden="true"></span>${worker.online ? '받아쓰기 연결됨' : '받아쓰기 연결 대기'}
+              <span class="today-worker-dot" aria-hidden="true"></span>${worker.online ? '받아쓰기 연결됨' : browsing ? '예시 둘러보기' : '받아쓰기 연결 대기'}
             </span>
-            <span>대기 ${waiting}건${working ? ` · 처리 중 ${working}건` : ''}</span>
+            ${browsing ? '' : html`<span>대기 ${waiting}건${working ? ` · 처리 중 ${working}건` : ''}</span>`}
           </p>
         </div>
         ${st.fallback && !isToday ? html`<p class="today-fallback">오늘 통화가 들어오면 자동으로 오늘 브리핑을 표시합니다. 지금은 어제 기록을 보고 있습니다.</p>` : ''}
