@@ -1,3 +1,10 @@
+## 2026-12-03 23:14 KST · 시연 샘플과 팀 리뷰 후속
+
+- 한 일: [#54](https://github.com/iiankeum/T07-genai-project/issues/54#issuecomment-7381061396)에서 #118이 검증 기록임을 확인하고 공개 공유된 전화 샘플 01·03을 로컬 검증 대상으로 정했다. [#110](https://github.com/iiankeum/T07-genai-project/pull/110#issuecomment-7381069954)에는 8kHz 한국어 통화의 화자 구분 검증과 코드 PR의 팀 리뷰 후 병합 원칙을 확인했다.
+- 검증 계획: 작업 데이터와 분리한 로컬 환경에서 업로드·받아쓰기·찾기·주문 및 할 일을 각각 확인한다. 실제 전사 결과나 원본 음성은 추가 공개하지 않는다.
+- 확인한 범위: GitHub에 게시된 샘플 링크 및 피드백을 확인했다. 실제 샘플의 전체 처리, 가입, 깨끗한 Mac의 첫 설치 및 오프라인 재시작은 이 시점에 확인하지 않았다. [macOS 후속 #118](https://github.com/iiankeum/T07-genai-project/issues/118#issuecomment-7381072249) · [문서 리뷰 #119](https://github.com/iiankeum/T07-genai-project/pull/119#issuecomment-7381074587)
+- 다음: [#76](https://github.com/iiankeum/T07-genai-project/issues/76)의 대기 표시를 점검하고 코드 변경은 별도 PR로 팀 리뷰를 받는다.
+
 ## 2026-12-03 19:00 KST · 아차 데모 검증 상태와 발표 범위 정리
 
 - 돌린 사람 · 도구 · 작업방: 신*림 · ChatGPT/Codex · 아차 #54 후속 확인.
