@@ -325,6 +325,35 @@ class CpuSinglePass(unittest.TestCase):
         self.assertEqual({r["passes"] for r in long["rows"]}, {1})   # CPU 로 10분 넘으면 전처럼 한 번만
 
 
+class TurboInt8(unittest.TestCase):
+    """large-v3-turbo 는 int8 변환본을 정한 버전으로만 받는다(2026-12-03 모델 줄이기)."""
+
+    def test_pinned_revision_is_passed(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest import mock
+        from glossary_stt import engine
+        info = engine.MODELS["large-v3-turbo"]
+        self.assertEqual(len(info["revision"]), 40)
+        self.assertLess(info["sizeMB"], 1000)
+        seen = []
+
+        def fake(repo, **kw):
+            seen.append((repo, kw.get("revision")))
+            if kw.get("local_files_only"):
+                raise FileNotFoundError
+            return kw.get("local_dir")
+        tmp = tempfile.mkdtemp()
+        try:
+            with mock.patch.dict(sys.modules, {"huggingface_hub": SimpleNamespace(snapshot_download=fake)}), \
+                    mock.patch.object(engine, "models_dir", return_value=Path(tmp)):
+                self.assertIsNone(engine.local_model_path("large-v3-turbo"))
+                engine.download_model("large-v3-turbo")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(seen, [(info["repo"], info["revision"])] * 2)
+
+
 class BrokenUpload(unittest.TestCase):
     """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""
 

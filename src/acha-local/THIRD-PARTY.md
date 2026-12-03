@@ -19,5 +19,5 @@
 
 | 이름 | 어디서 | 라이선스 |
 |---|---|---|
-| Whisper 모델(large-v3-turbo 등, CTranslate2 변환본) | Hugging Face (Systran, mobiuslabsgmbh) | MIT |
+| Whisper 모델(large-v3-turbo 등, CTranslate2 변환본) | Hugging Face (Systran, mobiuslabsgmbh, Zoont — large-v3-turbo int8 변환본) | MIT |
 | NVIDIA cuBLAS · cuDNN (「GPU 가속 받기」를 누를 때만) | PyPI 의 NVIDIA 공식 패키지 | NVIDIA 소프트웨어 라이선스 |
