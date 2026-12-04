@@ -4,6 +4,21 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-12-04 09:12 KST · 댓글 7개 · 스레드 2편 · 스레드 게시 기록 1 · 2편 · 매일 작업을 「바로 올리기」로 바꿈
+- 돌린 사람 · 도구: 김\*희(kamnamhee) · Claude(Opus 5.5) · Claude 앱 대화(남희 리뷰 작업) · Claude in Chrome(올리기) · 에이전트 0개
+- 한 일:
+  - 김\*희가 고른 댓글 7개를 달았다 — PR 리뷰 [#115](https://github.com/iiankeum/T07-genai-project/pull/115#issuecomment-7395369864) · [#120](https://github.com/iiankeum/T07-genai-project/pull/120#issuecomment-7395360882) · [#121](https://github.com/iiankeum/T07-genai-project/pull/121#issuecomment-7395644943) · [#122](https://github.com/iiankeum/T07-genai-project/pull/122#issuecomment-7395656582) · [#123](https://github.com/iiankeum/T07-genai-project/pull/123#issuecomment-7395667677) · [#124](https://github.com/iiankeum/T07-genai-project/pull/124#issuecomment-7395680586), 12/3 지표 [91d901d](https://github.com/iiankeum/T07-genai-project/commit/91d901d9d465f01d8f30a5f67b5f10c83da9dae9#commitcomment-213238643).
+  - 스레드 「아차 기능 하루 하나」 [2편](https://www.threads.com/@_acha_lab_/post/DggS1l6k9ks)을 올리고, 게시 기록을 짧게 남겼다 — [1편](../../docs/promotion/2026-12-02-스레드.md) · [2편](../../docs/promotion/2026-12-04-스레드.md).
+  - 매일 밤 10시 50분 작업을 「초안을 보내 고르기」에서 「바로 올리고 알리기」로 바꿨다. 스레드 글을 올리면 `docs/promotion/YYYY-MM-DD-스레드.md` 게시 기록과 이 LOG 기록도 남긴다.
+- 왜: 김\*희 요청(12/4) — 「초안 고르는 거 없이 그냥 바로 올려주고, 스레드 글 올리는 것도 깃허브에 N편 올렸다 · 링크 이거다 이런 식으로 간단하게 올려줘」. 12/2 회의 할 일(리뷰 댓글 · 스레드 하루 1개).
+- 어떻게: PR #121 ~ #124 는 작업 공간에서 `npm test`(310 ~ 315개 통과)를 돌리고 코드를 읽었다. 스레드 글 주소 · 시각 · 추적 링크(th-1202 · th-1204)는 크롬에서 글을 열어 확인했다. 기록 파일은 GitHub 웹 편집기로 하나씩 커밋했다.
+- 결과물: [2026-12-02-스레드.md](../../docs/promotion/2026-12-02-스레드.md) · [2026-12-04-스레드.md](../../docs/promotion/2026-12-04-스레드.md) · 위 댓글 링크
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - 게시 기록은 김\*희 요청대로 양식(`docs/promotion/_template.md`)의 반응 수치 · 받은 말 칸을 뻔 짧은 틀로 남겼다.
+  - 1편은 누가 어떻게 올렸는지 기록이 없어 「올린 사람: 김\*희」만 적었다.
+  - 앞으로 댓글 · 스레드는 승인 없이 올라간다. 고칠 것이 있으면 김\*희가 알려 준 대로 고친다.
+- 다음 할 일: 12/4 밤 10시 50분 — 새 PR · 지표 댓글과 스레드 3편을 바로 올리고 알림. 12/5 밤 10시 13분 — 제품 피드백 회의록 2회차.
+
 ## 2026-12-04 01:02 KST · 제품 피드백 회의록 1회차(12/2 회의 뒤 ~ 12/3) · 격일 예약
 - 돌린 사람 · 도구: 김\*희(kamnamhee) · Claude(Opus 5.5) · Claude 앱 대화(남희 리뷰 작업) · Claude in Chrome(읽기 · 올리기) · 에이전트 0개
 - 한 일:
