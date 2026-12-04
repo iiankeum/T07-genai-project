@@ -4,6 +4,24 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-12-04 23:07 KST · 댓글 · 스레드 올림
+- 돌린 사람 · 도구: 김\*희(kamnamhee) · Claude(Opus 5.5) · 예약 작업(댓글 · 스레드) · Claude in Chrome
+- 한 일:
+  - PR 리뷰 댓글 2개 — [#115](https://github.com/iiankeum/T07-genai-project/pull/115#issuecomment-7413737990) · [#120](https://github.com/iiankeum/T07-genai-project/pull/120#issuecomment-7413752131). 배\*결이 12/4 저녁 리뷰를 반영해 올린 커밋(bf9a348 · 4ead97a · 5c51704)을 봤다.
+  - 12/4 지표 [a29ec0c](https://github.com/iiankeum/T07-genai-project/commit/a29ec0ca26efde853085a447b5e3daa6207114c1#commitcomment-213363074) 에 댓글을 달았다.
+  - 스레드 「아차 기능 하루 하나」 [3편](https://www.threads.com/@_acha_lab_/post/Dgh4G29mG2L) · 녹음하면서 받아쓰기를 올리고, 게시 기록 [2026-12-04-스레드-2.md](../../docs/promotion/2026-12-04-스레드-2.md)를 남겼다.
+- 왜: 김\*희 요청(12/4) 「초안 고르는 거 없이 그냥 바로 올려주고」 · 12/2 회의 할 일(리뷰 댓글 · 지표 댓글 · 스레드 하루 1개).
+- 어떻게:
+  - PR #115 · #120 은 작업 공간에서 `python3 -m unittest discover -s tests`(39 · 42개 통과)를 돌리고 바뀐 코드를 읽었다. #115 의 효과 재기 결론은 `renderEval` 만 떼어 node 로 돌려 봤다. 모델을 실제로 받거나 받아쓰지는 않았다.
+  - 3편 기능은 dev 가지 코드(`src/app/public/js/montage-intake.js` · `src/app/docs/live-transcript.md`)와 데모(`?src=test-kamplan`)의 「새 통화 녹음」 창 글귀로 확인했다(녹음은 하지 않음).
+  - 올리기: 크롬(김\*희 GitHub · 스레드 로그인). 에이전트 0개.
+- 결과물: 위 댓글 3개 · 스레드 3편 · [게시 기록](../../docs/promotion/2026-12-04-스레드-2.md)
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - #119(작업 기록 문서 한 파일만 바꿈)는 뺐다. #121 ~ #124 는 12/4 아침 댓글 뒤 새 커밋이 없어 뺐다. 새 릴리스는 없었다.
+  - 3편의 「크롬에서는 「한국어 전사 준비」를 한 번 해 두면 이 기기 안에서 받아씁니다」는 코드 · 안내 문서 · 데모 창으로 확인했고, 실제로 녹음해 받아써 보지는 않았다.
+  - 지표 댓글의 「개수가 어긋나는 장면이라 먹힌 것 같다」는 짐작이다.
+- 다음 할 일: 12/5 밤 — 제품 피드백 회의록 2회차(10시 13분) · 새 PR · 지표 댓글과 스레드 4편(10시 50분).
+
 ## 2026-12-04 09:12 KST · 댓글 7개 · 스레드 2편 · 스레드 게시 기록 1 · 2편 · 매일 작업을 「바로 올리기」로 바꿈
 - 돌린 사람 · 도구: 김\*희(kamnamhee) · Claude(Opus 5.5) · Claude 앱 대화(남희 리뷰 작업) · Claude in Chrome(올리기) · 에이전트 0개
 - 한 일:
