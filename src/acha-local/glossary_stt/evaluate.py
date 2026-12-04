@@ -95,11 +95,26 @@ def compare(engine: Engine, audio, reference: str, glossary: Glossary, context: 
             "termHit": hit, "termTotal": total, "missed": missed, "text": text,
             "elapsed": res["meta"]["elapsed"], "passes": len(res["passes"]),
         })
+    # CPU 는 평소 한 번만 듣는다. 두 번 듣기 줄과 따로, 평소 받아쓰기(한 번 듣기 + 고치기) 줄을 더한다.
+    # 받아쓰기는 「30초마다 힌트 · 한 번 듣기」 것을 그대로 쓰고 고치기만 다시 적용한다(추가 시간 없음).
+    usual = "full"
+    once = cache.get((True, "hotwords", "off"))
+    if engine.device == "cpu" and two_mode == "on" and once is not None:
+        res = _recorrect(once, glossary)
+        text = final_text(res)
+        err, n = char_errors(reference, text)
+        hit, total, missed = term_hits(glossary, reference, text)
+        rows.append({
+            "key": "full1", "label": "힌트 + 고치기 · 한 번 듣기(이 PC 평소)", "cer": round(err / n, 4) if n else None,
+            "charErrors": err, "chars": n, "termHit": hit, "termTotal": total, "missed": missed, "text": text,
+            "elapsed": res["meta"]["elapsed"], "passes": len(res["passes"]),
+        })
+        usual = "full1"
     if progress:
         progress("끝", 1.0)
     first = next(iter(cache.values()))
     hinted = cache.get((True, "hotwords", two_mode), first)
-    return {"rows": rows, "duration": first["meta"]["duration"], "hints": hinted["hints"]}
+    return {"rows": rows, "duration": first["meta"]["duration"], "hints": hinted["hints"], "usual": usual}
 
 
 def _recorrect(res: dict, glossary: Glossary | None) -> dict:
