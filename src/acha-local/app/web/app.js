@@ -655,7 +655,11 @@ function renderSettings() {
     else if (!m.installed) action = `<button class="btn small" data-dl="${esc(m.id)}">받기 (${m.sizeMB >= 1000 ? (m.sizeMB / 1024).toFixed(1) + 'GB' : m.sizeMB + 'MB'})</button>`;
     else if (isCur) action = `<span class="muted">${st.engine.state === 'ready' ? '쓰는 중' : st.engine.state === 'loading' ? '여는 중…' : st.engine.state === 'error' ? '열지 못함: ' + esc(st.engine.message) : '고름'}</span>`;
     else action = `<button class="btn small" data-use="${esc(m.id)}">이 모델 쓰기</button>`;
-    return `<div class="model ${isCur ? 'current' : ''}"><div class="name">${esc(m.id)}</div><div class="muted">${esc(m.label)}</div>${action}</div>`;
+    // 전에 받은 큰 파일(예: 1.6GB turbo)을 쓰고 있으면 알려 주고 작은 파일로 다시 받게 한다
+    const mb = (x) => (x >= 1000 ? (x / 1024).toFixed(1) + 'GB' : x + 'MB');
+    const big = m.installed && !dl && m.sizeMB && m.installedMB > m.sizeMB * 1.5;
+    const note = big ? `<div class="muted" style="flex-basis:100%;margin-top:6px">전에 받은 큰 파일(${mb(m.installedMB)})이에요. 지금은 ${mb(m.sizeMB)}짜리를 받고, 받아쓴 글은 거의 같고 메모리를 덜 써요. <button class="btn small" data-dl="${esc(m.id)}">작은 파일로 다시 받기</button></div>` : '';
+    return `<div class="model ${isCur ? 'current' : ''}"><div class="name">${esc(m.id)}</div><div class="muted">${esc(m.label)}</div>${action}${note}</div>`;
   }).join('');
   if (st.download.state === 'error') $('#modelList').insertAdjacentHTML('beforeend', `<div class="missed">${esc(st.download.message)}</div>`);
   $$('[data-dl]').forEach((b) => b.addEventListener('click', () => api('POST', 'model/download', { model: b.dataset.dl }).then((s) => { S.state = s; renderSettings(); }).catch(fail)));
