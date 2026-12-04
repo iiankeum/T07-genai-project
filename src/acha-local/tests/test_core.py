@@ -354,6 +354,45 @@ class TurboInt8(unittest.TestCase):
         self.assertEqual(seen, [(info["repo"], info["revision"])] * 2)
 
 
+class RedownloadSmaller(unittest.TestCase):
+    """전에 받은 큰 모델이 있으면 옆 폴더에 받고 바꿔 끼운다. 실패하면 쓰던 모델이 남는다."""
+
+    def run_download(self, fail=False):
+        import sys
+        from types import SimpleNamespace
+        from unittest import mock
+        from glossary_stt import engine
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "large-v3-turbo").mkdir()
+        (tmp / "large-v3-turbo" / "model.bin").write_bytes(b"old" * 10)
+
+        def fake(repo, **kw):
+            if fail:
+                raise OSError("끊김")
+            d = Path(kw["local_dir"])
+            self.assertEqual(d.name, "large-v3-turbo.new")
+            (d / "model.bin").write_bytes(b"new")
+            return str(d)
+        with mock.patch.dict(sys.modules, {"huggingface_hub": SimpleNamespace(snapshot_download=fake)}), \
+                mock.patch.object(engine, "models_dir", return_value=tmp):
+            if fail:
+                with self.assertRaises(OSError):
+                    engine.download_model("large-v3-turbo")
+            else:
+                self.assertEqual(engine.download_model("large-v3-turbo"), str(tmp / "large-v3-turbo"))
+        return tmp
+
+    def test_swaps_in_new_file(self):
+        tmp = self.run_download()
+        self.assertEqual((tmp / "large-v3-turbo" / "model.bin").read_bytes(), b"new")
+        self.assertEqual(sorted(p.name for p in tmp.iterdir()), ["large-v3-turbo"])
+
+    def test_keeps_old_on_failure(self):
+        tmp = self.run_download(fail=True)
+        self.assertEqual((tmp / "large-v3-turbo" / "model.bin").read_bytes(), b"old" * 10)
+
+
 class BrokenUpload(unittest.TestCase):
     """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""
 

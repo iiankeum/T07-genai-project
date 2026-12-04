@@ -98,10 +98,16 @@ def local_model_path(name: str) -> str | None:
 
 
 def download_model(name: str, progress: Callable[[int, int], None] | None = None) -> str:
-    """모델을 이 프로그램 폴더로 받는다. 끝나면 인터넷 없이 쓴다."""
+    """모델을 이 프로그램 폴더로 받는다. 끝나면 인터넷 없이 쓴다.
+
+    이미 받은 모델이 있으면(예: 전에 받은 1.6GB turbo) 옆 폴더에 새로 받은 뒤 바꿔 끼운다.
+    받다가 실패해도 쓰던 모델은 그대로 남는다.
+    """
+    import shutil
     from huggingface_hub import snapshot_download
     info = MODELS[name]
-    target = models_dir() / name
+    final = models_dir() / name
+    target = final.with_name(name + ".new") if (final / "model.bin").is_file() else final
     target.mkdir(parents=True, exist_ok=True)
     total = info["sizeMB"] * 1024 * 1024
     done = threading.Event()
@@ -118,9 +124,19 @@ def download_model(name: str, progress: Callable[[int, int], None] | None = None
         snapshot_download(info["repo"], revision=info.get("revision"), allow_patterns=MODEL_FILES, local_dir=str(target))
     finally:
         done.set()
+    if target != final:
+        old = final.with_name(name + ".old")
+        shutil.rmtree(old, ignore_errors=True)
+        final.rename(old)
+        try:
+            target.rename(final)
+        except OSError:
+            old.rename(final)
+            raise
+        shutil.rmtree(old, ignore_errors=True)
     if progress:
         progress(total, total)
-    return str(target)
+    return str(final)
 
 
 @dataclass
