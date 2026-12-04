@@ -321,8 +321,14 @@ class CpuSinglePass(unittest.TestCase):
             short = evaluate.compare(eng, [0.0] * 16000, "낱말", Glossary("t", list(self.BIG)))
             long = evaluate.compare(eng, [0.0] * (16000 * 601), "낱말", Glossary("t", list(self.BIG)))
         by = {r["key"]: r["passes"] for r in short["rows"]}
-        self.assertEqual((by["hotwords1"], by["hotwords"], by["full"]), (1, 2, 2))
+        self.assertEqual((by["hotwords1"], by["hotwords"], by["full"], by["full1"]), (1, 2, 2, 1))
+        self.assertEqual(short["usual"], "full1")                  # 평소 받아쓰기(한 번 듣기 + 고치기) 줄도 있다
         self.assertEqual({r["passes"] for r in long["rows"]}, {1})   # CPU 로 10분 넘으면 전처럼 한 번만
+        self.assertEqual((long["usual"], "full1" in {r["key"] for r in long["rows"]}), ("full", False))
+        gpu = SimpleNamespace(tokenizer=None, device="cuda", label="cuda")
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            on_gpu = evaluate.compare(gpu, [0.0] * 16000, "낱말", Glossary("t", list(self.BIG)))
+        self.assertEqual((on_gpu["usual"], len(on_gpu["rows"])), ("full", 5))
 
 
 class TurboInt8(unittest.TestCase):

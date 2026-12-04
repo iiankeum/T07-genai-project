@@ -174,12 +174,19 @@ function updateNewPlan() {
     } catch (e) { box.textContent = e.message; }
   }, 250);
 }
+// 이 PC 가 두 번 듣기를 하나. 엔진이 열려 있으면 그 이름으로, 받는 중 · 여는 중이면 설정과 그래픽카드 상태로 어림한다.
+function listensTwice() {
+  const st = S.state || {}, e = st.engine || {}, g = st.gpu || {};
+  if (e.state === 'ready') return (e.message || '').includes('GPU');
+  if (g.cpuOnly || st.settings?.device === 'cpu') return false;
+  return !!(g.nvidia && g.packInstalled);
+}
 function planHtml(plan, total, showTerms = true) {
   const pct = Math.min(100, Math.round(plan.tokens / plan.budget * 100));
   const over = plan.excluded.length;
   let s = `<b>30초마다 엔진에 알려 줄 낱말 ${plan.included.length}개</b> / 단어장 ${total}개 <span class="muted">· 힌트 자리 ${plan.tokens}/${plan.budget} 토큰${plan.exactTokens ? '' : '(어림)'}</span>`;
   s += `<div class="meter"><div style="width:${pct}%"></div></div>`;
-  const cpu = (S.state?.engine?.message || '').includes('(CPU)');
+  const cpu = !listensTwice();
   if (over) s += `<div class="muted" style="margin-top:6px">${cpu
     ? `자리가 모자라 ${over}개는 힌트에서 빠져요. 이 PC 는 빨리 끝나게 한 번만 들어요. 빠진 낱말은 받아쓴 뒤 단어장으로 고쳐 봐요. 꼭 맞아야 하는 낱말은 「항상」을 켜세요.`
     : `자리가 모자라 ${over}개는 처음엔 빠져요. 그래서 <b>두 번 듣기</b>를 합니다: 한 번 받아쓴 글에 비슷한 소리로 나온 낱말을 골라 다시 받아써요(시간 2배). 빠지면 안 되는 낱말은 「항상」을 켜세요.`}</div>`;
@@ -616,6 +623,7 @@ function renderEval(r) {
   $('#evalResult').innerHTML = `<div class="card">
     <p class="verdict">${verdict}</p>
     <p class="muted">녹음 ${fmtDur(r.duration)} · ${esc(r.engine)} · 단어장 ${esc(r.glossary || '없음')} · 30초마다 알려 준 낱말 ${r.hints?.included?.length ?? 0}개</p>
+    ${r.usual === 'full1' ? '<p class="muted">이 PC 는 평소 <b>한 번만 듣고 고쳐요</b>. 표의 마지막 줄이 평소 받아쓰기 결과예요. 두 번 듣기 줄은 견주려고 따로 잰 것이에요.</p>' : ''}
     <table class="eval-table"><thead><tr><th>방법</th><th>글자 오류율 <small>(낮을수록 좋음)</small></th><th>단어장 낱말 맞힘</th><th>걸린 시간</th></tr></thead><tbody>
     ${rows.map((x) => `<tr class="${x === best ? 'best' : ''}">
       <td><b>${esc(x.label)}</b><div class="eval-text">${esc(x.text.slice(0, 220))}${x.text.length > 220 ? '…' : ''}</div></td>
@@ -630,6 +638,7 @@ function renderEval(r) {
       <li><b>30초마다 힌트 · 한 번 듣기</b> — hotwords 로 30초마다 다시 알려 줘요. 바로 위와 힌트 넣는 자리만 달라요.</li>
       <li><b>30초마다 힌트 · 두 번 듣기</b> — 단어장이 힌트 자리보다 크면 한 번 듣고, 나온 소리에 맞는 낱말을 골라 다시 들어요. 단어장이 작으면 바로 위와 같아요.</li>
       <li><b>힌트 + 고치기</b> — 받아쓴 뒤 단어장으로 다르게 들리는 말 · 띄어쓰기 · 비슷한 소리를 고쳐요(자동 적용분만 셈).</li>
+      <li><b>힌트 + 고치기 · 한 번 듣기(이 PC 평소)</b> — 그래픽카드 없이 받아쓸 때만 나와요. 이 PC 가 평소 하는 대로 한 번 듣고 고친 결과예요.</li>
     </ul></details></div>`;
 }
 
