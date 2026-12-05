@@ -270,6 +270,67 @@ class WordTimes(unittest.TestCase):
         self.assertNotIn("words", res["segments"][0])  # 효과 재기 등은 낱말 시각을 받지 않는다
 
 
+class CpuSinglePass(unittest.TestCase):
+    """그래픽카드 없는 PC 는 한 번만 듣고 후보를 1개만 본다(낡은 PC · 2026-12-02 일괄 시험)."""
+
+    BIG = [Entry(f"낱말{i:03d}") for i in range(80)]
+
+    def passes(self, device, **kw):
+        from unittest import mock
+        from types import SimpleNamespace
+        from glossary_stt import pipeline
+        calls = []
+
+        def fake(engine, audio, plan, language, hint_mode, progress=None, cancel=None, words=False):
+            calls.append(words)
+            return [], {"elapsed": 1.0}
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            pipeline.run(SimpleNamespace(tokenizer=None, device=device), [0.0] * 16000, Glossary("t", list(self.BIG)), words=True, **kw)
+        return calls
+
+    def test_cpu_once_gpu_twice(self):
+        self.assertEqual(self.passes("cpu"), [True])                # 한 번 · 낱말 시각은 그대로 받는다
+        self.assertEqual(self.passes("cuda"), [False, True])
+
+    def test_cpu_can_still_be_forced(self):
+        self.assertEqual(self.passes("cpu", two_pass="on"), [False, True])
+
+    def test_beam_by_device(self):
+        import threading
+        from types import SimpleNamespace
+        from glossary_stt.engine import transcribe
+        seen = []
+
+        class Model:
+            def transcribe(self, audio, **kw):
+                seen.append(kw["beam_size"])
+                return [], SimpleNamespace(duration_after_vad=None, language="ko")
+        for device, kw in (("cpu", {}), ("cuda", {}), ("cpu", {"beam_size": 5})):
+            transcribe(SimpleNamespace(model=Model(), device=device, lock=threading.Lock(), label=device), [0.0] * 16000, **kw)
+        self.assertEqual(seen, [1, 5, 5])
+
+    def test_compare_still_listens_twice_on_cpu(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from glossary_stt import evaluate, pipeline
+
+        def fake(engine, audio, plan, language, hint_mode, progress=None, cancel=None, words=False):
+            return [], {"elapsed": 1.0, "duration": 1.0}
+        eng = SimpleNamespace(tokenizer=None, device="cpu", label="cpu")
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            short = evaluate.compare(eng, [0.0] * 16000, "낱말", Glossary("t", list(self.BIG)))
+            long = evaluate.compare(eng, [0.0] * (16000 * 601), "낱말", Glossary("t", list(self.BIG)))
+        by = {r["key"]: r["passes"] for r in short["rows"]}
+        self.assertEqual((by["hotwords1"], by["hotwords"], by["full"], by["full1"]), (1, 2, 2, 1))
+        self.assertEqual(short["usual"], "full1")                  # 평소 받아쓰기(한 번 듣기 + 고치기) 줄도 있다
+        self.assertEqual({r["passes"] for r in long["rows"]}, {1})   # CPU 로 10분 넘으면 전처럼 한 번만
+        self.assertEqual((long["usual"], "full1" in {r["key"] for r in long["rows"]}), ("full", False))
+        gpu = SimpleNamespace(tokenizer=None, device="cuda", label="cuda")
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            on_gpu = evaluate.compare(gpu, [0.0] * 16000, "낱말", Glossary("t", list(self.BIG)))
+        self.assertEqual((on_gpu["usual"], len(on_gpu["rows"])), ("full", 5))
+
+
 class BrokenUpload(unittest.TestCase):
     """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""
 
