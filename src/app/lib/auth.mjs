@@ -311,6 +311,7 @@ export async function finishGoogleLogin(req, res, grantHash, body) {
       userId = addUser(d, { email: grant.email, name: newAccount.name, hash: newAccount.hash, verifiedAt: nowIso() });
       d.prepare('INSERT INTO google_identities(subject, user_id, created_at) VALUES (?, ?, ?)')
         .run(grant.subject, userId, nowIso());
+      activateLegacyOwner(d, grant.email);
     }
     const workspaceId = listMemberships(userId)[0]?.id ?? null;
     d.prepare('INSERT INTO sessions(token_hash, user_id, workspace_id, expires_at) VALUES (?, ?, ?, ?)')
@@ -419,8 +420,13 @@ function sendUserLink(email, kind) {
   let file;
   try {
     accountTransaction((d) => {
-      const user = d.prepare('SELECT verified_at FROM users WHERE email = ?').get(email);
-      if (user && Boolean(user.verified_at) === (kind === 'reset')) file = issueLink(d, { kind, email });
+      const user = d.prepare('SELECT id, verified_at FROM users WHERE email = ?').get(email);
+      const isGoogleLinked = user
+        ? Boolean(d.prepare('SELECT 1 FROM google_identities WHERE user_id = ?').get(user.id))
+        : false;
+      if (user && Boolean(user.verified_at) === (kind === 'reset') && !(kind === 'reset' && isGoogleLinked)) {
+        file = issueLink(d, { kind, email });
+      }
     });
   } catch (err) {
     if (file) rmSync(file, { force: true });
