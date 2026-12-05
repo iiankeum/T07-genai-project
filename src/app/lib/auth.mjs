@@ -36,6 +36,7 @@ export function accountDb() {
     CREATE TABLE IF NOT EXISTS users(
       id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
       phone TEXT, password_hash TEXT NOT NULL, verified_at TEXT,
+      email_verified INTEGER NOT NULL DEFAULT 1,
       terms_version TEXT NOT NULL, consent_at TEXT NOT NULL, created_at TEXT NOT NULL,
       failed_logins INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0,
       big_text INTEGER NOT NULL DEFAULT 0, notifications TEXT NOT NULL DEFAULT '{}'
@@ -67,12 +68,27 @@ export function accountDb() {
       used_at TEXT, id TEXT NOT NULL UNIQUE
     );
     CREATE INDEX IF NOT EXISTS account_links_lookup ON account_links(kind, email, workspace_id);
+    CREATE TABLE IF NOT EXISTS google_identities(
+      subject TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE REFERENCES users(id), created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS google_oauth_pending(
+      state_hash TEXT PRIMARY KEY, browser_hash TEXT NOT NULL,
+      nonce TEXT NOT NULL, verifier TEXT NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS google_oauth_pending_expiry ON google_oauth_pending(expires_at);
+    CREATE TABLE IF NOT EXISTS google_oauth_grants(
+      grant_hash TEXT PRIMARY KEY, subject TEXT NOT NULL, email TEXT NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS google_oauth_grants_expiry ON google_oauth_grants(expires_at);
     CREATE TABLE IF NOT EXISTS local_worker_connection(
       id INTEGER PRIMARY KEY CHECK(id=1), workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
       authorizer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL
     );
   `);
+  try {
+    d.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1');
+  } catch { /* 이미 컬럼이 있음 */ }
   accountsDb = d;
   return d;
 }
@@ -252,6 +268,64 @@ export async function login(req, res, body) {
   return { ok: true, workspaceId: selected?.id ?? null };
 }
 
+// Google credentials never resolve an existing local account by email. A pre-existing
+// verified subject is the only credential that may use an existing account.
+export function googleAccountStatus(subject, email, d = accountDb()) {
+  const linked = d.prepare(`SELECT u.id, u.email, u.verified_at FROM google_identities g
+    JOIN users u ON u.id = g.user_id WHERE g.subject = ?`).get(subject);
+  if (linked) {
+    if (linked.email !== email || !linked.verified_at) return { kind: 'conflict' };
+    return { kind: 'linked', userId: linked.id };
+  }
+  if (d.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return { kind: 'conflict' };
+  return { kind: 'new' };
+}
+
+export async function finishGoogleLogin(req, res, grantHash, body) {
+  // An ordinary same-origin request carries the Strict application cookie. Never
+  // replace a signed-in account from a cross-site callback or an old tab.
+  const denyActive = () => new HttpError(409, 'google_already_signed_in', '현재 계정에서 로그아웃한 뒤 다시 시도해 주세요.');
+  if (sessionInfo(req)) throw denyActive();
+  const initial = accountDb().prepare('SELECT * FROM google_oauth_grants WHERE grant_hash = ? AND expires_at > ?')
+    .get(grantHash, Date.now());
+  const invalid = () => new HttpError(400, 'google_expired', 'Google 로그인 시간이 지났어요. 다시 시작해 주세요.');
+  const conflict = () => new HttpError(409, 'google_conflict', 'Google로 이 계정에 로그인할 수 없어요. 기존 이메일 방식으로 로그인해 주세요.');
+  if (!initial) throw invalid();
+  const state = googleAccountStatus(initial.subject, initial.email);
+  if (state.kind === 'conflict') throw conflict();
+  let newAccount;
+  if (state.kind === 'new') {
+    if (body.agreeTerms !== true || body.agreePrivacy !== true) return { needsConsent: true };
+    const name = requiredText(body.name, 50, 'bad_name', '이름을 50자 이내로 적어 주세요.');
+    // Keep the existing schema and password-reset flow. No caller knows this
+    // machine-generated password; Google access is not based on the address alone.
+    newAccount = { name, hash: await passwordHash(token()) };
+  }
+  const value = token();
+  const workspaceId = accountTransaction((d) => {
+    if (sessionInfo(req)) throw denyActive();
+    const grant = d.prepare('DELETE FROM google_oauth_grants WHERE grant_hash = ? AND expires_at > ? RETURNING subject, email')
+      .get(grantHash, Date.now());
+    if (!grant) throw invalid();
+    const current = googleAccountStatus(grant.subject, grant.email, d);
+    if (current.kind === 'conflict') throw conflict();
+    let userId = current.userId;
+    if (current.kind === 'new') {
+      if (!newAccount) throw invalid();
+      userId = addUser(d, { email: grant.email, name: newAccount.name, hash: newAccount.hash, verifiedAt: nowIso() });
+      d.prepare('INSERT INTO google_identities(subject, user_id, created_at) VALUES (?, ?, ?)')
+        .run(grant.subject, userId, nowIso());
+      activateLegacyOwner(d, grant.email);
+    }
+    const workspaceId = listMemberships(userId)[0]?.id ?? null;
+    d.prepare('INSERT INTO sessions(token_hash, user_id, workspace_id, expires_at) VALUES (?, ?, ?, ?)')
+      .run(digest(value), userId, workspaceId, Date.now() + 12 * HOUR);
+    return workspaceId;
+  });
+  res.setHeader('Set-Cookie', cookie(req, value));
+  return { ok: true, workspaceId };
+}
+
 export function logout(req, res) {
   const raw = readCookie(req, COOKIE);
   if (TOKEN_RE.test(raw)) accountDb().prepare('DELETE FROM sessions WHERE token_hash = ?').run(digest(raw));
@@ -260,6 +334,11 @@ export function logout(req, res) {
 }
 
 export const mailAvailable = () => ALLOWED_MAIL.has(process.env.AUTH_MAIL_MODE ?? '');
+export const directSignupEnabled = () => {
+  if (mailAvailable()) return false;
+  if (process.env.DIRECT_SIGNUP === '0') return false;
+  return process.env.DIRECT_SIGNUP === '1' || process.env.AUTH_MAIL_MODE === 'direct' || config.demoMode;
+};
 function requireMail() {
   if (!mailAvailable()) throw new HttpError(503, 'mail_unavailable', '계정 메일이 준비되지 않았습니다. 운영자에게 문의해 주세요.');
 }
@@ -310,33 +389,66 @@ function userSignupFields(body) {
   };
 }
 
-function addUser(d, { email, name, hash, verifiedAt = null }) {
+function addUser(d, { email, name, hash, verifiedAt = null, emailVerified = 1 }) {
   const id = newId('user');
   const now = nowIso();
-  d.prepare(`INSERT INTO users(id, email, name, password_hash, verified_at, terms_version, consent_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, email, name, hash, verifiedAt, POLICY_VERSION, now, now);
+  d.prepare(`INSERT INTO users(id, email, name, password_hash, verified_at, email_verified, terms_version, consent_at, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, email, name, hash, verifiedAt, emailVerified ? 1 : 0, POLICY_VERSION, now, now);
   return id;
 }
 
-export async function signup(body) {
-  requireMail();
+export async function signup(body, req = null, res = null) {
+  if (mailAvailable()) {
+    const email = emailAddress(body.email);
+    const { name, password } = userSignupFields(body);
+    const hash = await passwordHash(password);
+    let file;
+    try {
+      accountTransaction((d) => {
+        const existing = d.prepare('SELECT id, verified_at FROM users WHERE email = ?').get(email);
+        if (!existing) {
+          addUser(d, { email, name, hash });
+          file = issueLink(d, { kind: 'verify', email });
+        }
+      });
+    } catch (err) {
+      if (file) rmSync(file, { force: true });
+      throw err;
+    }
+    return { ok: true };
+  }
+  if (!directSignupEnabled()) requireMail();
   const email = emailAddress(body.email);
   const { name, password } = userSignupFields(body);
+  const workspaceName = optionalText(body.workspaceName, 80, 'bad_workspace_name', '워크스페이스 이름을 80자 이내로 적어 주세요.');
   const hash = await passwordHash(password);
-  let file;
-  try {
-    accountTransaction((d) => {
-      const existing = d.prepare('SELECT id, verified_at FROM users WHERE email = ?').get(email);
-      if (!existing) {
-        addUser(d, { email, name, hash });
-        file = issueLink(d, { kind: 'verify', email });
-      }
-    });
-  } catch (err) {
-    if (file) rmSync(file, { force: true });
-    throw err;
+  const previous = req ? sessionInfo(req) : null;
+  const sessionValue = req && res ? token() : null;
+  const duration = body.remember === true ? 30 * DAY : 12 * HOUR;
+  let workspaceId = null;
+  accountTransaction((d) => {
+    const existing = d.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    if (existing) throw new HttpError(409, 'email_exists', '이미 가입된 이메일입니다. 로그인해 주세요.');
+    const now = nowIso();
+    // 직접 가입은 메일함 소유 검증이 없으므로 email_verified=0으로 구분하고 이전 작업공간 관리자 권한을 부여하지 않는다.
+    const userId = addUser(d, { email, name, hash, verifiedAt: now, emailVerified: 0 });
+    if (workspaceName) {
+      workspaceId = newId('ws');
+      d.prepare('INSERT INTO workspaces(id, name, created_at) VALUES (?, ?, ?)').run(workspaceId, workspaceName, now);
+      d.prepare('INSERT INTO memberships(workspace_id, user_id, role, created_at) VALUES (?, ?, ?, ?)')
+        .run(workspaceId, userId, 'admin', now);
+    }
+    if (sessionValue) {
+      d.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
+      if (previous) d.prepare('DELETE FROM sessions WHERE token_hash = ?').run(previous.id);
+      d.prepare('INSERT INTO sessions(token_hash, user_id, workspace_id, expires_at) VALUES (?, ?, ?, ?)')
+        .run(digest(sessionValue), userId, workspaceId, Date.now() + duration);
+    }
+  });
+  if (sessionValue) {
+    res.setHeader('Set-Cookie', cookie(req, sessionValue, body.remember === true ? duration / 1000 : null));
   }
-  return { ok: true };
+  return { ok: true, direct: true, loggedIn: Boolean(sessionValue), workspaceId };
 }
 
 export function resendVerification(body) {
@@ -350,8 +462,18 @@ function sendUserLink(email, kind) {
   let file;
   try {
     accountTransaction((d) => {
-      const user = d.prepare('SELECT verified_at FROM users WHERE email = ?').get(email);
-      if (user && Boolean(user.verified_at) === (kind === 'reset')) file = issueLink(d, { kind, email });
+      const user = d.prepare('SELECT id, verified_at, email_verified FROM users WHERE email = ?').get(email);
+      const isGoogleLinked = user
+        ? Boolean(d.prepare('SELECT 1 FROM google_identities WHERE user_id = ?').get(user.id))
+        : false;
+      if (kind === 'reset') {
+        // 메일함 소유가 검증되었고 Google 전용 계정이 아닌 경우에만 메일 재설정 링크를 발급한다.
+        if (user && user.verified_at && user.email_verified !== 0 && !isGoogleLinked) {
+          file = issueLink(d, { kind, email });
+        }
+      } else if (user && !user.verified_at) {
+        file = issueLink(d, { kind, email });
+      }
     });
   } catch (err) {
     if (file) rmSync(file, { force: true });
