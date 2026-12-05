@@ -61,14 +61,15 @@ export function setSegmentLoop(loop, segments, index, duration = Infinity) {
   const seg = segments?.[index];
   if (!seg || !Number.isFinite(seg.start)) return clearLoop(loop);
   const start = Math.max(0, Number(seg.start));
+  const rawEnd = Number(seg.end);
   const nextStart = Number(segments?.[index + 1]?.start);
-  let end = Number.isFinite(seg.end) && seg.end > start + MIN_LOOP_GAP_SEC
-    ? Number(seg.end)
-    : Number.isFinite(nextStart) && nextStart > start + MIN_LOOP_GAP_SEC
+  let end = Number.isFinite(rawEnd) && rawEnd > start
+    ? rawEnd
+    : Number.isFinite(nextStart) && nextStart > start
       ? nextStart
       : start + 4;
   if (Number.isFinite(duration) && duration > 0) end = Math.min(duration, end);
-  if (end - start < MIN_LOOP_GAP_SEC) return clearLoop(loop);
+  if (!(end > start)) return clearLoop(loop);
   loop.start = start;
   loop.end = end;
   loop.active = true;

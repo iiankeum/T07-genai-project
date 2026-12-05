@@ -329,12 +329,16 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       btn.textContent = on ? '반복 중' : '반복';
     });
   }
+  function clearLoopIfOutside(t) {
+    if (loop.active && loop.start != null && loop.end != null && (t < loop.start - 0.05 || t >= loop.end)) {
+      clearLoop(loop);
+    }
+  }
   function sync() {
     if (!active?.root.isConnected) return;
     const { root, call } = active;
-    if (shouldWrapLoop(loop, audio.currentTime)) {
+    if (!audio.paused && shouldWrapLoop(loop, audio.currentTime)) {
       audio.currentTime = loop.start;
-      if (audio.paused) void audio.play().catch(() => {});
     }
     const time = audio.currentTime || 0;
     const length = durationOf();
@@ -367,7 +371,9 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
   );
   async function seek(t) {
     if (!Number.isFinite(t) || !active?.call.hasAudio) return;
-    audio.currentTime = Math.max(0, t);
+    const target = Math.max(0, t);
+    clearLoopIfOutside(target);
+    audio.currentTime = target;
     await audio.play().catch(() => notify('재생 버튼을 눌러 원음을 들어 주세요.'));
     sync();
   }
@@ -542,7 +548,12 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       );
     };
     root.oninput = (e) => {
-      if (e.target.matches('[data-slider]')) audio.currentTime = Number(e.target.value);
+      if (e.target.matches('[data-slider]')) {
+        const target = Number(e.target.value);
+        clearLoopIfOutside(target);
+        audio.currentTime = target;
+        sync();
+      }
       if (e.target.matches('[data-line-form] textarea')) {
         const form = e.target.form;
         const original = call.segments[Number(form.dataset.lineForm)].text;
@@ -570,8 +581,8 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       }
       if (d.step != null) {
         const target = clampSeek(audio.currentTime, Number(d.step), durationOf());
+        clearLoopIfOutside(target);
         audio.currentTime = target;
-        if (!audio.paused) void audio.play().catch(() => {});
         sync();
         return;
       }
