@@ -136,6 +136,29 @@ async function draw() {
     if (seq === renderSeq) showError(page, error);
   }
 }
+function renderAccountEntry(meta) {
+  const slot = $('lnbAccount');
+  if (!slot) return;
+  if (meta.demo) {
+    render(
+      slot,
+      html`<div class="lnb-account-actions">
+        <a class="wds-btn wds-btn-outlined wds-btn-sm" href="/workspace-tools.html#/login">로그인</a>
+        ${meta.signupAvailable !== false ? html`<a class="wds-btn wds-btn-primary-soft wds-btn-sm" href="/workspace-tools.html#/signup">회원가입</a>` : ''}
+      </div>`,
+    );
+    return;
+  }
+  const userName = meta.access?.user?.name || '내 계정';
+  const roleLabel = { admin: '관리자', reception: '접수', shipping: '출고', viewer: '열람' }[meta.access?.role] || '';
+  render(
+    slot,
+    html`<a class="lnb-account-user" href="/workspace-tools.html#/workspaces" title="작업공간 전환 및 계정 관리">
+      <span class="lnb-account-name">${userName}</span>
+      <span class="lnb-account-meta">${roleLabel ? `${roleLabel} · ` : ''}작업공간</span>
+    </a>`,
+  );
+}
 function workerStatus(meta) {
   const pill = document.querySelector('.server-pill');
   pill.lastElementChild.textContent = meta.worker?.online ? '연결됨' : '연결 대기';
@@ -164,6 +187,7 @@ async function start() {
   agent = setupAgent(ctx);
   intake = setupIntake(ctx);
   workerStatus(meta);
+  renderAccountEntry(meta);
   timer = setInterval(async () => {
     if (!document.hidden) {
       const latest = await getMeta(true);

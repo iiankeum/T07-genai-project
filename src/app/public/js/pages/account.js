@@ -5,10 +5,11 @@ export const roleName = (role) => ({ admin: '관리자', reception: '접수 담�
 
 const errors = {
   bad_email: 'email',
+  email_exists: 'email',
   bad_password: 'password',
   wrong_password: 'currentPassword',
   bad_name: 'name',
-  bad_workspace_name: 'name',
+  bad_workspace_name: ['workspaceName', 'name'],
   consent_required: 'agreeTerms',
 };
 const passwordHint = '8자 이상이며 영문, 숫자, 특수문자 중 두 종류 이상';
@@ -79,7 +80,10 @@ export function bindForm(form, action) {
       feedback.textContent = err.message || '잠시 뒤에 다시 해 주세요.';
       feedback.classList.add('is-error');
       feedback.hidden = false;
-      const field = form.elements.namedItem(errors[err.code]);
+      const errTarget = errors[err.code];
+      const field = Array.isArray(errTarget)
+        ? errTarget.map((n) => form.elements.namedItem(n)).find(Boolean)
+        : form.elements.namedItem(errTarget);
       if (field) {
         field.setAttribute('aria-invalid', 'true');
         const ids = new Set((field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
@@ -123,6 +127,7 @@ const googleMessages = {
 };
 
 function setupLogin(el, ctx) {
+  const showMailLinks = Boolean(ctx.meta?.accountMailAvailable);
   const google = ctx.query?.google;
   show(el, '로그인', googleMessages[google] || '', html`
     <form class="account-form">
@@ -133,7 +138,7 @@ function setupLogin(el, ctx) {
     </form>
     <div data-google-auth hidden></div>
     <p><a class="btn btn-primary" href="#/trial">무료 체험 신청</a></p>
-    <div class="account-links"><a href="#/signup">회원가입</a><a href="#/password/reset">비밀번호 재설정</a><a href="#/verify">인증 메일 다시 받기</a></div>
+    <div class="account-links"><a href="#/signup">이메일로 회원가입</a>${showMailLinks ? html`<a href="#/password/reset">비밀번호 재설정</a><a href="#/verify">인증 메일 다시 받기</a>` : ''}</div>
     ${ctx.meta?.demoAvailable ? html`<a class="btn" href="#/calls">예시 작업공간 둘러보기</a>` : ''}`);
   bindForm(el.querySelector('form'), async (body) => {
     const result = await api.post('/api/auth/login', body);
@@ -183,11 +188,27 @@ async function setupGoogleLogin(area, outcome) {
 }
 
 function setupSignup(el, ctx) {
-  show(el, '회원가입', '이메일을 인증한 뒤 워크스페이스를 만들거나 초대받은 팀에 참여할 수 있어요.', html`
-    <form class="account-form">${name}${email}${password}${consent}${submit('가입하기')}${status}</form>
-    <div class="account-links"><a href="#/login">로그인</a><a href="#/verify">인증 메일 다시 받기</a></div>`);
+  const direct = Boolean(ctx.meta?.directSignupAvailable);
+  show(
+    el,
+    '회원가입',
+    direct
+      ? '가입 즉시 계정이 활성화되며 내 작업공간에서 바로 통화·주문을 정리할 수 있어요.'
+      : '이메일을 인증한 뒤 워크스페이스를 만들거나 초대받은 팀에 참여할 수 있어요.',
+    html`
+    <form class="account-form">
+      ${name}${email}${password}
+      ${direct ? html`<label>매장 · 작업공간 이름 <small>(선택 · 입력하면 가입 후 바로 열려요)</small><input name="workspaceName" maxlength="80" placeholder="예: 대한모터스 부품"></label>` : ''}
+      ${consent}${submit('가입하기')}${status}
+    </form>
+    <div class="account-links"><a href="#/login">로그인</a>${ctx.meta?.accountMailAvailable ? html`<a href="#/verify">인증 메일 다시 받기</a>` : ''}</div>`,
+  );
   bindForm(el.querySelector('form'), async (body) => {
-    await api.post('/api/auth/signup', body);
+    const result = await api.post('/api/auth/signup', body);
+    if (result?.direct && result?.loggedIn) {
+      continueTo(result.workspaceId ? '/calls' : '/workspaces');
+      return;
+    }
     return '가입을 요청했어요. 받은 인증 링크에서 이메일 인증을 마쳐 주세요.';
   });
 }
