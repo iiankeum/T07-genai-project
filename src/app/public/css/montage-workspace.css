@@ -1337,3 +1337,47 @@ button.transcript-speaker:hover, button.transcript-speaker:focus-visible { borde
 .transcript-speaker-form { display:grid; gap:6px; min-width:0; }
 .transcript-speaker-form select { max-width:100%; font:inherit; }
 .live-transcript-turn + .live-transcript-turn { margin-top:10px; }
+
+/* Audio precision rewind, speed, and A-B loop controls */
+.scrubber-box { position: relative; display: flex; align-items: center; width: 100%; }
+.scrubber-loop-range {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-full);
+  background: var(--primary-tint-strong);
+  border: 1px solid var(--primary-normal);
+  pointer-events: none;
+  z-index: 1;
+}
+.scrubber-box .scrubber { position: relative; z-index: 2; }
+.audio-precision-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.audio-mini-chip {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.audio-bar-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line-neutral);
+  margin: 0 2px;
+}
+.audio-loop-clear {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.transcript-line-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
