@@ -225,28 +225,24 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
                 ${monthCells
                   .map((c) => {
                     const expanded = state.expandedDays.has(c.iso);
-                    const visibleEvs = expanded ? c.evs : c.evs.slice(0, 3);
-                    const hiddenCount = c.evs.length - visibleEvs.length;
                     return `
                   <div class="month-cell ${!c.isCurrentMonth ? 'other-month' : ''} ${c.isToday ? 'is-today' : ''}">
                     <div class="month-day-top">
                       <span class="day-num tnum ${c.isToday ? 'today-circle' : c.holiday ? 'holiday' : c.dow === 0 ? 'sun' : c.dow === 6 ? 'sat' : ''}">${c.d.getDate()}</span>
                       ${c.holiday ? `<span class="holiday-tag" title="${c.holiday}">${c.holiday}</span>` : ''}
                     </div>
-                    ${visibleEvs
+                    ${c.evs
                       .map(
-                        (ev) => `
-                      <div class="month-ev ${ev.type}" data-open-order="${ev.orderId}" title="${ev.time ? ev.time + ' ' : ''}${ev.title}">
+                        (ev, idx) => `
+                      <div class="month-ev ${ev.type}" data-open-order="${ev.orderId}"${idx >= 3 ? ` data-cal-extra="${c.iso}"${expanded ? '' : ' hidden'}` : ''} title="${ev.time ? ev.time + ' ' : ''}${ev.title}">
                         ${ev.time ? `<span class="tnum" style="opacity:0.65; margin-right:3px;">${ev.time}</span>` : ''}${ev.title}
                       </div>
                     `
                       )
                       .join('')}
                     ${
-                      hiddenCount > 0
-                        ? `<button class="month-ev-more tnum" data-cal-expand="${c.iso}" type="button">+${hiddenCount}건 더보기</button>`
-                        : expanded && c.evs.length > 3
-                        ? `<button class="month-ev-more" data-cal-expand="${c.iso}" type="button">접기</button>`
+                      c.evs.length > 3
+                        ? `<button class="month-ev-more tnum" data-cal-expand="${c.iso}" data-hidden-count="${c.evs.length - 3}" aria-expanded="${expanded ? 'true' : 'false'}" type="button">${expanded ? '접기' : `+${c.evs.length - 3}건 더보기`}</button>`
                         : ''
                     }
                   </div>
@@ -611,9 +607,12 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
       on('[data-cal-filter]',el=>{state.calFilter=el.dataset.calFilter;return reload();});
       on('[data-cal-expand]',el=>{
         const iso=el.dataset.calExpand;
-        if(state.expandedDays.has(iso))state.expandedDays.delete(iso);
-        else state.expandedDays.add(iso);
-        return reload();
+        const expanded=!state.expandedDays.has(iso);
+        if(expanded)state.expandedDays.add(iso);
+        else state.expandedDays.delete(iso);
+        root.querySelectorAll('[data-cal-extra="'+iso+'"]').forEach(node=>{node.hidden=!expanded;});
+        el.setAttribute('aria-expanded',String(expanded));
+        el.textContent=expanded?'접기':'+'+el.dataset.hiddenCount+'건 더보기';
       });
       on('#calPrevBtn,#calNextBtn,#calTodayBtn',el=>{
         const delta=el.id==='calNextBtn'?1:-1;

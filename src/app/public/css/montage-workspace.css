@@ -1006,9 +1006,7 @@
       white-space: nowrap;
     }
     .month-ev-more:hover { background: var(--primary-tint); }
-    @media (max-width: 1024px) {
-      .month-weekdays, .month-grid { min-width: 640px; }
-    }
+    .month-weekdays, .month-grid { min-width: 640px; }
 
     .typo-edit-btn {
       opacity: 0;
