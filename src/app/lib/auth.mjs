@@ -68,6 +68,18 @@ export function accountDb() {
       used_at TEXT, id TEXT NOT NULL UNIQUE
     );
     CREATE INDEX IF NOT EXISTS account_links_lookup ON account_links(kind, email, workspace_id);
+    CREATE TABLE IF NOT EXISTS google_identities(
+      subject TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE REFERENCES users(id), created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS google_oauth_pending(
+      state_hash TEXT PRIMARY KEY, browser_hash TEXT NOT NULL,
+      nonce TEXT NOT NULL, verifier TEXT NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS google_oauth_pending_expiry ON google_oauth_pending(expires_at);
+    CREATE TABLE IF NOT EXISTS google_oauth_grants(
+      grant_hash TEXT PRIMARY KEY, subject TEXT NOT NULL, email TEXT NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS google_oauth_grants_expiry ON google_oauth_grants(expires_at);
     CREATE TABLE IF NOT EXISTS local_worker_connection(
       id INTEGER PRIMARY KEY CHECK(id=1), workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
       authorizer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -256,6 +268,64 @@ export async function login(req, res, body) {
   return { ok: true, workspaceId: selected?.id ?? null };
 }
 
+// Google credentials never resolve an existing local account by email. A pre-existing
+// verified subject is the only credential that may use an existing account.
+export function googleAccountStatus(subject, email, d = accountDb()) {
+  const linked = d.prepare(`SELECT u.id, u.email, u.verified_at FROM google_identities g
+    JOIN users u ON u.id = g.user_id WHERE g.subject = ?`).get(subject);
+  if (linked) {
+    if (linked.email !== email || !linked.verified_at) return { kind: 'conflict' };
+    return { kind: 'linked', userId: linked.id };
+  }
+  if (d.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return { kind: 'conflict' };
+  return { kind: 'new' };
+}
+
+export async function finishGoogleLogin(req, res, grantHash, body) {
+  // An ordinary same-origin request carries the Strict application cookie. Never
+  // replace a signed-in account from a cross-site callback or an old tab.
+  const denyActive = () => new HttpError(409, 'google_already_signed_in', '현재 계정에서 로그아웃한 뒤 다시 시도해 주세요.');
+  if (sessionInfo(req)) throw denyActive();
+  const initial = accountDb().prepare('SELECT * FROM google_oauth_grants WHERE grant_hash = ? AND expires_at > ?')
+    .get(grantHash, Date.now());
+  const invalid = () => new HttpError(400, 'google_expired', 'Google 로그인 시간이 지났어요. 다시 시작해 주세요.');
+  const conflict = () => new HttpError(409, 'google_conflict', 'Google로 이 계정에 로그인할 수 없어요. 기존 이메일 방식으로 로그인해 주세요.');
+  if (!initial) throw invalid();
+  const state = googleAccountStatus(initial.subject, initial.email);
+  if (state.kind === 'conflict') throw conflict();
+  let newAccount;
+  if (state.kind === 'new') {
+    if (body.agreeTerms !== true || body.agreePrivacy !== true) return { needsConsent: true };
+    const name = requiredText(body.name, 50, 'bad_name', '이름을 50자 이내로 적어 주세요.');
+    // Keep the existing schema and password-reset flow. No caller knows this
+    // machine-generated password; Google access is not based on the address alone.
+    newAccount = { name, hash: await passwordHash(token()) };
+  }
+  const value = token();
+  const workspaceId = accountTransaction((d) => {
+    if (sessionInfo(req)) throw denyActive();
+    const grant = d.prepare('DELETE FROM google_oauth_grants WHERE grant_hash = ? AND expires_at > ? RETURNING subject, email')
+      .get(grantHash, Date.now());
+    if (!grant) throw invalid();
+    const current = googleAccountStatus(grant.subject, grant.email, d);
+    if (current.kind === 'conflict') throw conflict();
+    let userId = current.userId;
+    if (current.kind === 'new') {
+      if (!newAccount) throw invalid();
+      userId = addUser(d, { email: grant.email, name: newAccount.name, hash: newAccount.hash, verifiedAt: nowIso() });
+      d.prepare('INSERT INTO google_identities(subject, user_id, created_at) VALUES (?, ?, ?)')
+        .run(grant.subject, userId, nowIso());
+      activateLegacyOwner(d, grant.email);
+    }
+    const workspaceId = listMemberships(userId)[0]?.id ?? null;
+    d.prepare('INSERT INTO sessions(token_hash, user_id, workspace_id, expires_at) VALUES (?, ?, ?, ?)')
+      .run(digest(value), userId, workspaceId, Date.now() + 12 * HOUR);
+    return workspaceId;
+  });
+  res.setHeader('Set-Cookie', cookie(req, value));
+  return { ok: true, workspaceId };
+}
+
 export function logout(req, res) {
   const raw = readCookie(req, COOKIE);
   if (TOKEN_RE.test(raw)) accountDb().prepare('DELETE FROM sessions WHERE token_hash = ?').run(digest(raw));
@@ -392,10 +462,15 @@ function sendUserLink(email, kind) {
   let file;
   try {
     accountTransaction((d) => {
-      const user = d.prepare('SELECT verified_at, email_verified FROM users WHERE email = ?').get(email);
+      const user = d.prepare('SELECT id, verified_at, email_verified FROM users WHERE email = ?').get(email);
+      const isGoogleLinked = user
+        ? Boolean(d.prepare('SELECT 1 FROM google_identities WHERE user_id = ?').get(user.id))
+        : false;
       if (kind === 'reset') {
-        // 메일함 소유가 검증된 계정만 메일 재설정 링크를 발급한다.
-        if (user && user.verified_at && user.email_verified !== 0) file = issueLink(d, { kind, email });
+        // 메일함 소유가 검증되었고 Google 전용 계정이 아닌 경우에만 메일 재설정 링크를 발급한다.
+        if (user && user.verified_at && user.email_verified !== 0 && !isGoogleLinked) {
+          file = issueLink(d, { kind, email });
+        }
       } else if (user && !user.verified_at) {
         file = issueLink(d, { kind, email });
       }
