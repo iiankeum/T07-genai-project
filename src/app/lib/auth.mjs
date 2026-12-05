@@ -260,6 +260,7 @@ export function logout(req, res) {
 }
 
 export const mailAvailable = () => ALLOWED_MAIL.has(process.env.AUTH_MAIL_MODE ?? '');
+export const directSignupEnabled = () => !mailAvailable() && process.env.DIRECT_SIGNUP !== '0';
 function requireMail() {
   if (!mailAvailable()) throw new HttpError(503, 'mail_unavailable', '계정 메일이 준비되지 않았습니다. 운영자에게 문의해 주세요.');
 }
@@ -318,25 +319,60 @@ function addUser(d, { email, name, hash, verifiedAt = null }) {
   return id;
 }
 
-export async function signup(body) {
-  requireMail();
+export async function signup(body, req = null, res = null) {
+  if (mailAvailable()) {
+    const email = emailAddress(body.email);
+    const { name, password } = userSignupFields(body);
+    const hash = await passwordHash(password);
+    let file;
+    try {
+      accountTransaction((d) => {
+        const existing = d.prepare('SELECT id, verified_at FROM users WHERE email = ?').get(email);
+        if (!existing) {
+          addUser(d, { email, name, hash });
+          file = issueLink(d, { kind: 'verify', email });
+        }
+      });
+    } catch (err) {
+      if (file) rmSync(file, { force: true });
+      throw err;
+    }
+    return { ok: true };
+  }
+  if (!directSignupEnabled()) requireMail();
   const email = emailAddress(body.email);
   const { name, password } = userSignupFields(body);
+  const workspaceName = optionalText(body.workspaceName, 80, 'bad_workspace_name', '워크스페이스 이름을 80자 이내로 적어 주세요.');
   const hash = await passwordHash(password);
-  let file;
-  try {
-    accountTransaction((d) => {
-      const existing = d.prepare('SELECT id, verified_at FROM users WHERE email = ?').get(email);
-      if (!existing) {
-        addUser(d, { email, name, hash });
-        file = issueLink(d, { kind: 'verify', email });
-      }
-    });
-  } catch (err) {
-    if (file) rmSync(file, { force: true });
-    throw err;
+  const previous = req ? sessionInfo(req) : null;
+  const sessionValue = req && res ? token() : null;
+  const duration = body.remember === true ? 30 * DAY : 12 * HOUR;
+  let workspaceId = null;
+  accountTransaction((d) => {
+    const existing = d.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    if (existing) throw new HttpError(409, 'email_exists', '이미 가입된 이메일입니다. 로그인해 주세요.');
+    const now = nowIso();
+    const userId = addUser(d, { email, name, hash, verifiedAt: now });
+    activateLegacyOwner(d, email);
+    if (workspaceName) {
+      workspaceId = newId('ws');
+      d.prepare('INSERT INTO workspaces(id, name, created_at) VALUES (?, ?, ?)').run(workspaceId, workspaceName, now);
+      d.prepare('INSERT INTO memberships(workspace_id, user_id, role, created_at) VALUES (?, ?, ?, ?)')
+        .run(workspaceId, userId, 'admin', now);
+    } else {
+      workspaceId = listMemberships(userId)[0]?.id ?? null;
+    }
+    if (sessionValue) {
+      d.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
+      if (previous) d.prepare('DELETE FROM sessions WHERE token_hash = ?').run(previous.id);
+      d.prepare('INSERT INTO sessions(token_hash, user_id, workspace_id, expires_at) VALUES (?, ?, ?, ?)')
+        .run(digest(sessionValue), userId, workspaceId, Date.now() + duration);
+    }
+  });
+  if (sessionValue) {
+    res.setHeader('Set-Cookie', cookie(req, sessionValue, body.remember === true ? duration / 1000 : null));
   }
-  return { ok: true };
+  return { ok: true, direct: true, loggedIn: Boolean(sessionValue), workspaceId };
 }
 
 export function resendVerification(body) {
