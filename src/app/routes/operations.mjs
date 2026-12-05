@@ -4,18 +4,11 @@ import {requestAccess, requireRole} from '../lib/auth.mjs';
 import {HttpError, readJson} from '../lib/http.mjs';
 import {limit} from '../lib/security.mjs';
 import {duplicateKnowledge, proposeKnowledge, reviewKnowledge} from '../lib/knowledge.mjs';
+import {defaultKnowledgePacks} from '../lib/knowledge-packs-catalog.mjs';
 import {CARD_STATUS_LABEL,CALL_STATUS_LABEL,maskPhone} from '../lib/repo.mjs';
 import {dueSortKey} from '../lib/due-sort.mjs';
 
 const categories = ['자동차','병원·치과','인테리어·시공','부동산','물류·유통'];
-const defaults = [
-  ['parts','자동차','자동차 부품·정비 표준팩',[['데루등','테일램프'],['쇼바','쇼크업소버']]],
-  ['import','자동차','수입차 하체·전장팩',[['렘포더','Lemförder'],['DPF','매연저감장치']]],
-  ['dental','병원·치과','치과 예약·상담 용어팩',[['지대주','임플란트 어버트먼트'],['인레이','치아 부분 보철']]],
-  ['construction','인테리어·시공','인테리어 현장 용어팩',[['빠데','퍼티'],['메지','줄눈']]],
-  ['property','부동산','부동산 상담 용어팩',[['전입','전입신고'],['등기부','등기사항증명서']]],
-  ['shipping','물류·유통','배송·입고 용어팩',[['파렛트','팔레트'],['까대기','수작업 하역']]],
-].map(([id,category,title,entries])=>({id,category,title,entries,description:''}));
 const bad = message => new HttpError(400,'invalid',message);
 function field(value, max) {
   if(typeof value !== 'string' || !value.trim() || value.trim().length > max) throw bad('입력한 내용과 길이를 확인해 주세요.');
@@ -31,7 +24,7 @@ function catalogDb() {
   return requestAccess().demo ? db() : globalDb();
 }
 function catalog() {
-  return [...defaults,...catalogDb().prepare('SELECT * FROM knowledge_packs ORDER BY rowid DESC').all().map(p=>({...p,entries:JSON.parse(p.entries)}))];
+  return [...defaultKnowledgePacks,...catalogDb().prepare('SELECT * FROM knowledge_packs ORDER BY rowid DESC').all().map(p=>({...p,entries:JSON.parse(p.entries)}))];
 }
 function tasks(callId=null) {
   const saved=db().prepare('SELECT id,title,call_id AS callId,done FROM operation_tasks WHERE (? IS NULL OR call_id=?) ORDER BY created_at,id').all(callId,callId);
@@ -93,8 +86,12 @@ export function register(router) {
     return {events:events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))};
   });
   router.get('/api/knowledge-packs',()=>{
-    const installed=new Set(db().prepare('SELECT id FROM installed_packs').all().map(p=>p.id));
-    return {packs:catalog().map(({id,category,title,entries,description})=>({id,category,title,desc:description,count:entries.length,samples:entries.slice(0,3).map(e=>e.join(' → ')),installed:installed.has(id)})),shareableIds:db().prepare('SELECT * FROM glossary').all().filter(shareable).map(row=>row.id),canPublish:requestAccess().role==='admin'};
+    const d=db();
+    const installed=new Set(d.prepare('SELECT id FROM installed_packs').all().map(p=>p.id));
+    return {packs:catalog().map(({id,category,title,entries,description})=>{
+      const allPresent=installed.has(id) && entries.every(([term,standard])=>duplicateKnowledge(d,{kind:'현장말',term,standard}));
+      return {id,category,title,desc:description,count:entries.length,samples:entries.slice(0,3).map(e=>e.join(' → ')),installed:allPresent};
+    }),shareableIds:d.prepare('SELECT * FROM glossary').all().filter(shareable).map(row=>row.id),canPublish:requestAccess().role==='admin'};
   });
   router.post('/api/knowledge-packs',async({req,ip})=>{
     requireRole('admin'); limit('write',ip);
@@ -112,7 +109,7 @@ export function register(router) {
     const pack=catalog().find(p=>p.id===params.id);
     if(!pack) throw new HttpError(404,'missing','용어팩을 찾지 못했습니다.');
     return tx(d=>{
-      if(!d.prepare('INSERT OR IGNORE INTO installed_packs VALUES(?)').run(pack.id).changes)return {added:0};
+      d.prepare('INSERT OR IGNORE INTO installed_packs VALUES(?)').run(pack.id);
       let added=0;
       for(const [term,standard] of pack.entries){
         const body={kind:'현장말',term,standard};
