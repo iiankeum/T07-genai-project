@@ -103,4 +103,8 @@ test('방향+부품 결합 정밀 매칭과 무녹음 통화 증거 문구 차�
   assert.deepEqual(padRes.matches[0].matchedTerms, []);
   assert.deepEqual(padRes.matches[0].conflicts, [{ claimed: '앞패드', recorded: '뒷패드' }]);
   assert.equal(padRes.matches[0].proofCopy, null);
+
+  // 다중 힌트('제네시스 앞패드')에서 차종이 전혀 다른 통화는 반대 방향 충돌로 오탐지하지 않아야 한다
+  const wrongCarRes = findEvidence({ hint: '제네시스 앞패드', callIds: 'call_rear_pad_no_audio' });
+  assert.equal(wrongCarRes.matches.length, 0);
 });

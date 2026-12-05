@@ -3,7 +3,7 @@ export const defaultKnowledgePacks = [
     id: 'parts',
     category: '자동차',
     title: '자동차 부품·정비 표준팩',
-    description: '정비소에서 부품을 주문하거나 교체를 문의할 때 쓰는 현장말을 표준 부품명으로 정리합니다.',
+    description: '정비·부품 주문 현장말을 표준명으로 정리합니다.',
     entries: [
       ['데루등', '테일램프'],
       ['쇼바', '쇼크업소버'],
@@ -27,7 +27,7 @@ export const defaultKnowledgePacks = [
     id: 'import',
     category: '자동차',
     title: '수입차 하체·전장팩',
-    description: '수입차의 하체 부품과 엔진 제어 센서, 디젤 배출가스 장치를 문의할 때 쓰는 약칭을 풀어 씁니다.',
+    description: '수입차 하체·전장·센서 약칭을 표준명으로 풉니다.',
     entries: [
       ['렘포더', 'Lemförder'],
       ['DPF', '매연저감장치'],
@@ -51,7 +51,7 @@ export const defaultKnowledgePacks = [
     id: 'dental',
     category: '병원·치과',
     title: '치과 예약·상담 용어팩',
-    description: '치과 예약과 상담에서 환자가 말한 검사, 보철, 치료 항목을 진료 용어로 정리합니다.',
+    description: '치과 예약·보철·진료 상담 용어를 정리합니다.',
     entries: [
       ['지대주', '임플란트 어버트먼트'],
       ['인레이', '치아 부분 보철'],
@@ -75,7 +75,7 @@ export const defaultKnowledgePacks = [
     id: 'construction',
     category: '인테리어·시공',
     title: '인테리어 현장 용어팩',
-    description: '목공, 도배, 타일 공정을 조율하는 통화의 자재명과 마감 작업을 표준 표현으로 정리합니다.',
+    description: '목공·도배·타일 자재와 시공 표현을 정리합니다.',
     entries: [
       ['빠데', '퍼티'],
       ['메지', '줄눈'],
@@ -99,7 +99,7 @@ export const defaultKnowledgePacks = [
     id: 'property',
     category: '부동산',
     title: '부동산 상담 용어팩',
-    description: '매매와 전월세 상담에서 등기 서류, 계약 신고, 입주 일정을 확인할 때 쓰는 표현을 정리합니다.',
+    description: '매매·전월세 계약과 등기 상담 표현을 정리합니다.',
     entries: [
       ['전입', '전입신고'],
       ['등기부', '등기사항증명서'],
@@ -123,7 +123,7 @@ export const defaultKnowledgePacks = [
     id: 'shipping',
     category: '물류·유통',
     title: '배송·입고 용어팩',
-    description: '창고 입고부터 출고, 택배 배송, 반품 회수까지 현장에서 쓰는 줄임말을 풀어 씁니다.',
+    description: '입출고·배송·회수 현장 줄임말을 풀어 씁니다.',
     entries: [
       ['파렛트', '팔레트'],
       ['까대기', '수작업 하역'],
@@ -147,7 +147,7 @@ export const defaultKnowledgePacks = [
     id: 'bodywork',
     category: '자동차',
     title: '자동차 판금·도장·보험팩',
-    description: '사고 차량의 보험 접수, 견인, 외판 수리 견적을 상담할 때 쓰는 표현을 정리합니다.',
+    description: '사고 보험 접수·견인·외판 수리 용어를 정리합니다.',
     entries: [
       ['자차', '자기차량손해'],
       ['대물', '대물배상'],
@@ -171,7 +171,7 @@ export const defaultKnowledgePacks = [
     id: 'consumables',
     category: '자동차',
     title: '자동차 타이어·배터리·소모품팩',
-    description: '타이어 점검과 배터리 교환, 필터 등 소모품 주문에 쓰는 표현을 정리합니다.',
+    description: '타이어·배터리·필터 소모품 주문 표현을 정리합니다.',
     entries: [
       ['밧데리', '배터리'],
       ['휠얼', '휠 얼라인먼트'],
@@ -195,7 +195,7 @@ export const defaultKnowledgePacks = [
     id: 'clinic',
     category: '병원·치과',
     title: '피부과·의원 예약팩',
-    description: '의원 접수와 피부과 상담에서 쓰는 예약 변경, 진료, 시술 표현을 정리합니다.',
+    description: '의원·피부과 접수·예약·시술 표현을 정리합니다.',
     entries: [
       ['첫 진료', '초진'],
       ['워크인', '예약 없는 방문 접수'],
@@ -219,7 +219,7 @@ export const defaultKnowledgePacks = [
     id: 'facilities',
     category: '인테리어·시공',
     title: '인테리어 전기·설비 시공팩',
-    description: '전기 배선과 조명, 급수와 배수 설비를 시공하거나 보수할 때 쓰는 현장말을 정리합니다.',
+    description: '전기 배선·조명·배관 설비 현장말을 정리합니다.',
     entries: [
       ['두꺼비집', '분전반'],
       ['누전 브레카', '누전차단기'],

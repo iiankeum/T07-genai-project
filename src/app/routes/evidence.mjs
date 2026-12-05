@@ -152,6 +152,13 @@ export function scoreCallForHint(row, tokens) {
     }
   }
 
+  // 다중 힌트(예: '제네시스 뒷범퍼')에서 차종·거래처 등 다른 단어가 하나도 안 맞으면
+  // 반대 방향 충돌로 오탐지하지 않는다. (단일 방향/부품 힌트 검색일 때만 단독 충돌 허용)
+  if (tokens.length > 1 && matchedTerms.length === 0) {
+    conflicts.length = 0;
+    score = 0;
+  }
+
   if (score === 0) return null;
 
   // 가장 근거가 뚜렷한 발화 세그먼트 찾기
