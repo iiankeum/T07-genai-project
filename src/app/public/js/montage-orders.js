@@ -371,11 +371,16 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
   );
   async function seek(t) {
     if (!Number.isFinite(t) || !active?.call.hasAudio) return;
+    const targetCallId = active.call.id;
     const target = Math.max(0, t);
     clearLoopIfOutside(target);
     audio.currentTime = target;
-    await audio.play().catch(() => notify('재생 버튼을 눌러 원음을 들어 주세요.'));
-    sync();
+    await audio.play().catch(() => {
+      if (active?.call.id === targetCallId && active?.root.isConnected) {
+        notify('재생 버튼을 눌러 원음을 들어 주세요.');
+      }
+    });
+    if (active?.call.id === targetCallId && active?.root.isConnected) sync();
   }
   function evidenceResultsHtml(evidence, hint, batch, pollError = false) {
     if (!evidence && !pollError) return '';
