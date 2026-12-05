@@ -73,7 +73,7 @@ async function refreshCounts() {
   const [counts, pending, dash] = await Promise.allSettled([
     operations?.counts(),
     api.get('/api/calls', { status: 'draft', limit: 1 }),
-    api.get('/api/dashboard'),
+    api.get('/api/operations/dashboard/badge'),
   ]);
   if (counts.status === 'fulfilled' && counts.value) {
     $('lnbTaskCount').textContent = counts.value.tasks ?? '–';
@@ -82,7 +82,7 @@ async function refreshCounts() {
   if (pending.status === 'fulfilled') $('lnbPendingOrders').textContent = pending.value.total;
   const alertEl = $('lnbAlertCount');
   if (alertEl && dash.status === 'fulfilled') {
-    const overdue = dash.value?.summary?.overdueCallbackCount ?? 0;
+    const overdue = dash.value?.overdueCallbackCount ?? 0;
     alertEl.textContent = overdue;
     alertEl.hidden = overdue <= 0;
   }

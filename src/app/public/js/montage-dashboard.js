@@ -23,8 +23,18 @@ function formatShortDate(iso) {
   return `${kst.slice(5, 10).replace('-', '.')} ${kst.slice(11, 16)}`;
 }
 
+let refreshSeq = 0;
+
 export async function renderDashboard(ctx, root) {
-  const data = await ctx.api.get('/api/dashboard');
+  const seq = ++refreshSeq;
+  const data = await ctx.api.get('/api/operations/dashboard');
+  if (seq !== refreshSeq || !root.isConnected) return;
+  const alertEl = document.getElementById('lnbAlertCount');
+  if (alertEl) {
+    const overdue = data.summary?.overdueCallbackCount ?? 0;
+    alertEl.textContent = overdue;
+    alertEl.hidden = overdue <= 0;
+  }
   const { summary, callbackSla, shippingProgress, disputeAndReturns, quotePipeline, topCustomers, hourlyPeaks } = data;
   const maxHourCount = Math.max(1, ...hourlyPeaks.buckets.map((b) => b.count));
   const maxCustomerCalls = Math.max(1, ...topCustomers.map((c) => c.callCount));
@@ -234,8 +244,15 @@ export async function renderDashboard(ctx, root) {
     </div>`,
   );
 
-  root.querySelector('[data-dash-refresh]')?.addEventListener('click', () => {
-    void renderDashboard(ctx, root);
+  const refreshBtn = root.querySelector('[data-dash-refresh]');
+  refreshBtn?.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    try {
+      await renderDashboard(ctx, root);
+    } catch (err) {
+      refreshBtn.disabled = false;
+      ctx.notify?.(err.message || '운영 현황을 불러오지 못했습니다.');
+    }
   });
   root.querySelectorAll('[data-open-call]').forEach((btn) => {
     btn.addEventListener('click', () => ctx.openCall(btn.dataset.openCall));
