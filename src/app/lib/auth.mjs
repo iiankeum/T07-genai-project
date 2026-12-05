@@ -36,6 +36,7 @@ export function accountDb() {
     CREATE TABLE IF NOT EXISTS users(
       id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
       phone TEXT, password_hash TEXT NOT NULL, verified_at TEXT,
+      email_verified INTEGER NOT NULL DEFAULT 1,
       terms_version TEXT NOT NULL, consent_at TEXT NOT NULL, created_at TEXT NOT NULL,
       failed_logins INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0,
       big_text INTEGER NOT NULL DEFAULT 0, notifications TEXT NOT NULL DEFAULT '{}'
@@ -73,6 +74,9 @@ export function accountDb() {
       token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL
     );
   `);
+  try {
+    d.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1');
+  } catch { /* 이미 컬럼이 있음 */ }
   accountsDb = d;
   return d;
 }
@@ -260,7 +264,11 @@ export function logout(req, res) {
 }
 
 export const mailAvailable = () => ALLOWED_MAIL.has(process.env.AUTH_MAIL_MODE ?? '');
-export const directSignupEnabled = () => !mailAvailable() && process.env.DIRECT_SIGNUP !== '0';
+export const directSignupEnabled = () => {
+  if (mailAvailable()) return false;
+  if (process.env.DIRECT_SIGNUP === '0') return false;
+  return process.env.DIRECT_SIGNUP === '1' || process.env.AUTH_MAIL_MODE === 'direct' || config.demoMode;
+};
 function requireMail() {
   if (!mailAvailable()) throw new HttpError(503, 'mail_unavailable', '계정 메일이 준비되지 않았습니다. 운영자에게 문의해 주세요.');
 }
@@ -311,11 +319,11 @@ function userSignupFields(body) {
   };
 }
 
-function addUser(d, { email, name, hash, verifiedAt = null }) {
+function addUser(d, { email, name, hash, verifiedAt = null, emailVerified = 1 }) {
   const id = newId('user');
   const now = nowIso();
-  d.prepare(`INSERT INTO users(id, email, name, password_hash, verified_at, terms_version, consent_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, email, name, hash, verifiedAt, POLICY_VERSION, now, now);
+  d.prepare(`INSERT INTO users(id, email, name, password_hash, verified_at, email_verified, terms_version, consent_at, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, email, name, hash, verifiedAt, emailVerified ? 1 : 0, POLICY_VERSION, now, now);
   return id;
 }
 
@@ -352,15 +360,13 @@ export async function signup(body, req = null, res = null) {
     const existing = d.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (existing) throw new HttpError(409, 'email_exists', '이미 가입된 이메일입니다. 로그인해 주세요.');
     const now = nowIso();
-    const userId = addUser(d, { email, name, hash, verifiedAt: now });
-    activateLegacyOwner(d, email);
+    // 직접 가입은 메일함 소유 검증이 없으므로 email_verified=0으로 구분하고 이전 작업공간 관리자 권한을 부여하지 않는다.
+    const userId = addUser(d, { email, name, hash, verifiedAt: now, emailVerified: 0 });
     if (workspaceName) {
       workspaceId = newId('ws');
       d.prepare('INSERT INTO workspaces(id, name, created_at) VALUES (?, ?, ?)').run(workspaceId, workspaceName, now);
       d.prepare('INSERT INTO memberships(workspace_id, user_id, role, created_at) VALUES (?, ?, ?, ?)')
         .run(workspaceId, userId, 'admin', now);
-    } else {
-      workspaceId = listMemberships(userId)[0]?.id ?? null;
     }
     if (sessionValue) {
       d.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
@@ -386,8 +392,13 @@ function sendUserLink(email, kind) {
   let file;
   try {
     accountTransaction((d) => {
-      const user = d.prepare('SELECT verified_at FROM users WHERE email = ?').get(email);
-      if (user && Boolean(user.verified_at) === (kind === 'reset')) file = issueLink(d, { kind, email });
+      const user = d.prepare('SELECT verified_at, email_verified FROM users WHERE email = ?').get(email);
+      if (kind === 'reset') {
+        // 메일함 소유가 검증된 계정만 메일 재설정 링크를 발급한다.
+        if (user && user.verified_at && user.email_verified !== 0) file = issueLink(d, { kind, email });
+      } else if (user && !user.verified_at) {
+        file = issueLink(d, { kind, email });
+      }
     });
   } catch (err) {
     if (file) rmSync(file, { force: true });

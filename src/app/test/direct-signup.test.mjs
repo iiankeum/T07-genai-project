@@ -85,9 +85,10 @@ test('direct signup validates consent/password, verifies immediately, sets HttpO
   assert.match(created.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
 
   const cookie = readCookie(created);
-  const dbUser = accountDb().prepare('SELECT password_hash, verified_at FROM users WHERE email = ?').get('owner@shop.test');
+  const dbUser = accountDb().prepare('SELECT password_hash, verified_at, email_verified FROM users WHERE email = ?').get('owner@shop.test');
   assert.match(dbUser.password_hash, /^scrypt:/);
   assert.ok(dbUser.verified_at);
+  assert.equal(dbUser.email_verified, 0);
 
   // Immediately inside private workspace with 0 fake calls
   const callsRes = await request('/api/calls', { cookie });
@@ -131,6 +132,25 @@ test('direct signup without workspaceName logs user in and allows workspace crea
   assert.equal(wsRes.status, 200);
   const wsBody = await wsRes.json();
   assert.equal(wsBody.access.workspace.name, '강남모터스');
+});
+
+test('direct signup never grants LEGACY_WORKSPACE_OWNER_EMAIL admin access', async () => {
+  process.env.LEGACY_WORKSPACE_OWNER_EMAIL = 'legacy-target@shop.test';
+  try {
+    const res = await request('/api/auth/signup', {
+      method: 'POST',
+      body: { email: 'legacy-target@shop.test', name: '임의가입자', password: PASSWORD, ...consent },
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.workspaceId, null);
+    const cookie = readCookie(res);
+    const meRes = await request('/api/auth/me', { cookie });
+    const me = await meRes.json();
+    assert.equal(me.workspaces.length, 0);
+  } finally {
+    delete process.env.LEGACY_WORKSPACE_OWNER_EMAIL;
+  }
 });
 
 test('DIRECT_SIGNUP=0 disables direct signup when mail is unavailable', async () => {
