@@ -4,6 +4,17 @@ import { html, render, esc, fmtSec, fmtWhen, highlight } from './ui.js';
 import { orderList } from './montage-orders-template.js';
 import { changedTerm } from './transcript-correction.js';
 import { orderTranscriptMarks } from './montage-order-highlights.js';
+import {
+  createLoopState,
+  clearLoop,
+  clampSeek,
+  nextPlaybackSpeed,
+  setLoopStart,
+  setLoopEnd,
+  setSegmentLoop,
+  shouldWrapLoop,
+  loopPercentRange,
+} from './audio-loop.js';
 
 const labels = { draft: '검토 대기', confirmed: '주문 확정', shipped: '출고 완료', cancelled: '취소' };
 const fields = {
@@ -243,7 +254,10 @@ function transcriptPanel(call, canEdit) {
               : html`<span class="transcript-speaker">${speaker.label}${speaker.basis === 'estimate' ? ' · 추정' : ''}</span>`}
             <p>${marked(s.text)}</p>
           </div>
-          ${canEdit ? html`<button class="wds-chip" data-edit-line="${i}">수정</button>` : ''}
+          <div class="transcript-line-actions">
+            ${call.hasAudio && Number.isFinite(s.start) ? html`<button type="button" class="wds-chip" data-loop-seg="${i}" aria-pressed="false">반복</button>` : ''}
+            ${canEdit ? html`<button class="wds-chip" data-edit-line="${i}">수정</button>` : ''}
+          </div>
         </div>`;
     })}
   </div>`;
@@ -256,21 +270,78 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
     poll,
     active,
     recentIds = [];
+  const loop = createLoopState();
   const pathFor = (id) => '/api/calls/' + encodeURIComponent(id);
+  function durationOf() {
+    return Number.isFinite(audio.duration) ? audio.duration : active?.call?.durationSec || 0;
+  }
   function leave(id) {
     clearTimeout(poll);
     active = null;
     if (playingCall === id) return;
+    clearLoop(loop);
     audio.pause();
+    audio.playbackRate = 1;
+    loop.rate = 1;
     audio.removeAttribute('src');
     audio.load();
     playingCall = null;
   }
+  function syncLoopUi(root, length) {
+    const badge = root.querySelector('[data-loop-status]');
+    const clearBtn = root.querySelector('[data-action="loopClear"]');
+    const startBtn = root.querySelector('[data-action="loopStart"]');
+    const endBtn = root.querySelector('[data-action="loopEnd"]');
+    const speedBtn = root.querySelector('[data-action="speed"]');
+    const bar = root.querySelector('[data-loop-bar]');
+    if (speedBtn) {
+      speedBtn.textContent = (loop.rate === 1 ? '1.0' : String(loop.rate)) + 'x';
+      speedBtn.classList.toggle('active', loop.rate !== 1);
+    }
+    if (startBtn) startBtn.classList.toggle('active', loop.start != null);
+    if (endBtn) endBtn.classList.toggle('active', loop.active);
+    if (clearBtn) clearBtn.hidden = loop.start == null && !loop.active;
+    if (badge) {
+      if (loop.active) {
+        badge.textContent = `반복 ${fmtSec(loop.start)}–${fmtSec(loop.end)}`;
+        badge.hidden = false;
+      } else if (loop.start != null) {
+        badge.textContent = `A ${fmtSec(loop.start)} 설정됨`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+    if (bar) {
+      const range = loopPercentRange(loop, length);
+      if (range) {
+        bar.hidden = false;
+        bar.style.left = range.left + '%';
+        bar.style.width = range.width + '%';
+      } else {
+        bar.hidden = true;
+      }
+    }
+    root.querySelectorAll('[data-loop-seg]').forEach((btn) => {
+      const on = loop.active && loop.segmentIndex === Number(btn.dataset.loopSeg);
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = on ? '반복 중' : '반복';
+    });
+  }
+  function clearLoopIfOutside(t) {
+    if (loop.active && loop.start != null && loop.end != null && (t < loop.start - 0.05 || t >= loop.end)) {
+      clearLoop(loop);
+    }
+  }
   function sync() {
     if (!active?.root.isConnected) return;
     const { root, call } = active;
+    if (!audio.paused && shouldWrapLoop(loop, audio.currentTime)) {
+      audio.currentTime = loop.start;
+    }
     const time = audio.currentTime || 0;
-    const length = Number.isFinite(audio.duration) ? audio.duration : call.durationSec || 0;
+    const length = durationOf();
     const slider = root.querySelector('[data-slider]');
     if (!slider) return;
     slider.max = length;
@@ -279,6 +350,7 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
     const play = root.querySelector('[data-action="play"]');
     play.textContent = audio.paused ? '▶' : 'Ⅱ';
     play.setAttribute('aria-label', audio.paused ? '재생' : '일시정지');
+    syncLoopUi(root, length);
     const idx = call.segments.findLastIndex((s) => Number.isFinite(s.start) && s.start <= time);
     const line = call.segments[idx];
     root.querySelector('[data-caption]').textContent =
@@ -289,47 +361,156 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       .forEach((row) => row.classList.toggle('is-current', Number(row.dataset.line) === idx));
   }
   ['loadedmetadata', 'timeupdate', 'play', 'pause', 'ended'].forEach((ev) =>
-    audio.addEventListener(ev, sync),
+    audio.addEventListener(ev, () => {
+      if (ev === 'ended' && loop.active && loop.start != null) {
+        audio.currentTime = loop.start;
+        void audio.play().catch(() => {});
+      }
+      sync();
+    }),
   );
   async function seek(t) {
     if (!Number.isFinite(t) || !active?.call.hasAudio) return;
-    audio.currentTime = Math.max(0, t);
+    const target = Math.max(0, t);
+    clearLoopIfOutside(target);
+    audio.currentTime = target;
     await audio.play().catch(() => notify('재생 버튼을 눌러 원음을 들어 주세요.'));
     sync();
+  }
+  function evidenceResultsHtml(evidence, hint, batch, pollError = false) {
+    if (!evidence && !pollError) return '';
+    return html`<div class="evidence-results">
+      ${evidence ? html`<div class="evidence-meta typo-caption-1">
+        <span>${batch ? `올린 파일 ${evidence.totalScanned}건 중 검색` : `전체 ${evidence.totalScanned}건 검색`} · 일치 ${evidence.matches.length}건</span>
+        ${evidence.pendingCount ? html`<span class="wds-badge wds-badge-primary">전사 진행 중 ${evidence.pendingCount}건 (자동 갱신)</span>` : ''}
+      </div>
+      ${pollError ? html`<p class="typo-caption-1" style="color:var(--status-cautionary-text);">전사 상태 갱신에 잠시 실패했습니다. 자동으로 다시 확인합니다.</p>` : ''}
+      ${!hint && batch ? html`<p class="typo-caption-1" style="color:var(--label-alternative);">위 입력칸에 찾을 힌트(차종·부품명)를 넣고 「힌트로 찾기」를 누르세요.</p>` : ''}
+      ${hint && !evidence.matches.length ? html`<p class="typo-label-2" style="color:var(--label-alternative);">${evidence.pendingCount ? '전사가 끝나는 대로 일치하는 녹음을 바로 표시합니다.' : '입력한 힌트와 일치하는 통화를 찾지 못했습니다.'}</p>` : ''}
+      ${evidence.matches.map((m) => html`<article class="evidence-match">
+        <div class="evidence-match-top">
+          <div>
+            <strong class="typo-label-1">${m.carModel || m.customer || m.title} ${m.plate ? html`<span class="tnum" style="color:var(--label-alternative);">${m.plate}</span>` : ''}</strong>
+            <span class="typo-caption-1 tnum" style="color:var(--label-alternative); margin-left:6px;">${fmtWhen(m.recordedAt)} · ${m.phone}</span>
+          </div>
+          <div class="order-actions">
+            ${m.conflicts.map((c) => html`<span class="wds-badge wds-badge-cautionary">반대 방향 발화: 주장 '${c.claimed}' ↔ 원음 '${c.recorded}'</span>`)}
+            ${m.matchedTerms.map((t) => html`<span class="wds-badge wds-badge-primary">${t}</span>`)}
+          </div>
+        </div>
+        ${m.bestSegment ? html`<p class="evidence-quote">“${m.bestSegment.text}”</p>` : ''}
+        <div class="order-actions">
+          <button type="button" class="wds-btn wds-btn-primary-soft wds-btn-sm" data-evidence-open="${m.callId}" data-evidence-time="${m.hasAudio && m.bestSegment?.start != null ? m.bestSegment.start : ''}">
+            ${m.hasAudio && m.bestSegment?.start != null ? `▶ ${fmtSec(m.bestSegment.start)} 원음 바로 듣기` : '통화 기록 열기'}
+          </button>
+          ${m.proofCopy ? html`<button type="button" class="wds-btn wds-btn-outlined wds-btn-sm" data-copy-proof="${m.proofCopy}">증거 문구 복사</button>` : ''}
+        </div>
+      </article>`)}` : html`<p class="typo-caption-1" style="color:var(--status-cautionary-text);">증거 검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>`}
+    </div>`;
   }
   async function list(next, root) {
     const offset = Math.max(0, Number.parseInt(next.params.get('offset')) || 0);
     const q = next.params.get('q') || '';
+    const hint = next.params.get('hint') || '';
+    const batch = next.params.get('batch') || '';
     const filters = Object.fromEntries(
       [...next.params].filter(([key]) =>
         ['status', 'cardStatus', 'customer', 'callType', 'callback', 'from', 'to', 'sort'].includes(key),
       ),
     );
-    const result = await api.get('/api/calls', { ...filters, q, limit: listSize, offset });
+    let lastEvidence = null;
+    let initialEvidenceError = false;
+    const [result, evidence] = await Promise.all([
+      api.get('/api/calls', { ...filters, q, limit: listSize, offset }),
+      hint || batch
+        ? api.get('/api/evidence/find', { hint, ...(batch ? { callIds: batch } : {}) }).catch(() => {
+            initialEvidenceError = true;
+            return null;
+          })
+        : Promise.resolve(null),
+    ]);
     if (!root.isConnected) return;
+    lastEvidence = evidence;
     recentIds = result.calls.map((c) => c.id);
+    const evidenceBar = html`<section class="wds-card evidence-finder-card" aria-label="분쟁 · 증거 통화 찾기">
+      <form class="evidence-finder-form" data-evidence-form>
+        <div class="evidence-finder-head">
+          <strong class="typo-label-1">분쟁 · 증거 녹음 찾기</strong>
+          <span class="typo-caption-1" style="color:var(--label-alternative);">대량 업로드한 파일이나 전체 통화에서 힌트(예: 제네시스 뒷범퍼, HG 7001)로 원음 증거를 찾습니다</span>
+        </div>
+        <div class="evidence-finder-row">
+          <input name="hint" value="${hint}" maxlength="120" placeholder="힌트 입력: 차종 · 부품 · 고객 주장 (예: 제네시스 뒷범퍼)" aria-label="증거 찾기 힌트" />
+          <button type="submit" class="wds-btn wds-btn-primary wds-btn-sm">힌트로 찾기</button>
+          <button type="button" class="wds-btn wds-btn-outlined wds-btn-sm" data-open-batch-upload>녹음 대량 업로드</button>
+          ${hint || batch ? html`<button type="button" class="wds-btn wds-btn-ghost wds-btn-sm" data-clear-evidence>초기화</button>` : ''}
+        </div>
+      </form>
+      <div data-evidence-results>${evidenceResultsHtml(lastEvidence, hint, batch, initialEvidenceError)}</div>
+    </section>`;
     root.innerHTML = orderList(
       result.calls.map(displayRow),
       next.view || 'list',
-      toolbar(next.params, result.total, offset),
+      String(evidenceBar) + String(toolbar(next.params, result.total, offset)),
     );
-    function go(view, search, start) {
+    function go(view, search, start, extra = {}) {
       const p = new URLSearchParams(filters);
       if (search) p.set('q', search);
       if (start) p.set('offset', start);
+      const nextHint = extra.hint !== undefined ? extra.hint : hint;
+      const nextBatch = extra.batch !== undefined ? extra.batch : batch;
+      if (nextHint) p.set('hint', nextHint);
+      if (nextBatch) p.set('batch', nextBatch);
       location.hash = (view === 'board' ? '/board' : '/calls') + (p.size ? '?' + p : '');
     }
     root.onsubmit = (event) => {
       event.preventDefault();
+      if (event.target.matches('[data-evidence-form]')) {
+        go(next.view, q, 0, { hint: new FormData(event.target).get('hint').trim() });
+        return;
+      }
       go(next.view, new FormData(event.target).get('q').trim(), 0);
     };
     root.onclick = (event) => {
-      const item = event.target.closest('[data-open-order],[data-orders-view],[data-page]');
+      const item = event.target.closest('[data-open-order],[data-orders-view],[data-page],[data-open-batch-upload],[data-clear-evidence],[data-evidence-open],[data-copy-proof]');
       if (!item) return;
-      if (item.dataset.openOrder) openCall(item.dataset.openOrder);
+      if (item.dataset.openBatchUpload !== undefined) {
+        document.getElementById('openUploadBtn')?.click();
+      } else if (item.dataset.clearEvidence !== undefined) {
+        go(next.view, q, 0, { hint: '', batch: '' });
+      } else if (item.dataset.evidenceOpen) {
+        const sec = item.dataset.evidenceTime === '' ? undefined : Number(item.dataset.evidenceTime);
+        openCall(item.dataset.evidenceOpen, 'transcript', Number.isFinite(sec) ? sec : undefined);
+      } else if (item.dataset.copyProof) {
+        navigator.clipboard?.writeText(item.dataset.copyProof).then(
+          () => notify('고객 응대용 증거 문구를 복사했습니다.'),
+          () => notify('클립보드 복사에 실패했습니다.'),
+        );
+      } else if (item.dataset.openOrder) openCall(item.dataset.openOrder);
       else if (item.dataset.ordersView) go(item.dataset.ordersView, q, offset);
       else go(next.view, q, Number(item.dataset.page));
     };
+    function scheduleEvidencePoll() {
+      clearTimeout(poll);
+      if (!(lastEvidence?.pendingCount > 0 || (initialEvidenceError && (hint || batch)))) return;
+      poll = setTimeout(async () => {
+        if (!root.isConnected) return;
+        const slot = root.querySelector('[data-evidence-results]');
+        if (!slot) return;
+        try {
+          const fresh = await api.get('/api/evidence/find', { hint, ...(batch ? { callIds: batch } : {}) });
+          if (!root.isConnected) return;
+          lastEvidence = fresh;
+          initialEvidenceError = false;
+          render(slot, evidenceResultsHtml(lastEvidence, hint, batch, false));
+          if (fresh.pendingCount > 0) scheduleEvidencePoll();
+        } catch {
+          if (!root.isConnected) return;
+          render(slot, evidenceResultsHtml(lastEvidence, hint, batch, true));
+          scheduleEvidencePoll();
+        }
+      }, 3500);
+    }
+    scheduleEvidencePoll();
     root.onkeydown = (e) => {
       if (e.target.matches('[data-open-order]') && ['Enter', ' '].includes(e.key)) {
         e.preventDefault();
@@ -376,16 +557,30 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
                   ><span class="wds-badge wds-badge-neutral">${fmtWhen(call.recordedAt)}</span
                   ><span data-clock></span>
                 </div>
-                <input
-                  type="range"
-                  class="scrubber"
-                  data-slider
-                  min="0"
-                  value="0"
-                  step=".1"
-                  aria-label="녹음 위치"
-                  ${call.hasAudio ? '' : 'disabled'}
-                />
+                <div class="scrubber-box">
+                  <div class="scrubber-loop-range" data-loop-bar hidden></div>
+                  <input
+                    type="range"
+                    class="scrubber"
+                    data-slider
+                    min="0"
+                    value="0"
+                    step=".1"
+                    aria-label="녹음 위치"
+                    ${call.hasAudio ? '' : 'disabled'}
+                  />
+                </div>
+                ${call.hasAudio ? html`<div class="audio-precision-bar" role="group" aria-label="구간 반복 및 재생 속도">
+                  <button type="button" class="wds-chip audio-mini-chip" data-step="-3" title="3초 뒤로">↺ 3초</button>
+                  <button type="button" class="wds-chip audio-mini-chip" data-step="-5" title="5초 뒤로">↺ 5초</button>
+                  <button type="button" class="wds-chip audio-mini-chip" data-step="5" title="5초 앞으로">↻ 5초</button>
+                  <button type="button" class="wds-chip audio-mini-chip tnum" data-action="speed" title="재생 배속 변경 (0.75x ~ 1.5x)">1.0x</button>
+                  <span class="audio-bar-sep" aria-hidden="true"></span>
+                  <button type="button" class="wds-chip audio-mini-chip" data-action="loopStart" title="현재 위치를 반복 시작(A)으로 지정">A 시작</button>
+                  <button type="button" class="wds-chip audio-mini-chip" data-action="loopEnd" title="현재 위치를 반복 끝(B)으로 지정 후 반복">B 끝</button>
+                  <span class="wds-badge wds-badge-primary tnum" data-loop-status hidden></span>
+                  <button type="button" class="wds-btn wds-btn-ghost wds-btn-sm audio-loop-clear" data-action="loopClear" hidden>해제</button>
+                </div>` : ''}
               </div>
             </div>
             <button class="live-caption" data-tab="transcript">
@@ -454,7 +649,12 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       );
     };
     root.oninput = (e) => {
-      if (e.target.matches('[data-slider]')) audio.currentTime = Number(e.target.value);
+      if (e.target.matches('[data-slider]')) {
+        const target = Number(e.target.value);
+        clearLoopIfOutside(target);
+        audio.currentTime = target;
+        sync();
+      }
       if (e.target.matches('[data-line-form] textarea')) {
         const form = e.target.form;
         const original = call.segments[Number(form.dataset.lineForm)].text;
@@ -480,8 +680,52 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
         void seek(Number(d.seek));
         return;
       }
+      if (d.step != null) {
+        const target = clampSeek(audio.currentTime, Number(d.step), durationOf());
+        clearLoopIfOutside(target);
+        audio.currentTime = target;
+        sync();
+        return;
+      }
+      if (action === 'speed') {
+        loop.rate = nextPlaybackSpeed(loop.rate);
+        audio.playbackRate = loop.rate;
+        sync();
+        notify(`재생 속도를 ${loop.rate}배속으로 바꿨습니다.`);
+        return;
+      }
+      if (action === 'loopStart') {
+        setLoopStart(loop, audio.currentTime, durationOf());
+        sync();
+        notify(`구간 반복 시작(A): ${fmtSec(loop.start)}`);
+        return;
+      }
+      if (action === 'loopEnd') {
+        setLoopEnd(loop, audio.currentTime, durationOf());
+        if (loop.active) void seek(loop.start);
+        else sync();
+        notify(loop.active ? `구간 반복 켜짐 (${fmtSec(loop.start)}–${fmtSec(loop.end)})` : '구간 길이를 조금 더 길게 잡아 주세요.');
+        return;
+      }
+      if (action === 'loopClear') {
+        clearLoop(loop);
+        sync();
+        notify('구간 반복을 해제했습니다.');
+        return;
+      }
+      if (d.loopSeg != null) {
+        setSegmentLoop(loop, call.segments, Number(d.loopSeg), durationOf());
+        if (loop.active) {
+          void seek(loop.start);
+          notify(`선택한 문장을 반복 재생합니다 (${fmtSec(loop.start)}–${fmtSec(loop.end)})`);
+        } else {
+          sync();
+          notify('문장 반복을 해제했습니다.');
+        }
+        return;
+      }
       if (action === 'play') {
-        if (audio.paused) void seek(audio.currentTime);
+        if (audio.paused) void seek(loop.active && audio.currentTime >= loop.end ? loop.start : audio.currentTime);
         else audio.pause();
         return;
       }

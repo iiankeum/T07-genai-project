@@ -32,15 +32,42 @@ test('할일은 작업공간별로 보존하고 용어팩은 승인된 표기만
   assert.equal((await request(owner,'GET','/api/tasks')).tasks[0].done,1);
   assert.deepEqual((await request(guest,'GET','/api/tasks')).tasks,[]);
   await assert.rejects(async()=>request(guest,'POST','/api/tasks',{title:'추가'}));
+  const {packs}=await request(owner,'GET','/api/knowledge-packs');
+  const partsCount=packs.find(({id})=>id==='parts').count;
   const pack='/api/knowledge-packs/parts/install';
-  assert.equal((await request(owner,'POST',pack)).added,2);
+  assert.equal((await request(owner,'POST',pack)).added,partsCount);
   assert.equal((await request(owner,'POST',pack)).added,0);
   const market=await request(owner,'GET','/api/knowledge-packs');
   const selection={title:'정비 용어',description:'부품 명칭',category:'자동차',ids:market.shareableIds};
-  await request(owner,'POST','/api/knowledge-packs',selection);
-  assert.equal((await request(guest,'GET','/api/knowledge-packs')).packs.at(-1).count,2);
+  const published=await request(owner,'POST','/api/knowledge-packs',selection);
+  const guestMarket=await request(guest,'GET','/api/knowledge-packs');
+  assert.equal(guestMarket.packs.find(({id})=>id===published.id).count,partsCount);
   await assert.rejects(()=>request(owner,'POST','/api/knowledge-packs',{...selection,ids:['unknown']}));
 });
+
+test('기본 용어팩 열 개는 한 줄 설명과 공유할 수 있는 고유 용어를 갖는다',async()=>{
+  const {packs}=await request({...owner,demo:true},'GET','/api/knowledge-packs');
+  assert.equal(packs.length,10);
+  const ids=new Set(packs.map(pack=>pack.id));
+  assert.equal(ids.size,packs.length);
+  for(const id of ['parts','import','dental','construction','property','shipping']) assert.ok(ids.has(id),id);
+
+  for(const [index,pack] of packs.entries()){
+    assert.ok(pack.desc?.trim(),`${pack.id} 설명`);
+    assert.doesNotMatch(pack.desc,/[\r\n]/,`${pack.id} 설명은 한 줄이어야 한다`);
+    assert.ok(pack.count>=14 && pack.count<=18,`${pack.id} 용어 수: ${pack.count}`);
+
+    const access={...owner,demo:true,workspace:{id:`ws_${String(index).padStart(19,'0')}`}};
+    const {added}=await request(access,'POST',`/api/knowledge-packs/${pack.id}/install`);
+    assert.equal(added,pack.count,`${pack.id}에 중복 용어가 없어야 한다`);
+    const {shareableIds}=await request(access,'GET','/api/knowledge-packs');
+    assert.equal(shareableIds.length,pack.count,`${pack.id}의 모든 용어와 표준 표기를 공유할 수 있어야 한다`);
+    await request(access,'POST','/api/knowledge-packs',{
+      title:pack.title,description:pack.desc,category:pack.category,ids:shareableIds,
+    });
+  }
+});
+
 test('AI가 출처와 함께 제안한 부품 표기는 멱등하며 개인정보는 제외한다',()=>{
   withWorkspace(owner,()=>{
     const d=db(),call={id:'c_fake',segments:JSON.stringify([{text:'오일필타'}])};

@@ -1,3 +1,15 @@
+## 2026-12-05 17:28 KST · 용어팩 마켓 기본 데이터 확장
+
+> AI 초안 · 돌린 사람: 신*림 · Codex · 2026-12-05
+
+- 돌린 사람 · 도구 · 작업방: 신*림 · Codex · 아차 용어팩 마켓.
+- 한 일: 기존 팩 ID 여섯 개를 유지하고 판금·도장·보험, 타이어·배터리·소모품, 피부과·의원 예약, 전기·설비 시공 팩을 추가했다. 팩마다 한 줄 설명과 용어 16쌍을 넣었다.
+- 왜: 업종별 통화에서 들리는 표현을 표준 표기로 정리할 수 있도록 기본 용어를 보강한다.
+- 어떻게: 에이전트 1개로 기존 카탈로그를 검토하고, 일부 표준 표기를 제조사와 기관 자료에서 대조했다. 설치와 공개 API를 통해 중복 용어와 민감정보 필터를 검증했다. 지정 테스트 4개와 앱 전체 테스트 311개가 통과했다. [현대자동차 부품 설명](https://certified.hyundai.com/p/display/buyMycarInfo.do?_site_no_=1&requestURI=%2Flink%2FredirectLink.do) · [보쉬 센서 안내](https://ap.boschaftermarket.com/kr/ko/parts/sensors/) · [서울대학교병원 근관치료 안내](https://www.snuh.org/health/nMedInfo/nView.do?medid=BB000281) · [서울아산병원 피부과 안내](https://www.amc.seoul.kr/asan/departments/deptDetail.do?contentId=4506&hpCd=D041&moduleMenuId=4841&type=K) · [대법원 부동산등기규칙](https://lx.scourt.go.kr/search/detail/rules/0/3334370) · [CJ대한통운 물류 용어](https://www.cjlogistics.com/ko/newsroom/latest/LT_00000380).
+- 결과물: [용어팩 카탈로그](../../src/app/lib/knowledge-packs-catalog.mjs) · [마켓 API](../../src/app/routes/operations.mjs) · [검증 테스트](../../src/app/test/montage-operations.test.mjs).
+- AI 가 판단한 것 · 사람이 확인할 것: 통화에서 쓰일 법한 표현을 용어쌍으로 작성했다. 표현 빈도와 업종별 적합성은 현업 검토 항목이다.
+- 다음 할 일: 없음.
+
 ## 2026-12-02 19:03 KST · 몽타주 시안 포트에서 통화와 주문 실행
 
 - 돌린 사람 · 도구 · 작업방: 신*림 · Codex · 인인협 몽타주 실행 검증.

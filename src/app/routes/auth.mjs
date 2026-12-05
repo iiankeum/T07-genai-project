@@ -53,7 +53,7 @@ function notifications() {
 
 export function register(router) {
   router.get('/api/auth/me', ({ req }) => me(req));
-  router.post('/api/auth/signup', control(function signupAccount(body) { return signup(body); }));
+  router.post('/api/auth/signup', control(function signupAccount(body, req, res) { return signup(body, req, res); }));
   router.post('/api/auth/login', control(function loginAccount(body, req, res) { return login(req, res, body); }, 30));
   router.post('/api/auth/logout', ({ req, res }) => logout(req, res));
   router.post('/api/auth/verify', control(function verifyAccount(body) { return verify(body); }, 20));
