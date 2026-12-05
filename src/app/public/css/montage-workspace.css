@@ -893,15 +893,17 @@
       border: 1px solid var(--line-alternative);
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-normal);
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
     }
     .month-weekdays {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       border-bottom: 1px solid var(--line-alternative);
       background: var(--bg-alternative);
     }
     .month-weekdays div {
+      min-width: 0;
       padding: 10px 12px;
       font-size: 12px;
       font-weight: 600;
@@ -913,17 +915,19 @@
 
     .month-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
     .month-cell {
-      min-height: 112px;
+      min-width: 0;
+      min-height: 116px;
       padding: 9px 10px;
       border-right: 1px solid var(--line-alternative);
       border-bottom: 1px solid var(--line-alternative);
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       background: var(--bg-normal);
+      overflow: hidden;
     }
     .month-cell:nth-child(7n) { border-right: none; }
     .month-cell.other-month { background: var(--bg-subtle); opacity: 0.55; }
@@ -934,6 +938,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 4px;
+      min-width: 0;
       margin-bottom: 2px;
     }
     .day-num {
@@ -942,6 +947,7 @@
       color: var(--label-normal);
       width: 24px;
       height: 24px;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -955,6 +961,7 @@
       font-weight: 700;
     }
     .holiday-tag {
+      min-width: 0;
       font-size: 10.5px;
       font-weight: 600;
       color: var(--status-negative);
@@ -963,7 +970,12 @@
       text-overflow: ellipsis;
     }
     .month-ev {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       font-size: 11.5px;
+      line-height: 16px;
       font-weight: 500;
       padding: 3px 6px;
       border-radius: 5px;
@@ -980,6 +992,21 @@
     .month-ev.parts { border-left-color: var(--status-cautionary); }
     .month-ev.release { border-left-color: var(--status-positive); }
     .month-ev.call { border-left-color: var(--label-assistive); }
+    .month-ev-more {
+      align-self: flex-start;
+      margin-top: 2px;
+      padding: 2px 6px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--primary-normal);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .month-ev-more:hover { background: var(--primary-tint); }
+    .month-weekdays, .month-grid { min-width: 640px; }
 
     .typo-edit-btn {
       opacity: 0;
@@ -1036,29 +1063,36 @@
     }
     .board-card:hover { box-shadow: var(--shadow-emphasize); transform: translateY(-1px); }
 
-    /* Calendar Grid */
+    /* Calendar Grid (Weekly View) */
+    .cal-week-wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(7, minmax(128px, 1fr));
       gap: 10px;
     }
     .cal-day {
+      min-width: 0;
       background: var(--bg-normal);
       border: 1px solid var(--line-alternative);
       border-radius: var(--radius-xl);
-      padding: 14px;
-      min-height: 330px;
+      padding: 12px;
+      min-height: 360px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       box-shadow: var(--shadow-normal);
+      overflow: hidden;
     }
     .cal-day.today {
       border-color: rgba(0, 102, 255, 0.35);
       box-shadow: 0 0 0 3px var(--primary-tint);
     }
     .cal-event {
-      padding: 10px 11px;
+      min-width: 0;
+      padding: 9px 10px;
       border-radius: var(--radius-md);
       background: var(--bg-alternative);
       cursor: pointer;
@@ -1066,6 +1100,7 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
+      overflow-wrap: anywhere;
     }
     .cal-event:hover { background: var(--fill-normal); }
     .cal-event.parts { border-left-color: var(--status-cautionary); }
@@ -1231,7 +1266,6 @@
       .lnb { width: 204px; }
       .center-canvas { padding: 24px 24px 48px; }
       .board-grid { grid-template-columns: repeat(2, 1fr); }
-      .cal-grid { grid-template-columns: repeat(3, 1fr); }
       .market-grid { grid-template-columns: 1fr; }
     }
   .workspace-tools {display:flex;flex-wrap:wrap;gap:12px;padding:8px 4px 14px;font-size:12px}
@@ -1337,6 +1371,20 @@ button.transcript-speaker:hover, button.transcript-speaker:focus-visible { borde
 .transcript-speaker-form { display:grid; gap:6px; min-width:0; }
 .transcript-speaker-form select { max-width:100%; font:inherit; }
 .live-transcript-turn + .live-transcript-turn { margin-top:10px; }
+
+.lnb-account { display:flex; flex-direction:column; gap:6px; }
+.lnb-account-actions { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.lnb-account-actions a { text-decoration:none; }
+.lnb-account-user {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:8px 10px; border-radius:var(--radius-md);
+  border:1px solid var(--line-alternative); background:var(--bg-normal);
+  color:var(--label-normal); text-decoration:none; font-size:12.5px;
+  transition:background 0.14s ease, border-color 0.14s ease;
+}
+.lnb-account-user:hover { background:var(--bg-alternative); border-color:var(--line-normal); }
+.lnb-account-name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lnb-account-meta { color:var(--label-alternative); font-size:11.5px; flex:none; }
 
 /* Audio precision rewind, speed, and A-B loop controls */
 .scrubber-box { position: relative; display: flex; align-items: center; width: 100%; }
