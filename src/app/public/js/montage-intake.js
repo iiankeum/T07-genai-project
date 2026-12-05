@@ -26,16 +26,20 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
   const maxSeconds = meta.limits?.maxAudioSec || 600;
   const box = document.createElement('div');
   box.style.cssText = 'display:grid;gap:12px;margin-top:12px';
-  box.innerHTML = `<label class="typo-label-2"><input type="checkbox"> ${demo
+  box.innerHTML = `<label class="typo-label-2 upload-hint-field"><span>찾을 힌트 (선택 · 대량 업로드 시 맞는 통화 자동 탐색)</span>
+      <input type="text" data-upload-hint maxlength="120" placeholder="예: 제네시스 앞범퍼, 뒷범퍼, 7001, 조수석 라이트"></label>
+    <label class="typo-label-2"><input type="checkbox" data-upload-consent> ${demo
     ? '실제 고객 정보가 없는 연습용 녹음임을 확인했습니다.'
     : '녹음에 참여한 사람에게 알리고 녹음 및 처리에 필요한 동의를 받았습니다.'}</label>
     <div role="status" aria-live="polite" class="typo-caption-1"></div>
     <button type="button" class="wds-btn wds-btn-primary wds-btn-full"></button>`;
   modal.querySelector('.dialog-body').append(box);
-  const consent = box.querySelector('input');
+  const hintWrap = box.querySelector('.upload-hint-field');
+  const hintInput = box.querySelector('[data-upload-hint]');
+  const consent = box.querySelector('[data-upload-consent]');
   const status = box.querySelector('[role=status]');
   const submit = box.querySelector('button');
-  let mode = 'upload', file = null, recordedAt = null, recorder = null, busy = false;
+  let mode = 'upload', files = [], recordedAt = null, recorder = null, busy = false;
   let timer, liveClock, captureToken = 0, stopPreview, configuration = 0;
   const setup = document.createElement('div');
   setup.className = 'speech-pack-setup';
@@ -112,9 +116,11 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     }
   }
   function update() {
-    submit.textContent = mode === 'record' ? '마이크 녹음 시작' : '올리고 주문카드 만들기';
-    submit.disabled = busy || !consent.checked || (mode === 'upload' && !file);
-    consent.disabled = input.disabled = busy;
+    const multiLabel = files.length > 1 ? `${files.length}개 녹음 올리고 찾기` : '올리고 주문카드 만들기';
+    submit.textContent = mode === 'record' ? '마이크 녹음 시작' : multiLabel;
+    submit.disabled = busy || !consent.checked || (mode === 'upload' && !files.length);
+    consent.disabled = input.disabled = hintInput.disabled = busy;
+    hintWrap.hidden = mode === 'record';
     upload.disabled = busy || Boolean(recorder);
     record.disabled = busy;
     record.classList.toggle('is-recording', Boolean(recorder));
@@ -122,13 +128,14 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     record.classList.toggle('wds-btn-primary', !recorder);
     recordLabel.textContent = recorder ? '녹음 중지' : '새 통화 녹음';
     drop.style.display = mode === 'record' ? 'none' : '';
-    title.textContent = mode === 'record' ? '새 통화 녹음' : '통화 녹음 업로드';
+    title.textContent = mode === 'record' ? '새 통화 녹음' : '통화 녹음 업로드 (단건 · 대량)';
   }
   function show(nextMode) {
     mode = nextMode;
-    file = null;
+    files = [];
     recordedAt = null;
     consent.checked = false;
+    hintInput.value = '';
     input.value = '';
     status.textContent = '';
     update();
@@ -136,31 +143,66 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     consent.focus();
     if (mode==='record') void speechSetup(); else { ++configuration; setup.hidden=true; }
   }
-  function choose(next) {
-    if (!next || busy || mode !== 'upload') return;
-    file = next.size && next.size <= maxBytes ? next : null;
-    status.textContent = file ? next.name : '빈 파일이거나 업로드 용량 한도를 초과했습니다.';
+  function choose(list) {
+    if (!list || busy || mode !== 'upload') return;
+    const picked = Array.from(list).slice(0, 20);
+    const valid = picked.filter((f) => f && f.size > 0 && f.size <= maxBytes);
+    const skipped = picked.length - valid.length;
+    files = valid;
+    if (!valid.length) {
+      status.textContent = '빈 파일이거나 업로드 용량 한도를 초과했습니다.';
+    } else if (valid.length === 1) {
+      status.textContent = valid[0].name + (skipped ? ` (용량 초과 ${skipped}건 제외)` : '');
+    } else {
+      status.textContent = `녹음 ${valid.length}건 선택됨 (${valid[0].name} 외 ${valid.length - 1}건)` + (skipped ? ` · 제외 ${skipped}건` : '');
+    }
     update();
   }
   async function send() {
-    if (busy || !file || !consent.checked) return;
+    if (busy || !files.length || !consent.checked) return;
     busy = true;
     update();
-    const form = new FormData();
-    form.append('file', file, file.name);
-    form.append('recordedAt', recordedAt || new Date().toISOString());
-    form.append(demo ? 'fakeConfirm' : 'recordingConsent', 'yes');
-    status.textContent = '녹음을 전송하고 있습니다.';
+    const hint = hintInput.value.trim();
+    const queue = [...files];
+    const uploadedIds = [];
+    const failedNames = [];
     try {
-      const result = await api.upload('/api/calls/upload', form, fraction => {
-        status.textContent = fraction >= 1 ? '녹음을 접수하고 있습니다.' : '녹음 전송 ' + Math.round(fraction * 100) + '%';
-      });
+      for (let i = 0; i < queue.length; i++) {
+        const current = queue[i];
+        const form = new FormData();
+        form.append('file', current, current.name);
+        form.append('recordedAt', recordedAt || (current.lastModified ? new Date(current.lastModified).toISOString() : new Date().toISOString()));
+        form.append(demo ? 'fakeConfirm' : 'recordingConsent', 'yes');
+        const prefix = queue.length > 1 ? `[${i + 1}/${queue.length}] ${current.name} · ` : '';
+        status.textContent = prefix + '녹음을 전송하고 있습니다.';
+        try {
+          const result = await api.upload('/api/calls/upload', form, (fraction) => {
+            status.textContent = prefix + (fraction >= 1 ? '접수 중…' : '전송 ' + Math.round(fraction * 100) + '%');
+          });
+          if (result?.callId) uploadedIds.push(result.callId);
+        } catch (err) {
+          if (queue.length === 1) throw err;
+          failedNames.push(current.name);
+        }
+      }
       modal.classList.remove('open');
-      file = null;
-      notify(result.status === 'duplicate' ? '이미 접수한 통화를 엽니다.' : '녹음을 접수했습니다.');
-      openCall(result.callId, 'card');
+      files = [];
       activeSession = false;
       refreshCounts?.();
+      if (queue.length === 1 && !hint && uploadedIds.length === 1) {
+        notify('녹음을 접수했습니다.');
+        openCall(uploadedIds[0], 'card');
+      } else {
+        const params = {};
+        if (hint) params.hint = hint;
+        if (uploadedIds.length) params.batch = uploadedIds.join(',');
+        notify(
+          failedNames.length
+            ? `${uploadedIds.length}건 접수 완료 (${failedNames.length}건 실패)`
+            : `${uploadedIds.length}건 녹음을 접수했습니다. 힌트로 맞는 통화를 찾습니다.`,
+        );
+        navigate('orders', params);
+      }
     } catch (err) {
       status.textContent = err.message;
       modal.classList.add('open');
@@ -208,15 +250,17 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
         mode = 'upload';
         const type = active.mimeType || chunks[0]?.type || '';
         const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
-        file = new File(chunks, '통화녹음.' + ext, { type });
-        if (failed || !file.size || size > maxBytes) {
-          file = null;
+        const recorded = new File(chunks, '통화녹음.' + ext, { type });
+        if (failed || !recorded.size || size > maxBytes) {
+          files = [];
           modal.classList.add('open');
           previewState.textContent = '이 녹음을 저장하지 못했어요.';
           status.textContent = size > maxBytes ? '녹음 용량 한도를 초과했습니다.' : '녹음을 저장하지 못했습니다. 마이크를 확인해 주세요.';
+        } else {
+          files = [recorded];
         }
         update();
-        if (file) void send();
+        if (files.length) void send();
       };
       active.start(1000);
       recorder = active;
@@ -286,8 +330,8 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     else if (recorder.state === 'recording') recorder.stop();
   };
   drop.ondragover = event => event.preventDefault();
-  drop.ondrop = event => { event.preventDefault(); choose(event.dataTransfer.files[0]); };
-  input.onchange = () => choose(input.files[0]);
+  drop.ondrop = event => { event.preventDefault(); choose(event.dataTransfer.files); };
+  input.onchange = () => choose(input.files);
   consent.onchange = update;
   submit.onclick = () => mode === 'record' ? capture() : send();
   window.addEventListener('pagehide', () => {
