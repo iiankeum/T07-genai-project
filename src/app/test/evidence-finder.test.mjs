@@ -27,8 +27,8 @@ test('분쟁 힌트 검색: 고객이 뒷범퍼를 주장해도 제네시스 앞
   withWorkspace(access, () => {
     const d = db();
     d.prepare(
-      `INSERT INTO calls(id, created_at, recorded_at, source, status, title, original_name, caller_number, transcript, segments)
-       VALUES(?, '2026-12-05T01:12:00Z', '2026-12-05T01:12:00Z', 'upload', 'ready', ?, ?, '01012345678', ?, ?)`,
+      `INSERT INTO calls(id, created_at, recorded_at, source, status, title, original_name, caller_number, audio_file, transcript, segments)
+       VALUES(?, '2026-12-05T01:12:00Z', '2026-12-05T01:12:00Z', 'upload', 'ready', ?, ?, '01012345678', 'audio/genesis.wav', ?, ?)`,
     ).run(
       'call_genesis_front',
       '제네시스 G80 · 앞범퍼',
@@ -77,4 +77,30 @@ test('분쟁 힌트 검색: 고객이 뒷범퍼를 주장해도 제네시스 앞
   assert.equal(batchRes.totalScanned, 2);
   assert.equal(batchRes.pendingCount, 1);
   assert.equal(batchRes.matches[0].callId, 'call_genesis_front');
+});
+
+test('방향+부품 결합 정밀 매칭과 무녹음 통화 증거 문구 차단', () => {
+  withWorkspace(access, () => {
+    const d = db();
+    d.prepare(
+      `INSERT INTO calls(id, created_at, recorded_at, source, status, title, original_name, caller_number, audio_file, transcript, segments)
+       VALUES(?, '2026-12-05T02:00:00Z', '2026-12-05T02:00:00Z', 'upload', 'ready', ?, ?, '01033334444', 'audio/bumper.wav', ?, ?)`,
+    ).run('call_right_bumper', '우측범퍼', 'b.wav', '우측범퍼 하나 주세요', JSON.stringify([{ start: 2, end: 5, text: '우측범퍼 하나 주세요' }]));
+
+    d.prepare(
+      `INSERT INTO calls(id, created_at, recorded_at, source, status, title, original_name, caller_number, audio_file, transcript, segments)
+       VALUES(?, '2026-12-05T02:05:00Z', '2026-12-05T02:05:00Z', 'upload', 'ready', ?, ?, '01055556666', NULL, ?, ?)`,
+    ).run('call_rear_pad_no_audio', '뒷패드 주문', 'p.wav', '뒷패드 한 세트 부탁해요', JSON.stringify([{ start: 3, end: 6, text: '뒷패드 한 세트 부탁해요' }]));
+  });
+
+  // 좌측미러 힌트는 무관한 우측범퍼를 모순으로 오탐지하지 않아야 한다
+  const mirrorRes = findEvidence({ hint: '좌측미러', callIds: 'call_right_bumper' });
+  assert.equal(mirrorRes.matches.length, 0);
+
+  // 앞패드 힌트는 뒷패드를 직접 일치가 아닌 반대 방향 충돌로 잡아야 하며, 오디오가 없으면 proofCopy가 null이어야 한다
+  const padRes = findEvidence({ hint: '앞패드', callIds: 'call_rear_pad_no_audio' });
+  assert.equal(padRes.matches.length, 1);
+  assert.deepEqual(padRes.matches[0].matchedTerms, []);
+  assert.deepEqual(padRes.matches[0].conflicts, [{ claimed: '앞패드', recorded: '뒷패드' }]);
+  assert.equal(padRes.matches[0].proofCopy, null);
 });

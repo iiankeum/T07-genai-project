@@ -145,16 +145,22 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
   }
   function choose(list) {
     if (!list || busy || mode !== 'upload') return;
-    const picked = Array.from(list).slice(0, 20);
+    const all = Array.from(list);
+    const overflow = Math.max(0, all.length - 20);
+    const picked = all.slice(0, 20);
     const valid = picked.filter((f) => f && f.size > 0 && f.size <= maxBytes);
-    const skipped = picked.length - valid.length;
+    const invalidCount = picked.length - valid.length;
     files = valid;
+    const notes = [];
+    if (overflow) notes.push(`20건 초과 ${overflow}건 제외`);
+    if (invalidCount) notes.push(`빈 파일·용량 초과 ${invalidCount}건 제외`);
+    const suffix = notes.length ? ` (${notes.join(' · ')})` : '';
     if (!valid.length) {
-      status.textContent = '빈 파일이거나 업로드 용량 한도를 초과했습니다.';
+      status.textContent = '빈 파일이거나 업로드 용량 한도를 초과했습니다.' + suffix;
     } else if (valid.length === 1) {
-      status.textContent = valid[0].name + (skipped ? ` (용량 초과 ${skipped}건 제외)` : '');
+      status.textContent = valid[0].name + suffix;
     } else {
-      status.textContent = `녹음 ${valid.length}건 선택됨 (${valid[0].name} 외 ${valid.length - 1}건)` + (skipped ? ` · 제외 ${skipped}건` : '');
+      status.textContent = `녹음 ${valid.length}건 선택됨 (${valid[0].name} 외 ${valid.length - 1}건)` + suffix;
     }
     update();
   }
@@ -165,13 +171,14 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     const hint = hintInput.value.trim();
     const queue = [...files];
     const uploadedIds = [];
-    const failedNames = [];
+    const failedFiles = [];
+    const failedNotes = [];
     try {
       for (let i = 0; i < queue.length; i++) {
         const current = queue[i];
         const form = new FormData();
         form.append('file', current, current.name);
-        form.append('recordedAt', recordedAt || (current.lastModified ? new Date(current.lastModified).toISOString() : new Date().toISOString()));
+        if (recordedAt) form.append('recordedAt', recordedAt);
         form.append(demo ? 'fakeConfirm' : 'recordingConsent', 'yes');
         const prefix = queue.length > 1 ? `[${i + 1}/${queue.length}] ${current.name} · ` : '';
         status.textContent = prefix + '녹음을 전송하고 있습니다.';
@@ -182,23 +189,29 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
           if (result?.callId) uploadedIds.push(result.callId);
         } catch (err) {
           if (queue.length === 1) throw err;
-          failedNames.push(current.name);
+          failedFiles.push(current);
+          failedNotes.push(`${current.name}: ${err.message}`);
         }
       }
+      if (!uploadedIds.length) {
+        files = failedFiles;
+        status.textContent = `업로드 실패 (${failedFiles.length}건): ${failedNotes.slice(0, 2).join(' / ')}`;
+        modal.classList.add('open');
+        return;
+      }
       modal.classList.remove('open');
-      files = [];
+      files = failedFiles;
       activeSession = false;
       refreshCounts?.();
       if (queue.length === 1 && !hint && uploadedIds.length === 1) {
         notify('녹음을 접수했습니다.');
         openCall(uploadedIds[0], 'card');
       } else {
-        const params = {};
+        const params = { batch: uploadedIds.join(',') };
         if (hint) params.hint = hint;
-        if (uploadedIds.length) params.batch = uploadedIds.join(',');
         notify(
-          failedNames.length
-            ? `${uploadedIds.length}건 접수 완료 (${failedNames.length}건 실패)`
+          failedFiles.length
+            ? `${uploadedIds.length}건 접수 완료 (${failedFiles.length}건 실패: ${failedFiles.map((f) => f.name).slice(0, 2).join(', ')})`
             : `${uploadedIds.length}건 녹음을 접수했습니다. 힌트로 맞는 통화를 찾습니다.`,
         );
         navigate('orders', params);

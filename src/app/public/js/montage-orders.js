@@ -297,6 +297,37 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
     await audio.play().catch(() => notify('재생 버튼을 눌러 원음을 들어 주세요.'));
     sync();
   }
+  function evidenceResultsHtml(evidence, hint, batch, pollError = false) {
+    if (!evidence && !pollError) return '';
+    return html`<div class="evidence-results">
+      ${evidence ? html`<div class="evidence-meta typo-caption-1">
+        <span>${batch ? `올린 파일 ${evidence.totalScanned}건 중 검색` : `전체 ${evidence.totalScanned}건 검색`} · 일치 ${evidence.matches.length}건</span>
+        ${evidence.pendingCount ? html`<span class="wds-badge wds-badge-primary">전사 진행 중 ${evidence.pendingCount}건 (자동 갱신)</span>` : ''}
+      </div>
+      ${pollError ? html`<p class="typo-caption-1" style="color:var(--status-cautionary-text);">전사 상태 갱신에 잠시 실패했습니다. 자동으로 다시 확인합니다.</p>` : ''}
+      ${!hint && batch ? html`<p class="typo-caption-1" style="color:var(--label-alternative);">위 입력칸에 찾을 힌트(차종·부품명)를 넣고 「힌트로 찾기」를 누르세요.</p>` : ''}
+      ${hint && !evidence.matches.length ? html`<p class="typo-label-2" style="color:var(--label-alternative);">${evidence.pendingCount ? '전사가 끝나는 대로 일치하는 녹음을 바로 표시합니다.' : '입력한 힌트와 일치하는 통화를 찾지 못했습니다.'}</p>` : ''}
+      ${evidence.matches.map((m) => html`<article class="evidence-match">
+        <div class="evidence-match-top">
+          <div>
+            <strong class="typo-label-1">${m.carModel || m.customer || m.title} ${m.plate ? html`<span class="tnum" style="color:var(--label-alternative);">${m.plate}</span>` : ''}</strong>
+            <span class="typo-caption-1 tnum" style="color:var(--label-alternative); margin-left:6px;">${fmtWhen(m.recordedAt)} · ${m.phone}</span>
+          </div>
+          <div class="order-actions">
+            ${m.conflicts.map((c) => html`<span class="wds-badge wds-badge-cautionary">반대 방향 발화: 주장 '${c.claimed}' ↔ 원음 '${c.recorded}'</span>`)}
+            ${m.matchedTerms.map((t) => html`<span class="wds-badge wds-badge-primary">${t}</span>`)}
+          </div>
+        </div>
+        ${m.bestSegment ? html`<p class="evidence-quote">“${m.bestSegment.text}”</p>` : ''}
+        <div class="order-actions">
+          <button type="button" class="wds-btn wds-btn-primary-soft wds-btn-sm" data-evidence-open="${m.callId}" data-evidence-time="${m.hasAudio && m.bestSegment?.start != null ? m.bestSegment.start : ''}">
+            ${m.hasAudio && m.bestSegment?.start != null ? `▶ ${fmtSec(m.bestSegment.start)} 원음 바로 듣기` : '통화 기록 열기'}
+          </button>
+          ${m.proofCopy ? html`<button type="button" class="wds-btn wds-btn-outlined wds-btn-sm" data-copy-proof="${m.proofCopy}">증거 문구 복사</button>` : ''}
+        </div>
+      </article>`)}` : html`<p class="typo-caption-1" style="color:var(--status-cautionary-text);">증거 검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>`}
+    </div>`;
+  }
   async function list(next, root) {
     const offset = Math.max(0, Number.parseInt(next.params.get('offset')) || 0);
     const q = next.params.get('q') || '';
@@ -307,13 +338,19 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
         ['status', 'cardStatus', 'customer', 'callType', 'callback', 'from', 'to', 'sort'].includes(key),
       ),
     );
+    let lastEvidence = null;
+    let initialEvidenceError = false;
     const [result, evidence] = await Promise.all([
       api.get('/api/calls', { ...filters, q, limit: listSize, offset }),
       hint || batch
-        ? api.get('/api/evidence/find', { hint, ...(batch ? { callIds: batch } : {}) }).catch(() => null)
+        ? api.get('/api/evidence/find', { hint, ...(batch ? { callIds: batch } : {}) }).catch(() => {
+            initialEvidenceError = true;
+            return null;
+          })
         : Promise.resolve(null),
     ]);
     if (!root.isConnected) return;
+    lastEvidence = evidence;
     recentIds = result.calls.map((c) => c.id);
     const evidenceBar = html`<section class="wds-card evidence-finder-card" aria-label="분쟁 · 증거 통화 찾기">
       <form class="evidence-finder-form" data-evidence-form>
@@ -328,33 +365,7 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
           ${hint || batch ? html`<button type="button" class="wds-btn wds-btn-ghost wds-btn-sm" data-clear-evidence>초기화</button>` : ''}
         </div>
       </form>
-      ${evidence ? html`<div class="evidence-results">
-        <div class="evidence-meta typo-caption-1">
-          <span>${batch ? `올린 파일 ${evidence.totalScanned}건 중 검색` : `전체 ${evidence.totalScanned}건 검색`} · 일치 ${evidence.matches.length}건</span>
-          ${evidence.pendingCount ? html`<span class="wds-badge wds-badge-primary">전사 진행 중 ${evidence.pendingCount}건 (자동 갱신)</span>` : ''}
-        </div>
-        ${!hint && batch ? html`<p class="typo-caption-1" style="color:var(--label-alternative);">위 입력칸에 찾을 힌트(차종·부품명)를 넣고 「힌트로 찾기」를 누르세요.</p>` : ''}
-        ${hint && !evidence.matches.length ? html`<p class="typo-label-2" style="color:var(--label-alternative);">${evidence.pendingCount ? '전사가 끝나는 대로 일치하는 녹음을 바로 표시합니다.' : '입력한 힌트와 일치하는 통화를 찾지 못했습니다.'}</p>` : ''}
-        ${evidence.matches.map((m) => html`<article class="evidence-match">
-          <div class="evidence-match-top">
-            <div>
-              <strong class="typo-label-1">${m.carModel || m.customer || m.title} ${m.plate ? html`<span class="tnum" style="color:var(--label-alternative);">${m.plate}</span>` : ''}</strong>
-              <span class="typo-caption-1 tnum" style="color:var(--label-alternative); margin-left:6px;">${fmtWhen(m.recordedAt)} · ${m.phone}</span>
-            </div>
-            <div class="order-actions">
-              ${m.conflicts.map((c) => html`<span class="wds-badge wds-badge-cautionary">반대 방향 발화: 주장 '${c.claimed}' ↔ 원음 '${c.recorded}'</span>`)}
-              ${m.matchedTerms.map((t) => html`<span class="wds-badge wds-badge-primary">${t}</span>`)}
-            </div>
-          </div>
-          ${m.bestSegment ? html`<p class="evidence-quote">“${m.bestSegment.text}”</p>` : ''}
-          <div class="order-actions">
-            <button type="button" class="wds-btn wds-btn-primary-soft wds-btn-sm" data-evidence-open="${m.callId}" data-evidence-time="${m.bestSegment?.start ?? ''}">
-              ${m.bestSegment?.start != null ? `▶ ${fmtSec(m.bestSegment.start)} 원음 바로 듣기` : '통화 열기'}
-            </button>
-            <button type="button" class="wds-btn wds-btn-outlined wds-btn-sm" data-copy-proof="${m.proofCopy}">증거 문구 복사</button>
-          </div>
-        </article>`)}
-      </div>` : ''}
+      <div data-evidence-results>${evidenceResultsHtml(lastEvidence, hint, batch, initialEvidenceError)}</div>
     </section>`;
     root.innerHTML = orderList(
       result.calls.map(displayRow),
@@ -398,12 +409,28 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       else if (item.dataset.ordersView) go(item.dataset.ordersView, q, offset);
       else go(next.view, q, Number(item.dataset.page));
     };
-    clearTimeout(poll);
-    if (evidence?.pendingCount > 0) {
-      poll = setTimeout(() => {
-        if (root.isConnected) list(next, root).catch(() => {});
+    function scheduleEvidencePoll() {
+      clearTimeout(poll);
+      if (!(lastEvidence?.pendingCount > 0 || (initialEvidenceError && (hint || batch)))) return;
+      poll = setTimeout(async () => {
+        if (!root.isConnected) return;
+        const slot = root.querySelector('[data-evidence-results]');
+        if (!slot) return;
+        try {
+          const fresh = await api.get('/api/evidence/find', { hint, ...(batch ? { callIds: batch } : {}) });
+          if (!root.isConnected) return;
+          lastEvidence = fresh;
+          initialEvidenceError = false;
+          render(slot, evidenceResultsHtml(lastEvidence, hint, batch, false));
+          if (fresh.pendingCount > 0) scheduleEvidencePoll();
+        } catch {
+          if (!root.isConnected) return;
+          render(slot, evidenceResultsHtml(lastEvidence, hint, batch, true));
+          scheduleEvidencePoll();
+        }
       }, 3500);
     }
+    scheduleEvidencePoll();
     root.onkeydown = (e) => {
       if (e.target.matches('[data-open-order]') && ['Enter', ' '].includes(e.key)) {
         e.preventDefault();
