@@ -33,6 +33,7 @@ const SECRETS = {
   AHMATDA_LOCAL_WORKER_CAPABILITY: str(env.AHMATDA_LOCAL_WORKER_CAPABILITY),
   INGEST_TOKEN: str(env.INGEST_TOKEN),
   ADMIN_PASSCODE: str(env.ADMIN_PASSCODE),
+  GOOGLE_OAUTH_CLIENT_SECRET: str(env.GOOGLE_OAUTH_CLIENT_SECRET),
   AWS_ACCESS_KEY_ID: str(env.AWS_ACCESS_KEY_ID),
   AWS_SECRET_ACCESS_KEY: str(env.AWS_SECRET_ACCESS_KEY),
 };
@@ -72,6 +73,7 @@ export const config = Object.freeze({
   host: str(env.HOST, '127.0.0.1'),
   dataDir: path.resolve(str(env.DATA_DIR, dataDirDefault)),
   publicBaseUrl: str(env.PUBLIC_BASE_URL, '').replace(/\/+$/, ''),
+  googleOauthClientId: str(env.GOOGLE_OAUTH_CLIENT_ID),
   s3Bucket: str(env.S3_BUCKET),
   awsRegion: str(env.AWS_REGION, 'ap-northeast-2'),
   commit: readCommit(),
