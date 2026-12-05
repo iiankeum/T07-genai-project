@@ -7,7 +7,7 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
   const writable=['admin','reception'].includes(meta?.access?.role);
   const TODAY_ISO=kstDate(), [year,month,day]=TODAY_ISO.split('-').map(Number);
   const today=new Date(year,month-1,day);
-  const state={calYear:year,calMonth:month-1,calWeekStart:toIsoDate(new Date(year,month-1,day-today.getDay())),calFilter:'all',calView:'month',knowledgeTab:'auto',marketCategory:'전체',publishSelectedIds:new Set()};
+  const state={calYear:year,calMonth:month-1,calWeekStart:toIsoDate(new Date(year,month-1,day-today.getDay())),calFilter:'all',calView:'month',expandedDays:new Set(),knowledgeTab:'auto',marketCategory:'전체',publishSelectedIds:new Set()};
   const getOrderShortLabel = o => o.carModel || o.customerName || o.phone || '통화';
   const getPriceLabel = o => o.price == null ? '견적 미정' : o.price.toLocaleString('ko-KR')+'원';
   const statusBadgeClass = status => status==='확인 필요'?'wds-badge-cautionary':'wds-badge-neutral';
@@ -223,8 +223,9 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
               </div>
               <div class="month-grid">
                 ${monthCells
-                  .map(
-                    (c) => `
+                  .map((c) => {
+                    const expanded = state.expandedDays.has(c.iso);
+                    return `
                   <div class="month-cell ${!c.isCurrentMonth ? 'other-month' : ''} ${c.isToday ? 'is-today' : ''}">
                     <div class="month-day-top">
                       <span class="day-num tnum ${c.isToday ? 'today-circle' : c.holiday ? 'holiday' : c.dow === 0 ? 'sun' : c.dow === 6 ? 'sat' : ''}">${c.d.getDate()}</span>
@@ -232,26 +233,32 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
                     </div>
                     ${c.evs
                       .map(
-                        (ev) => `
-                      <div class="month-ev ${ev.type}" data-open-order="${ev.orderId}" title="${ev.time} ${ev.title}">
-                        <span class="tnum" style="opacity:0.65; margin-right:3px;">${ev.time}</span>${ev.title}
+                        (ev, idx) => `
+                      <div class="month-ev ${ev.type}" data-open-order="${ev.orderId}"${idx >= 3 ? ` data-cal-extra="${c.iso}"${expanded ? '' : ' hidden'}` : ''} title="${ev.time ? ev.time + ' ' : ''}${ev.title}">
+                        ${ev.time ? `<span class="tnum" style="opacity:0.65; margin-right:3px;">${ev.time}</span>` : ''}${ev.title}
                       </div>
                     `
                       )
                       .join('')}
+                    ${
+                      c.evs.length > 3
+                        ? `<button class="month-ev-more tnum" data-cal-expand="${c.iso}" data-hidden-count="${c.evs.length - 3}" aria-expanded="${expanded ? 'true' : 'false'}" type="button">${expanded ? '접기' : `+${c.evs.length - 3}건 더보기`}</button>`
+                        : ''
+                    }
                   </div>
-                `
-                  )
+                `;
+                  })
                   .join('')}
               </div>
             </div>
           `
               : `
-            <div class="cal-grid" style="grid-template-columns: repeat(7, minmax(115px, 1fr)); overflow-x:auto;">
+            <div class="cal-week-wrap">
+            <div class="cal-grid">
               ${weekDays
                 .map(
                   (c) => `
-                <div class="cal-day ${c.isToday ? 'today' : ''}" style="min-height:360px; padding:12px;">
+                <div class="cal-day ${c.isToday ? 'today' : ''}">
                   <div style="display:flex; flex-direction:column; gap:2px; padding-bottom:8px; border-bottom:1px solid var(--line-alternative);">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span class="typo-label-1 tnum" style="color:${c.holiday || c.dow === 0 ? 'var(--status-negative)' : c.dow === 6 ? 'var(--primary-normal)' : 'var(--label-normal)'};">
@@ -282,6 +289,7 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
               `
                 )
                 .join('')}
+            </div>
             </div>
           `
           }
@@ -597,6 +605,15 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
       });
       on('[data-cal-view]',el=>{state.calView=el.dataset.calView;return reload();});
       on('[data-cal-filter]',el=>{state.calFilter=el.dataset.calFilter;return reload();});
+      on('[data-cal-expand]',el=>{
+        const iso=el.dataset.calExpand;
+        const expanded=!state.expandedDays.has(iso);
+        if(expanded)state.expandedDays.add(iso);
+        else state.expandedDays.delete(iso);
+        root.querySelectorAll('[data-cal-extra="'+iso+'"]').forEach(node=>{node.hidden=!expanded;});
+        el.setAttribute('aria-expanded',String(expanded));
+        el.textContent=expanded?'접기':'+'+el.dataset.hiddenCount+'건 더보기';
+      });
       on('#calPrevBtn,#calNextBtn,#calTodayBtn',el=>{
         const delta=el.id==='calNextBtn'?1:-1;
         const d=el.id==='calTodayBtn'?new Date(today):state.calView==='month'?new Date(state.calYear,state.calMonth+delta,1):new Date(state.calWeekStart+'T12:00:00');
