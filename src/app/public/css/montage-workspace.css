@@ -1429,3 +1429,82 @@ button.transcript-speaker:hover, button.transcript-speaker:focus-visible { borde
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* Batch upload hint field & dispute evidence finder */
+.upload-hint-field { display: grid; gap: 6px; }
+.upload-hint-field input {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-neutral);
+  background: var(--bg-normal);
+  font-size: 13.5px;
+  outline: none;
+}
+.upload-hint-field input:focus {
+  border-color: var(--primary-normal);
+  box-shadow: 0 0 0 3px var(--primary-tint);
+}
+.evidence-finder-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.evidence-finder-form { display: flex; flex-direction: column; gap: 10px; }
+.evidence-finder-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.evidence-finder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.evidence-finder-row input {
+  flex: 1;
+  min-width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-neutral);
+  background: var(--bg-normal);
+  font-size: 13.5px;
+  outline: none;
+}
+.evidence-finder-row input:focus {
+  border-color: var(--primary-normal);
+  box-shadow: 0 0 0 3px var(--primary-tint);
+}
+.evidence-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-alternative);
+}
+.evidence-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--label-alternative);
+}
+.evidence-match {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-alternative);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.evidence-match-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.evidence-quote {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--label-normal);
+  background: var(--bg-normal);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--primary-normal);
+}
