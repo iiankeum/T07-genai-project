@@ -4,6 +4,27 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-12-05 23:11 KST · 댓글 · 스레드 올림
+- 돌린 사람 · 도구: 김\*희(kamnamhee) · Claude(Opus 5.5) · 예약 작업(댓글 · 스레드) · Claude in Chrome
+- 한 일:
+  - PR 리뷰 댓글 5개 — [#130](https://github.com/iiankeum/T07-genai-project/pull/130#issuecomment-7439284320) · [#128](https://github.com/iiankeum/T07-genai-project/pull/128#issuecomment-7439291051) · [#127](https://github.com/iiankeum/T07-genai-project/pull/127#issuecomment-7439296097) · [#129](https://github.com/iiankeum/T07-genai-project/pull/129#issuecomment-7439302356) · [#123](https://github.com/iiankeum/T07-genai-project/pull/123#issuecomment-7439310174). 신\*림이 12/5 저녁 `dev` 에 합친 PR 7개 가운데 최근 5개를 봤다.
+  - 12/5 지표 [fd8cc31](https://github.com/iiankeum/T07-genai-project/commit/fd8cc317bea746bbf2fda73682e4a2f5199491a7#commitcomment-213554547) 에 댓글을 달았다.
+  - 스레드 「아차 기능 하루 하나」 [4편](https://www.threads.com/@_acha_lab_/post/DgkdWb4GOj6) · 현장 말 단어장을 올리고, 게시 기록 [2026-12-05-스레드.md](../../docs/promotion/2026-12-05-스레드.md)를 남겼다.
+- 왜: 김\*희 요청(12/4) 「초안 고르는 거 없이 그냥 바로 올려주고」 · 12/2 회의 할 일(리뷰 댓글 · 지표 댓글 · 스레드 하루 1개).
+- 어떻게:
+  - 작업 공간에서 `dev` 끝(166dcbf, 7개가 모두 합쳐진 것)으로 `npm ci --ignore-scripts` 뒤 `npm test`(328개 통과)를 돌렸다.
+  - #128 은 `scoreCallForHint` 를 떼어 돌려 「뒤 범퍼」 녹음에서 틀린 반대 주장 문구가 나오는 것을, #129 는 데모 설정(`DEMO_MODE=1`, 메일 없음)으로 바로 가입한 뒤 `googleAccountStatus` 가 `conflict` 를 돌리는 것을 확인했다. #127 은 헤드리스 크로미움에서 `timeupdate` 간격(약 0.27초)을 쟀다. 나머지는 코드를 읽었다.
+  - 데모(`?src=test-kamplan`)에서는 `/api/meta` · 운영 현황 배지 · Google 로그인 설정을 읽기만 했다(가입 · 로그인은 하지 않음).
+  - 4편 기능은 `dev` 코드(`src/app/lib/repo.mjs` 의 `dictionaryForAi` · `src/app/lib/knowledge.mjs`) · 아차(로컬) README 「처음부터 들어 있는 단어장」 · 12/2 회의록 · 데모 왼쪽 메뉴 「공유 지식」으로 확인했다.
+  - 올리기: 크롬(김\*희 GitHub · 스레드 로그인). 에이전트 0개.
+- 결과물: 위 댓글 6개 · 스레드 4편 · [게시 기록](../../docs/promotion/2026-12-05-스레드.md)
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - 12/5 에 합쳐진 PR 이 7개라 하루 5개 한도에 맞춰 최근에 바뀐 5개만 댓글을 달고 #126(용어팩 마켓) · #125(캘린더)는 뺐다. #115 · #120 은 12/4 밤 댓글 뒤 새 커밋이 없어 뺐다. 새 릴리스는 없었다.
+  - #130 댓글의 「발표 메뉴에서 숨기기」는 #54 의 배\*결 제안 · 신\*림 동의(12/3)를 근거로 했다. 메뉴를 보여 줄지는 12/9 회의에서 정할 일로 적었다.
+  - 지표 댓글의 「홍보 클립으로 넘어갈 때 많이 넘기는 것 같다」는 짐작이다.
+  - 4편의 「받아쓰기 전에 미리 알려 준다」는 웹은 일꾼의 Whisper `initial_prompt`(승인된 현장 말), 아차(로컬)은 힌트 + 고치기로 확인했다. 실제로 녹음을 받아써 보지는 않았다.
+- 다음 할 일: 12/6 밤 10시 50분 — 새 PR · 지표 댓글과 스레드 5편.
+
 ## 2026-12-04 23:07 KST · 댓글 · 스레드 올림
 - 돌린 사람 · 도구: 김\*희(kamnamhee) · Claude(Opus 5.5) · 예약 작업(댓글 · 스레드) · Claude in Chrome
 - 한 일:
