@@ -4,11 +4,13 @@ import { setupIntake } from './montage-intake.js';
 import { setupAgent } from './montage-agent.js';
 import { initOperations } from './montage-operations.js';
 import { createOrders } from './montage-orders.js';
+import { renderDashboard } from './montage-dashboard.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('centerCanvas');
 const routePaths = {
   home: '/',
+  dashboard: '/dashboard',
   orders: '/calls',
   calendar: '/calendar',
   vehicles: '/vehicles',
@@ -68,15 +70,22 @@ export function notify(message, undo) {
   noticeTimer = setTimeout(() => $('snackbar').classList.remove('show'), 5000);
 }
 async function refreshCounts() {
-  const [counts, pending] = await Promise.allSettled([
+  const [counts, pending, dash] = await Promise.allSettled([
     operations?.counts(),
     api.get('/api/calls', { status: 'draft', limit: 1 }),
+    api.get('/api/dashboard'),
   ]);
   if (counts.status === 'fulfilled' && counts.value) {
     $('lnbTaskCount').textContent = counts.value.tasks ?? '–';
     $('lnbGlossaryCount').textContent = counts.value.glossary ?? '–';
   }
   if (pending.status === 'fulfilled') $('lnbPendingOrders').textContent = pending.value.total;
+  const alertEl = $('lnbAlertCount');
+  if (alertEl && dash.status === 'fulfilled') {
+    const overdue = dash.value?.summary?.overdueCallbackCount ?? 0;
+    alertEl.textContent = overdue;
+    alertEl.hidden = overdue <= 0;
+  }
 }
 function showError(root, error) {
   render(
@@ -113,6 +122,7 @@ async function draw() {
   page.textContent = '불러오는 중…';
   const label = {
     home: '오늘의 홈 · 할일',
+    dashboard: '운영 현황',
     orders: '통화 · 주문',
     calendar: '일정',
     vehicles: '차량 · 고객',
@@ -121,6 +131,7 @@ async function draw() {
   agent({ route: next.name, callId: next.callId || null, view: next.view, label });
   try {
     if (next.recording && intake?.mount) intake.mount(page);
+    else if (next.name === 'dashboard') await renderDashboard({ api, openCall, notify, navigate, refreshCounts }, page);
     else if (next.name === 'orders') await orders.render(next, page);
     else await operations.render(next.name, page, next.params);
     if (seq !== renderSeq) return;
