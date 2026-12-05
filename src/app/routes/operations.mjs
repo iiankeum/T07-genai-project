@@ -86,8 +86,12 @@ export function register(router) {
     return {events:events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))};
   });
   router.get('/api/knowledge-packs',()=>{
-    const installed=new Set(db().prepare('SELECT id FROM installed_packs').all().map(p=>p.id));
-    return {packs:catalog().map(({id,category,title,entries,description})=>({id,category,title,desc:description,count:entries.length,samples:entries.slice(0,3).map(e=>e.join(' → ')),installed:installed.has(id)})),shareableIds:db().prepare('SELECT * FROM glossary').all().filter(shareable).map(row=>row.id),canPublish:requestAccess().role==='admin'};
+    const d=db();
+    const installed=new Set(d.prepare('SELECT id FROM installed_packs').all().map(p=>p.id));
+    return {packs:catalog().map(({id,category,title,entries,description})=>{
+      const allPresent=installed.has(id) && entries.every(([term,standard])=>duplicateKnowledge(d,{kind:'현장말',term,standard}));
+      return {id,category,title,desc:description,count:entries.length,samples:entries.slice(0,3).map(e=>e.join(' → ')),installed:allPresent};
+    }),shareableIds:d.prepare('SELECT * FROM glossary').all().filter(shareable).map(row=>row.id),canPublish:requestAccess().role==='admin'};
   });
   router.post('/api/knowledge-packs',async({req,ip})=>{
     requireRole('admin'); limit('write',ip);
@@ -105,7 +109,7 @@ export function register(router) {
     const pack=catalog().find(p=>p.id===params.id);
     if(!pack) throw new HttpError(404,'missing','용어팩을 찾지 못했습니다.');
     return tx(d=>{
-      if(!d.prepare('INSERT OR IGNORE INTO installed_packs VALUES(?)').run(pack.id).changes)return {added:0};
+      d.prepare('INSERT OR IGNORE INTO installed_packs VALUES(?)').run(pack.id);
       let added=0;
       for(const [term,standard] of pack.entries){
         const body={kind:'현장말',term,standard};
