@@ -16,7 +16,8 @@ const DICT = {
     'nav.start': '시작하기',
     'cta.login': '로그인',
     'cta.signupShort': '무료 시작',
-    'cta.startFree': '30초 만에 무료 시작하기',
+    'cta.googleOneSec': 'Google로 1초 만에 시작하기',
+    'cta.startFree': '10초 만에 무료 가입하기',
     'cta.loginAccount': '로그인',
     'cta.watchPitch': '▶ 32초 피칭 영상 보기',
     'cta.createWorkspace': '지금 내 매장 작업공간 만들기',
@@ -96,7 +97,8 @@ const DICT = {
     'nav.start': 'Get Started',
     'cta.login': 'Log In',
     'cta.signupShort': 'Start Free',
-    'cta.startFree': 'Start Free in 30 Seconds',
+    'cta.googleOneSec': 'Continue with Google (1s)',
+    'cta.startFree': 'Sign Up Free (10s)',
     'cta.loginAccount': 'Log In',
     'cta.watchPitch': '▶ Watch 32s Pitch Video',
     'cta.createWorkspace': 'Create Your Shop Workspace Now',
@@ -176,7 +178,8 @@ const DICT = {
     'nav.start': 'はじめる',
     'cta.login': 'ログイン',
     'cta.signupShort': '無料で始める',
-    'cta.startFree': '30秒で無料スタート',
+    'cta.googleOneSec': 'Googleで1秒スタート',
+    'cta.startFree': '10秒で無料登録',
     'cta.loginAccount': 'ログイン',
     'cta.watchPitch': '▶ 32秒ピッチ動画を見る',
     'cta.createWorkspace': '今すぐ店舗ワークスペースを作成',
@@ -345,16 +348,48 @@ const DICT = {
 
   applyLang(currentLang);
 
-  // If user is already logged in, upgrade Signup/Login CTAs to Open Workspace
+  // If user is already logged in, upgrade Signup/Login CTAs to Open Workspace.
+  // Otherwise, enable 1-click Google Start CTA when server Google OIDC is configured.
   if (location.protocol !== 'file:') {
-    fetch('/api/auth/me', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.user) {
-          signedInAccount = data;
-          applyAuthCtas();
-        }
-      })
-      .catch(() => {});
+    Promise.all([
+      fetch('/api/auth/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/auth/google/config', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([meData, googleCfg]) => {
+      if (meData?.user) {
+        signedInAccount = meData;
+        applyAuthCtas();
+        return;
+      }
+      if (!googleCfg?.enabled) return;
+      const errBox = $('#introGoogleError');
+      $$('[data-google-start]').forEach((btn) => {
+        btn.hidden = false;
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+          try {
+            const res = await fetch('/api/auth/google/start', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: '{}',
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.authorizationUrl) throw new Error(data.message || 'Google 로그인을 시작하지 못했습니다.');
+            const destination = new URL(data.authorizationUrl);
+            if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') {
+              throw new Error('Google 로그인 주소를 확인할 수 없습니다.');
+            }
+            location.assign(destination);
+          } catch (err) {
+            btn.disabled = false;
+            if (errBox) {
+              errBox.textContent = err.message || 'Google 로그인을 시작하지 못했습니다.';
+              errBox.hidden = false;
+            }
+          }
+        });
+      });
+    });
   }
 })();
