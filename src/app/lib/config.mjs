@@ -34,6 +34,7 @@ const SECRETS = {
   INGEST_TOKEN: str(env.INGEST_TOKEN),
   ADMIN_PASSCODE: str(env.ADMIN_PASSCODE),
   GOOGLE_OAUTH_CLIENT_SECRET: str(env.GOOGLE_OAUTH_CLIENT_SECRET),
+  DOT_CHAT_MCP_KEY: str(env.DOT_CHAT_MCP_KEY),
   AWS_ACCESS_KEY_ID: str(env.AWS_ACCESS_KEY_ID),
   AWS_SECRET_ACCESS_KEY: str(env.AWS_SECRET_ACCESS_KEY),
 };
@@ -76,6 +77,7 @@ export const config = Object.freeze({
   dataDir: path.resolve(str(env.DATA_DIR, dataDirDefault)),
   publicBaseUrl: str(env.PUBLIC_BASE_URL, '').replace(/\/+$/, ''),
   googleOauthClientId: str(env.GOOGLE_OAUTH_CLIENT_ID),
+  dotChatMcpUrl: str(env.DOT_CHAT_MCP_URL, 'https://tae-dot-chat-mcp.butterybeam16.chatgpt.site/mcp'),
   s3Bucket: str(env.S3_BUCKET),
   awsRegion: str(env.AWS_REGION, 'ap-northeast-2'),
   commit: readCommit(),

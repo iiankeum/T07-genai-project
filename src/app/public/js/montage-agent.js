@@ -7,8 +7,45 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
   const input = get('agentInput'), form = get('agentForm');
   const conversations = new Map();
   const writable = ['admin', 'reception'].includes(meta.access?.role);
+  const dotEnabled = Boolean(meta.dotChatEnabled);
+  let agentMode = 'workspace';
+  let dotConversationId = null;
+  const dotTimers = new Set();
   let current;
   let movement;
+
+  window.addEventListener('pagehide', () => {
+    for (const id of dotTimers) clearTimeout(id);
+    dotTimers.clear();
+  });
+
+  // Dot 대화 MCP가 연결되어 있으면 헤더 아래 모드 전환 바를 표시한다.
+  if (dotEnabled) {
+    const header = document.querySelector('.agent-header');
+    if (header && !document.getElementById('agentModeBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'agentModeBar';
+      bar.className = 'agent-mode-bar';
+      const mkModeBtn = (mode, label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'agent-mode-btn' + (agentMode === mode ? ' active' : '');
+        b.dataset.agentMode = mode;
+        b.textContent = label;
+        b.onclick = () => {
+          agentMode = mode;
+          bar.querySelectorAll('.agent-mode-btn').forEach((n) => n.classList.toggle('active', n.dataset.agentMode === mode));
+          input.placeholder = mode === 'dot'
+            ? 'Dot 대화 MCP에 질문을 남기세요 (대기열 10분 간격 응답)'
+            : '통화 내용, 할일 정리, 문자 초안을 요청하세요';
+          render();
+        };
+        return b;
+      };
+      bar.append(mkModeBtn('workspace', '워크스페이스 AI'), mkModeBtn('dot', 'Dot 대화 MCP'));
+      header.after(bar);
+    }
+  }
 
   const element = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -77,6 +114,14 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
           }, 'wds-btn wds-btn-primary wds-btn-sm');
           save.disabled = Boolean(m.card.saved || m.card.saving);
           foot.append(save);
+        }
+        if (m.card.dotRequestId) {
+          const checkBtn = button(m.card.checking ? '확인 중…' : '답변 지금 확인', async () => {
+            if (m.card.checking || m.card.done) return;
+            await pollDotResult(c, m, true);
+          }, 'wds-btn wds-btn-primary wds-btn-sm');
+          checkBtn.disabled = Boolean(m.card.checking || m.card.done);
+          foot.append(checkBtn);
         }
         node.append(card);
       }
@@ -172,9 +217,73 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
     }
     return null;
   }
+  async function pollDotResult(c, msg, manual = false) {
+    if (!msg?.card?.dotRequestId || msg.card.done) return;
+    msg.card.checking = true;
+    if (c === current) render();
+    try {
+      const res = await api.get('/api/assistant/dot/result/' + encodeURIComponent(msg.card.dotRequestId));
+      if (res.conversationId) dotConversationId = res.conversationId;
+      if (res.state === 'done') {
+        msg.card.done = true;
+        msg.card.title = 'Dot MCP 답변 완료';
+        msg.card.body = res.answer || '답변이 비어 있습니다.';
+        msg.text = 'Dot 대화 MCP에서 답변이 도착했습니다.';
+        notify('Dot MCP 답변이 도착했습니다.');
+      } else {
+        if (manual) notify('아직 Dot 대기열에서 답변을 기다리고 있습니다.');
+        const t = setTimeout(() => {
+          dotTimers.delete(t);
+          if (!msg.card.done) void pollDotResult(c, msg, false);
+        }, 20_000);
+        dotTimers.add(t);
+      }
+    } catch (error) {
+      if (manual) notify(error.message);
+    } finally {
+      msg.card.checking = false;
+      if (c === current) render();
+    }
+  }
   async function send(prompt) {
     const c = current;
     if (!c || c.busy || !prompt) return;
+    if (agentMode === 'dot' && dotEnabled) {
+      c.messages.push({ user: true, text: prompt });
+      c.busy = true;
+      render();
+      try {
+        const sent = await api.post('/api/assistant/dot/send', {
+          message: prompt,
+          callId: c.callId,
+          conversationId: dotConversationId,
+        });
+        dotConversationId = sent.conversationId;
+        const replyMsg = {
+          text: 'Dot 대화 MCP 대기열에 질문을 보냈습니다. 답변이 도착하면 자동으로 표시됩니다.',
+          card: {
+            title: 'Dot MCP 대기 중 (약 ' + (sent.intervalMin || 10) + '분 간격 확인)',
+            body: '질문: ' + prompt + '\n대화 ID: ' + sent.conversationId.slice(0, 8),
+            dotRequestId: sent.requestId,
+            done: false,
+            checking: false,
+          },
+        };
+        c.messages.push(replyMsg);
+        const t = setTimeout(() => {
+          dotTimers.delete(t);
+          void pollDotResult(c, replyMsg, false);
+        }, 20_000);
+        dotTimers.add(t);
+      } catch (error) {
+        c.messages.push({ text: error.message });
+        if (c === current && !input.value) input.value = prompt;
+      } finally {
+        c.busy = false;
+        if (c === current) render();
+      }
+      return;
+    }
     const destination = workspaceDestination(prompt);
     if (destination) {
       const response = { text: destination.label + ' 화면을 열었어요.' };
@@ -226,9 +335,10 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
       form.requestSubmit();
     }
   };
-  const names = { home:'오늘의 홈 · 할일', orders:'통화 · 주문 전체', calendar:'일정', vehicles:'차량 · 고객 DB', knowledge:'공유 지식' };
+  const names = { home:'오늘의 홈 · 할일', dashboard:'운영 현황', orders:'통화 · 주문 전체', calendar:'일정', vehicles:'차량 · 고객 DB', knowledge:'공유 지식' };
   const prompts = {
     home:['오늘 긴급 할일 정리','미검토 통화 요약','출고 안내 문자 작성'],
+    dashboard:['오늘 긴급 할일 정리','미검토 통화 요약','다시 연락할 거래처'],
     orders:['최근 주문 요약','미검토 통화 요약'],
     calendar:['내일 부품도착 정리','이번 주 입고 요약'],
     vehicles:['최근 차량 이력 요약','단골 고객 찾기'],

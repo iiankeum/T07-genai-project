@@ -4,6 +4,7 @@ import { db, globalDb } from '../lib/db.mjs';
 import { sendJson } from '../lib/http.mjs';
 import { aiStatus } from '../lib/ai.mjs';
 import { accountDb, directSignupEnabled, mailAvailable } from '../lib/auth.mjs';
+import { dotChatEnabled } from '../lib/dot-chat-mcp.mjs';
 
 export function workerStatus() {
   const d = db();
@@ -45,6 +46,7 @@ export function register(router) {
     accountMailAvailable: mailAvailable(),
     directSignupAvailable: directSignupEnabled(),
     signupAvailable: mailAvailable() || directSignupEnabled(),
+    dotChatEnabled: dotChatEnabled(),
     fakeDataNotice: access?.demo ? '가짜 통화 데모입니다. 화면의 거래처, 차번호, 전화번호, 품번은 모두 지어낸 것입니다.' : null,
     ...(access ? aiStatus() : { aiEnabled: false, model: null }),
     worker: access ? workerStatus() : { online: false, queue: { waiting: 0, working: 0 } },
