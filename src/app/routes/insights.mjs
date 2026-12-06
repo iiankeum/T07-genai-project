@@ -556,14 +556,57 @@ export function mapCitations(raw, contexts) {
   return out;
 }
 
-export async function askGrounded(body, ip, { signal, allowKnowledge = false, selectedCallId = null, onCallContext } = {}) {
+function localGroundedAnswer(question, contexts, scope) {
+  if (!contexts.length) {
+    return {
+      answer: '현재 작업공간에서 질문과 일치하는 통화나 공유 지식을 찾지 못했습니다. 통화를 녹음·업로드하거나 다른 단어로 검색해 보세요.',
+      found: false,
+      citations: [],
+      scope,
+      mode: 'local-search',
+      model: null,
+    };
+  }
+  const terms = questionTerms(question);
+  const scored = contexts
+    .map((c, idx) => {
+      const hay = `${c.title || ''} ${c.customer || ''} ${c.text || ''}`.toLowerCase();
+      let hits = 0;
+      for (const t of terms) if (hay.includes(t.toLowerCase())) hits += 1;
+      const kindBoost = c.kind === 'knowledge' ? 2 : c.kind === 'segment' ? 1 : 0;
+      return { c, score: hits * 10 + kindBoost, hits, idx };
+    })
+    .filter((x) => !terms.length || x.hits > 0 || contexts.length <= 5)
+    .sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+  const picked = (scored.length ? scored : contexts.map((c, idx) => ({ c, idx }))).slice(0, 5).map((x) => x.c);
+  const citations = mapCitations(
+    picked.map((c) => ({ ref: c.ref, quote: c.text })),
+    contexts,
+  );
+  const lines = picked.map((c) => {
+    const label = c.kind === 'knowledge' ? `[공유 지식] ${c.title}` : (c.title || c.customer || '통화');
+    return `• ${label}: ${cleanText(c.text, 120)}`;
+  });
+  return {
+    answer: `작업공간 기록에서 관련 근거 ${picked.length}건을 찾았습니다.\n${lines.join('\n')}`,
+    found: citations.length > 0,
+    citations,
+    scope,
+    mode: 'local-search',
+    model: null,
+  };
+}
+
+export async function askGrounded(body, ip, { signal, allowKnowledge = false, allowLocalFallback = false, selectedCallId = null, onCallContext } = {}) {
   signal?.throwIfAborted();
   const raw = typeof body.question === 'string' ? body.question : '';
   if (raw.trim().length > 300) throw new HttpError(400, 'too_long', '질문은 300자 안으로 써 주세요.');
   const question = cleanText(raw, 300);
   if (!question) throw new HttpError(400, 'empty_question', '물어볼 말을 써 주세요.');
   const history = cleanHistory(body.history);
-  const ai = requireAi('answerQuestion');
+  const hasAi = Boolean(configuredAi && configuredAi.aiEnabled());
+  const ai = hasAi || !allowLocalFallback ? requireAi('answerQuestion') : null;
   limit('ai', ip);
 
   const { contexts, scope } = buildAskContexts(question, history, selectedCallId);
@@ -580,6 +623,7 @@ export async function askGrounded(body, ip, { signal, allowKnowledge = false, se
     })));
   }
   onCallContext?.([...new Set(contexts.map((context) => context.callId).filter(Boolean))]);
+  if (!ai) return localGroundedAnswer(question, contexts, scope);
   const mode = config.aiProvider === 'fixture' ? 'fixture' : config.aiProvider === 'ollama' ? 'local' : 'ai';
   if (!contexts.length) return { answer: NOT_FOUND, found: false, citations: [], scope, mode, model: null };
 

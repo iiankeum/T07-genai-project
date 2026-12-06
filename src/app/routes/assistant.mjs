@@ -155,7 +155,7 @@ async function answer(ctx) {
   const signal = AbortSignal.any([controller.signal, timeout]);
   try {
     const out = await askGrounded({ question, history }, ip, {
-      signal, allowKnowledge: true, selectedCallId,
+      signal, allowKnowledge: true, allowLocalFallback: true, selectedCallId,
       onCallContext: (ids) => ids.forEach((id) => contextCallIds.add(id)),
     });
     signal.throwIfAborted();

@@ -1581,3 +1581,19 @@ button.transcript-speaker:hover, button.transcript-speaker:focus-visible { borde
   .dash-kpi-grid { grid-template-columns:1fr; }
   .dash-bars { gap:4px; }
 }
+
+.agent-mode-bar {
+  display:grid; grid-template-columns:1fr 1fr; gap:4px;
+  padding:8px 16px; border-bottom:1px solid var(--line-alternative);
+  background:var(--bg-alternative);
+}
+.agent-mode-btn {
+  height:30px; border:1px solid transparent; border-radius:var(--radius-sm);
+  background:transparent; color:var(--label-alternative);
+  font-size:12.5px; font-weight:600; cursor:pointer;
+  transition:background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.agent-mode-btn.active {
+  background:var(--bg-normal); color:var(--primary-normal);
+  border-color:var(--line-normal);
+}
