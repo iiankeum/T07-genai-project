@@ -231,6 +231,7 @@ async function start() {
     $('view').focus();
   };
   if (meta.demo) {
+    fetch('/api/demo-visit' + (location.search || ''), { method: 'POST', credentials: 'same-origin' }).catch(() => {});
     const notice = document.createElement('small');
     notice.className = 'typo-caption-1';
     notice.textContent = '가짜 통화 체험 공간';

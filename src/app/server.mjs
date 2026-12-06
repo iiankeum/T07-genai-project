@@ -194,6 +194,13 @@ export function createApp(router) {
     }
     const pathname = url.pathname;
     try {
+      if (pathname === '/api/demo-visit' && req.method === 'POST') {
+        if (config.demoMode) {
+          countVisit('demo', cleanSrc(url.searchParams.get('src')) || (url.searchParams.get('from') === 'intro' ? 'intro' : ''), clientIp(req));
+        }
+        sendJson(res, 200, { ok: true });
+        return;
+      }
       if (pathname === '/healthz' || pathname.startsWith('/api/')) {
         checkOrigin(req);
         const m = router.match(req.method, pathname);
@@ -214,10 +221,20 @@ export function createApp(router) {
         res.end();
         return;
       }
-      // 방문 수(숫자만): 소개 페이지 · 데모 첫 화면
+      // 방문 수(숫자만): 소개 페이지 · 데모 첫 화면 (비로그인 루트 자동 리다이렉트는 중복 집계 제외)
       if (req.method === 'GET') {
         if (pathname === '/intro/' || pathname === '/intro/index.html') countVisit('intro', cleanSrc(url.searchParams.get('src')), clientIp(req));
-        else if (pathname === '/' || pathname === '/index.html') countVisit('demo', cleanSrc(url.searchParams.get('src')) || (url.searchParams.get('from') === 'intro' ? 'intro' : ''), clientIp(req));
+        else if (pathname === '/' || pathname === '/index.html') {
+          let reqHost = '';
+          try { reqHost = new URL(`http://${req.headers.host || 'localhost'}`).hostname.toLowerCase(); } catch { reqHost = ''; }
+          const isLocalHost = !reqHost || reqHost === '127.0.0.1' || reqHost === 'localhost' || reqHost === '[::1]';
+          const explicitDemo = url.searchParams.get('demo') === '1' || url.searchParams.get('from') === 'intro';
+          const access = browserAccess(req);
+          const willRedirectGuest = !access || (config.demoMode && access.demo && !isLocalHost && !explicitDemo);
+          if (!willRedirectGuest) {
+            countVisit('demo', cleanSrc(url.searchParams.get('src')) || (url.searchParams.get('from') === 'intro' ? 'intro' : ''), clientIp(req));
+          }
+        }
       }
       if (serveStatic(req, res, pathname, url.search)) return;
       // 모르는 화면 주소는 첫 화면으로(해시 라우팅이라 보통 생기지 않음)

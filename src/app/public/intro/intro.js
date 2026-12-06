@@ -361,12 +361,24 @@ const DICT = {
         return;
       }
       if (!googleCfg?.enabled) return;
-      const errBox = $('#introGoogleError');
-      $$('[data-google-start]').forEach((btn) => {
+      const googleButtons = $$('[data-google-start]');
+      const errorBoxes = $$('[data-google-error]');
+      let googleStartInFlight = false;
+      const resetGoogleButtons = () => {
+        googleStartInFlight = false;
+        googleButtons.forEach((b) => { b.disabled = false; });
+      };
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) resetGoogleButtons();
+      });
+      googleButtons.forEach((btn) => {
         btn.hidden = false;
         btn.addEventListener('click', async () => {
-          btn.disabled = true;
-          if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+          if (googleStartInFlight) return;
+          googleStartInFlight = true;
+          googleButtons.forEach((b) => { b.disabled = true; });
+          errorBoxes.forEach((box) => { box.hidden = true; box.textContent = ''; });
+          const localErrBox = btn.closest('section')?.querySelector('[data-google-error]') || $('#introGoogleError');
           try {
             const res = await fetch('/api/auth/google/start', {
               method: 'POST',
@@ -382,10 +394,10 @@ const DICT = {
             }
             location.assign(destination);
           } catch (err) {
-            btn.disabled = false;
-            if (errBox) {
-              errBox.textContent = err.message || 'Google 로그인을 시작하지 못했습니다.';
-              errBox.hidden = false;
+            resetGoogleButtons();
+            if (localErrBox) {
+              localErrBox.textContent = err.message || 'Google 로그인을 시작하지 못했습니다.';
+              localErrBox.hidden = false;
             }
           }
         });
