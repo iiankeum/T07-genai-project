@@ -150,12 +150,20 @@ class Engine:
 
     @property
     def label(self) -> str:
+        if self.device == "cloud":
+            return f"{self.model_name} (엔비디아 서버)"
         where = f"GPU · {self.gpu}" if self.device == "cuda" else "CPU"
         return f"{self.model_name} ({where})"
 
     @property
     def tokenizer(self):
         return getattr(self.model, "hf_tokenizer", None)
+
+
+def cloud_engine(key: str) -> Engine:
+    """엔비디아 서버로 받아쓰는 엔진. 모델을 받지 않고 PC 에 올리지도 않는다(2026-12-07)."""
+    from . import cloud
+    return Engine(cloud.MODEL_LABEL, "cloud", "", cloud.Client(key), "")
 
 
 def load_engine(name: str, device: str = "auto") -> Engine:
@@ -262,6 +270,9 @@ def transcribe(engine: Engine, audio, plan: HintPlan | None = None, language: st
     beam_size: 한 번에 견주는 후보 수. 적지 않으면 그래픽카드는 5, CPU 는 1(낡은 PC 에서 빨리 끝나게).
     words: True 면 낱말마다 시각도 받는다(받아쓴 글에서 낱말을 누르면 그 자리부터 듣기 · #86).
     """
+    if engine.device == "cloud":   # 서버는 힌트를 받지 않는다 — 소리만 보낸다
+        from . import cloud
+        return cloud.transcribe(engine, audio, language, progress=progress, cancel=cancel, words=words)
     if beam_size is None:
         beam_size = 1 if engine.device == "cpu" else 5
     duration = len(audio) / SAMPLE_RATE

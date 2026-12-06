@@ -114,7 +114,7 @@ def check_app(executable, version, run_transcription, model_dir):
             assert "테스트 부품" in request(f"/api/glossary/export?name={glossary}").decode("utf-8-sig")
             if not run_transcription:
                 return
-            request("/api/settings", {"model": str(model_dir) if model_dir else "small", "device": "cpu"})
+            request("/api/settings", {"engine": "local", "model": str(model_dir) if model_dir else "small", "device": "cpu"})
             if not model_dir:
                 request("/api/model/download", {"model": "small"})
             previous = transcribe(request, {"sample": "가짜-부품주문-전화"})

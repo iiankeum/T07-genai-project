@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from glossary_stt import __version__
 from glossary_stt import engine as eng
-from glossary_stt import defaults, evaluate, gpu, pipeline
+from glossary_stt import defaults, evaluate, gpu, pipeline, search
 from glossary_stt.correct import Corrector, pieces_text, to_pieces
 from glossary_stt.glossary import Entry, Glossary
 
@@ -52,6 +52,11 @@ def safe_name(name: str) -> str:
     return name
 
 
+def mask(key: str) -> str:
+    """화면에 보일 키: 앞 6자 · 끝 3자만."""
+    return f"{key[:6]}…{key[-3:]}" if len(key) > 12 else ("…" if key else "")
+
+
 def now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -65,7 +70,9 @@ class App:
     def __init__(self):
         for d in (GLOSS_DIR, NOTES_DIR, UPLOAD_DIR):
             d.mkdir(parents=True, exist_ok=True)
-        self.settings = {"model": "large-v3-turbo", "device": "auto", "language": "ko", "glossary": "", "context": ""}
+        # engine: "nvidia"(엔비디아 서버로 받아쓰기 · 기본 · 2026-12-07) / "local"(이 PC 로)
+        self.settings = {"engine": "nvidia", "nvidiaKey": "", "model": "large-v3-turbo", "device": "auto",
+                         "language": "ko", "glossary": "", "context": "", "keywords": ""}
         try:
             self.settings.update(json.loads(SETTINGS.read_text(encoding="utf-8")))
         except Exception:  # noqa: BLE001
@@ -86,11 +93,21 @@ class App:
         self.last_ping = time.time()
         self.gloss_lock = threading.Lock()
         self.gpu = {"nvidia": gpu.has_nvidia(), "state": "idle", "done": 0, "total": 0, "message": ""}
-        threading.Thread(target=self._worker, daemon=True).start()
-        if eng.local_model_path(self.settings["model"]):
+        # 한꺼번에 받아쓰는 수: 이 PC 로는 하나씩, 엔비디아 서버로는 세 개씩(토막은 서버에 여섯 개까지 동시에)
+        self.slots = {"local": threading.Semaphore(1), "nvidia": threading.Semaphore(3)}
+        self.engine_lock = threading.Lock()
+        for _ in range(4):
+            threading.Thread(target=self._worker, daemon=True).start()
+        if self.mode() == "local" and eng.local_model_path(self.settings["model"]):
             threading.Thread(target=self.load_model, args=(self.settings["model"],), daemon=True).start()
 
     # ---- 설정 · 모델 ----
+    def mode(self) -> str:
+        return "local" if self.settings.get("engine") == "local" else "nvidia"
+
+    def nvidia_key(self) -> str:
+        return (self.settings.get("nvidiaKey") or os.environ.get("NVIDIA_API_KEY") or "").strip()
+
     def save_settings(self):
         SETTINGS.write_text(json.dumps(self.settings, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -154,7 +171,10 @@ class App:
         if custom and custom not in eng.MODELS:
             models.append({"id": custom, "label": "직접 지정한 폴더", "sizeMB": 0, "repo": "", "installed": os.path.isdir(custom)})
         return {
-            "version": __version__, "engine": self.engine_state, "download": self.download, "settings": self.settings,
+            "version": __version__, "engine": self.engine_state, "download": self.download,
+            "settings": {k: v for k, v in self.settings.items() if k != "nvidiaKey"},
+            "mode": self.mode(), "nvidia": {"hasKey": bool(self.nvidia_key()), "key": mask(self.nvidia_key()),
+                                           "fromEnv": not self.settings.get("nvidiaKey") and bool(self.nvidia_key())},
             "models": models, "dataDir": str(DATA), "cudaDirs": eng.add_cuda_dlls() if sys.platform == "win32" else [],
             "gpu": {**self.gpu, "cpuOnly": sys.platform == "darwin", "packInstalled": gpu.installed()},
             "busy": sum(1 for j in self.jobs.values() if j["state"] in ("queued", "running")),
@@ -213,25 +233,37 @@ class App:
                 job["state"] = "cancelled"
                 self._drop_upload(params)
                 continue
-            job["state"] = "running"
+            slot = self.slots[self.mode()]
+            slot.acquire()
             try:
-                self._ensure_engine(job)
+                self._run_job(jid, kind, params, job)
+            finally:
+                slot.release()
 
-                def prog(stage, x):
-                    job["stage"], job["progress"] = stage, round(x, 3)
+    def _run_job(self, jid: str, kind: str, params: dict, job: dict):
+        if self.cancels[jid].is_set():
+            job["state"] = "cancelled"
+            self._drop_upload(params)
+            return
+        job["state"] = "running"
+        try:
+            self._ensure_engine(job)
 
-                if kind == "transcribe":
-                    job["result"] = self._transcribe(params, prog, self.cancels[jid])
-                elif kind == "eval":
-                    job["result"] = self._eval(params, prog, self.cancels[jid])
-                job["state"] = "done"
-            except InterruptedError:
-                job["state"] = "cancelled"
-                self._drop_upload(params)
-            except Exception as e:  # noqa: BLE001
-                log.error("일 실패: %s", traceback.format_exc())
-                job["state"], job["error"] = "error", str(e)
-                self._drop_upload(params)
+            def prog(stage, x):
+                job["stage"], job["progress"] = stage, round(x, 3)
+
+            if kind == "transcribe":
+                job["result"] = self._transcribe(params, prog, self.cancels[jid])
+            elif kind == "eval":
+                job["result"] = self._eval(params, prog, self.cancels[jid])
+            job["state"] = "done"
+        except InterruptedError:
+            job["state"] = "cancelled"
+            self._drop_upload(params)
+        except Exception as e:  # noqa: BLE001
+            log.error("일 실패: %s", traceback.format_exc())
+            job["state"], job["error"] = "error", str(e)
+            self._drop_upload(params)
 
     @staticmethod
     def _drop_upload(params: dict):
@@ -241,8 +273,21 @@ class App:
             p.unlink(missing_ok=True)
 
     def _ensure_engine(self, job):
-        if self.engine is not None:
-            return
+        with self.engine_lock:
+            want_cloud = self.mode() == "nvidia"
+            if self.engine is not None and (self.engine.device == "cloud") == want_cloud:
+                return
+            if want_cloud:
+                key = self.nvidia_key()
+                if not key:
+                    raise RuntimeError("엔비디아 API 키가 없어요. 설정 → 받아쓰기 엔진에 키를 넣거나 「이 PC 로 받아쓰기」를 고르세요.")
+                self.engine = eng.cloud_engine(key)
+                self.engine_state = {"state": "ready", "message": self.engine.label, "model": self.engine.model_name}
+                return
+            self.engine = None
+            self._ensure_local(job)
+
+    def _ensure_local(self, job):
         name = self.settings["model"]
         if not eng.local_model_path(name):
             raise RuntimeError("받아쓰기 모델이 아직 없습니다. 설정에서 모델을 먼저 받아 주세요.")
@@ -278,9 +323,12 @@ class App:
             "glossary": p.get("glossary", ""), "context": p.get("context", ""), "language": p.get("language", ""),
             "audio": note_audio.name, **res,
         }
+        kws = search.parse(p.get("keywords") or "")
+        if kws:
+            note["keywords"] = kws
         (NOTES_DIR / f"{nid}.json").write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
         self.bump_hits(note["glossary"], res.get("hits", {}))
-        return {"noteId": nid}
+        return {"noteId": nid, "title": note["title"], "found": search.find(note, kws) if kws else []}
 
     def _eval(self, p: dict, prog, cancel) -> dict:
         audio = self._read_audio(Path(p["audio"]))
@@ -477,16 +525,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
         if path == "settings" and method == "POST":
             body = self.json_body()
-            for k in ("model", "device", "language", "glossary", "context"):
+            for k in ("model", "device", "language", "glossary", "context", "keywords"):
                 if k in body:
                     a.settings[k] = str(body[k])
+            if "engine" in body:
+                a.settings["engine"] = "local" if body["engine"] == "local" else "nvidia"
+            if "nvidiaKey" in body:
+                key = str(body["nvidiaKey"]).strip()
+                if key and not re.fullmatch(r"nvapi-[A-Za-z0-9_\-]{20,200}", key):
+                    raise ValueError("엔비디아 API 키는 nvapi- 로 시작해요.")
+                a.settings["nvidiaKey"] = key
             a.save_settings()
-            if "model" in body or "device" in body:
-                a.engine = None
-                if eng.local_model_path(a.settings["model"]):
+            local = a.mode() == "local"
+            if "engine" in body or "nvidiaKey" in body or (local and ("model" in body or "device" in body)):
+                with a.engine_lock:
+                    a.engine = None
+                    a.engine_state = {"state": "none", "message": "", "model": a.settings["model"] if local else ""}
+                if local and eng.local_model_path(a.settings["model"]):
                     threading.Thread(target=a.load_model, args=(a.settings["model"],), daemon=True).start()
-                else:
-                    a.engine_state = {"state": "none", "message": "", "model": a.settings["model"]}
             return self.send_json(a.state())
         if path == "model/download" and method == "POST":
             a.start_download(self.json_body()["model"])
@@ -612,7 +668,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not dest.is_file():
                     raise ValueError("올린 파일을 찾지 못했습니다.")
             params = {"audio": str(dest), "glossary": body.get("glossary", ""), "context": body.get("context", ""),
-                      "language": body.get("language", "ko"), "title": body.get("title", "")}
+                      "language": body.get("language", "ko"), "title": body.get("title", ""),
+                      "keywords": ", ".join(search.parse(body.get("keywords") or ""))}
             if path == "eval":
                 if not str(body.get("reference", "")).strip():
                     raise ValueError("정답 글이 비어 있습니다.")
@@ -630,6 +687,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(job)
         if path == "jobs" and method == "GET":
             return self.send_json(sorted(a.jobs.values(), key=lambda j: -j["created"])[:20])
+
+        if path == "search" and method == "POST":
+            body = self.json_body()
+            kws = search.parse(body.get("keywords") or "")
+            out = []
+            for nid in (body.get("noteIds") or [])[:200]:
+                p = a.note_path(str(nid))
+                if p.is_file():
+                    note = json.loads(p.read_text(encoding="utf-8"))
+                    out.append({"noteId": note["id"], "title": note.get("title", ""), "found": search.find(note, kws)})
+            return self.send_json({"keywords": kws, "notes": out})
 
         # 기록
         if path == "notes" and method == "GET":

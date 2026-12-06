@@ -72,12 +72,13 @@ def compare(engine: Engine, audio, reference: str, glossary: Glossary, context: 
     # 단어장이 힌트 자리에 다 들어가면 「두 번 듣기」가 켜지지 않으므로 한 번 듣기 결과를 그대로 쓴다
     overflow = bool(pipeline.plan_for(glossary, context, engine).excluded)
     long_on_cpu = engine.device == "cpu" and len(audio) / 16000 > 600
-    two_mode = "on" if overflow and not long_on_cpu else "off"
+    two_mode = "on" if overflow and not long_on_cpu and engine.device != "cloud" else "off"
     for i, (key, label, opt) in enumerate(CONDITIONS):
         if progress:
             progress(f"{label} 받아쓰는 중", i / len(CONDITIONS))
         two = two_mode if opt["two_pass"] == "auto" else "off"
-        ck = (opt["glossary"], opt["hint_mode"], two)
+        # 엔비디아 서버는 힌트를 받지 않아 힌트 방법이 달라도 받아쓴 글이 같다 — 한 번만 보내고 고치기만 다시 한다
+        ck = ("cloud", two) if engine.device == "cloud" else (opt["glossary"], opt["hint_mode"], two)
         if ck in cache:
             base = cache[ck]
             # 같은 받아쓰기에 고치기만 다시 적용
