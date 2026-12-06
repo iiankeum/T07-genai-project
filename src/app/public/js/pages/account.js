@@ -147,7 +147,8 @@ function setupLogin(el, ctx) {
   void setupGoogleLogin(el.querySelector('[data-google-auth]'), google);
 }
 
-async function setupGoogleLogin(area, outcome) {
+async function setupGoogleLogin(area, outcome, buttonLabel = 'Google로 1초 만에 계속하기') {
+  if (!area) return;
   try {
     const { enabled } = await api.get('/api/auth/google/config');
     if (!enabled || !area.isConnected) return;
@@ -157,7 +158,7 @@ async function setupGoogleLogin(area, outcome) {
   function showStart(message = '') {
     render(area, html`<form class="account-form">
       ${message ? html`<p class="account-status is-error" role="alert">${message}</p>` : ''}
-      <button class="btn" type="submit">Google로 계속하기</button>${status}
+      <button class="btn" type="submit">${buttonLabel}</button>${status}
     </form>`);
     bindForm(area.querySelector('form'), async () => {
       const { authorizationUrl } = await api.post('/api/auth/google/start', {});
@@ -196,6 +197,7 @@ function setupSignup(el, ctx) {
       ? '가입 즉시 계정이 활성화되며 내 작업공간에서 바로 통화·주문을 정리할 수 있어요.'
       : '이메일을 인증한 뒤 워크스페이스를 만들거나 초대받은 팀에 참여할 수 있어요.',
     html`
+    <div data-google-auth hidden></div>
     <form class="account-form">
       ${name}${email}${password}
       ${direct ? html`<label>매장 · 작업공간 이름 <small>(선택 · 입력하면 가입 후 바로 열려요)</small><input name="workspaceName" maxlength="80" placeholder="예: 대한모터스 부품"></label>` : ''}
@@ -211,6 +213,7 @@ function setupSignup(el, ctx) {
     }
     return '가입을 요청했어요. 받은 인증 링크에서 이메일 인증을 마쳐 주세요.';
   });
+  void setupGoogleLogin(el.querySelector('[data-google-auth]'), null, 'Google로 1초 만에 가입하기');
 }
 
 function setupVerify(el, ctx) {
