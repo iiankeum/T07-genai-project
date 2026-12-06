@@ -33,6 +33,8 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8',
   '.woff2': 'font/woff2',
   '.pdf': 'application/pdf',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
 };
 
 export async function buildRouter() {
@@ -137,11 +139,38 @@ function serveStatic(req, res, pathname, search = '') {
       return true;
     }
     const ext = path.extname(file).toLowerCase();
+    const contentType = MIME[ext] || 'application/octet-stream';
+    const cacheControl = ['.png', '.jpg', '.jpeg', '.webp', '.ico', '.woff2', '.svg', '.mp4', '.webm'].includes(ext)
+      ? 'public, max-age=86400'
+      : 'no-cache';
+    const range = req.headers.range;
+    if (range && /^bytes=\d*-\d*$/.test(range)) {
+      const [s, e] = range.slice(6).split('-');
+      const start = s === '' ? Math.max(0, st.size - Number(e)) : Number(s);
+      const end = e === '' ? st.size - 1 : Math.min(st.size - 1, Number(e));
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= st.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+        res.end();
+        return true;
+      }
+      res.writeHead(206, {
+        'Content-Type': contentType,
+        'Content-Range': `bytes ${start}-${end}/${st.size}`,
+        'Content-Length': end - start + 1,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': cacheControl,
+        ETag: etag,
+      });
+      if (req.method === 'HEAD') { res.end(); return true; }
+      createReadStream(file, { start, end }).pipe(res);
+      return true;
+    }
     res.writeHead(200, {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Type': contentType,
       'Content-Length': st.size,
+      'Accept-Ranges': 'bytes',
       // 빌드 없이 파일을 그대로 내므로 배포 직후 옛 js · css 가 섞이지 않게 늘 다시 확인(ETag 로 304)
-      'Cache-Control': ['.png', '.jpg', '.jpeg', '.webp', '.ico', '.woff2', '.svg'].includes(ext) ? 'public, max-age=86400' : 'no-cache',
+      'Cache-Control': cacheControl,
       ETag: etag,
     });
     if (req.method === 'HEAD') { res.end(); return true; }
