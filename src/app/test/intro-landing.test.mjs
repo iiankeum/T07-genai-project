@@ -10,6 +10,7 @@ process.env.DEMO_MODE = '0';
 process.env.AI_PROVIDER = 'off';
 
 const { buildRouter, createApp } = await import('../server.mjs');
+const { visitStats } = await import('../lib/visits.mjs');
 
 let srv, base;
 
@@ -60,4 +61,12 @@ test('GET /intro/ahcha-pitch.mp4 supports video/mp4 MIME and 206 byte range stre
     headers: { Range: `bytes=${total + 10}-${total + 20}` },
   });
   assert.equal(invalid.status, 416);
+});
+
+test('anonymous root request that redirects to /intro/ does not inflate demo visit counts', async () => {
+  const beforeDemo = visitStats(1).filter((v) => v.page === 'demo').reduce((a, b) => a + b.visits, 0);
+  const res = await fetch(base + '/?src=guest-check', { headers: { 'x-forwarded-for': '198.51.100.77' } });
+  assert.equal(res.status, 200);
+  const afterDemo = visitStats(1).filter((v) => v.page === 'demo').reduce((a, b) => a + b.visits, 0);
+  assert.equal(afterDemo, beforeDemo);
 });
