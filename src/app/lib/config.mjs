@@ -68,6 +68,8 @@ if (!['11434', '11435'].includes(ollamaPort)) {
   throw new Error('AHMATDA_OLLAMA_PORT는 로컬 Ollama 11434 또는 앱 전용 11435만 허용합니다.');
 }
 
+const isProd = str(env.NODE_ENV) === 'production';
+
 export const config = Object.freeze({
   port: int(env.PORT, 5600),
   host: str(env.HOST, '127.0.0.1'),
@@ -84,8 +86,8 @@ export const config = Object.freeze({
   allowPaidAi: env.ALLOW_PAID_AI === '1',
   // Claude 모델. 기본은 claude-opus-5-5 (claude-api 스킬 기본값). 바꾸려면 CLAUDE_MODEL.
   model: str(env.CLAUDE_MODEL, 'claude-opus-5-5'),
-  // 공개 데모: 가짜 통화만 받는다
-  demoMode: str(env.DEMO_MODE, '1') !== '0',
+  // 공개 데모: 로컬/개발은 기본 1, 운영(NODE_ENV=production)은 명시적 DEMO_MODE=1이 없으면 비활성화
+  demoMode: str(env.DEMO_MODE, isProd ? '0' : '1') !== '0',
   // 돈이 드는 동작의 하루 전체 상한
   dailyAiLimit: int(env.DAILY_AI_LIMIT, 400),
   dailyUploadLimit: int(env.DAILY_UPLOAD_LIMIT, 100),

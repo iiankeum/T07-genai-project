@@ -337,7 +337,10 @@ export const mailAvailable = () => ALLOWED_MAIL.has(process.env.AUTH_MAIL_MODE ?
 export const directSignupEnabled = () => {
   if (mailAvailable()) return false;
   if (process.env.DIRECT_SIGNUP === '0') return false;
-  return process.env.DIRECT_SIGNUP === '1' || process.env.AUTH_MAIL_MODE === 'direct' || config.demoMode;
+  return process.env.DIRECT_SIGNUP === '1'
+    || process.env.AUTH_MAIL_MODE === 'direct'
+    || config.demoMode
+    || process.env.NODE_ENV === 'production';
 };
 function requireMail() {
   if (!mailAvailable()) throw new HttpError(503, 'mail_unavailable', '계정 메일이 준비되지 않았습니다. 운영자에게 문의해 주세요.');
