@@ -184,10 +184,17 @@ async function start() {
   if (!Object.hasOwn(meta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
   if (!meta.access) {
     const account = await api.get('/api/auth/me');
-    const target = account.user
-      ? '/workspaces'
-      : '/login?next=' + encodeURIComponent(location.hash.slice(1) || '/');
-    location.replace('/workspace-tools.html#' + target);
+    if (account.user) {
+      location.replace('/workspace-tools.html#/workspaces');
+      return;
+    }
+    const rawHash = location.hash.slice(1).split('?')[0];
+    const isRootLanding = !rawHash || rawHash === '/' || rawHash === '/today';
+    if (isRootLanding) {
+      location.replace('/intro/' + location.search);
+      return;
+    }
+    location.replace('/workspace-tools.html#/login?next=' + encodeURIComponent(location.hash.slice(1)));
     return;
   }
   const workspaceLabel = document.querySelector('.lnb-section-label');
