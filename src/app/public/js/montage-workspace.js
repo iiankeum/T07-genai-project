@@ -5,6 +5,7 @@ import { setupAgent } from './montage-agent.js';
 import { initOperations } from './montage-operations.js';
 import { createOrders } from './montage-orders.js';
 import { renderDashboard } from './montage-dashboard.js';
+import { guestLandingRedirect } from './guest-landing.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('centerCanvas');
@@ -184,18 +185,28 @@ async function start() {
   if (!Object.hasOwn(meta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
   if (!meta.access) {
     const account = await api.get('/api/auth/me');
-    if (account.user) {
-      location.replace('/workspace-tools.html#/workspaces');
+    const redirect = guestLandingRedirect({
+      meta,
+      account,
+      hash: location.hash,
+      search: location.search,
+      hostname: location.hostname,
+    });
+    if (redirect) {
+      location.replace(redirect);
       return;
     }
-    const rawHash = location.hash.slice(1).split('?')[0];
-    const isRootLanding = !rawHash || rawHash === '/' || rawHash === '/today';
-    if (isRootLanding) {
-      location.replace('/intro/' + location.search);
+  } else {
+    const redirect = guestLandingRedirect({
+      meta,
+      hash: location.hash,
+      search: location.search,
+      hostname: location.hostname,
+    });
+    if (redirect) {
+      location.replace(redirect);
       return;
     }
-    location.replace('/workspace-tools.html#/login?next=' + encodeURIComponent(location.hash.slice(1)));
-    return;
   }
   const workspaceLabel = document.querySelector('.lnb-section-label');
   workspaceLabel.textContent = meta.access.workspace?.name || '워크스페이스';
