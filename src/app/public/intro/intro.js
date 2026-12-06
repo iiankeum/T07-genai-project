@@ -369,7 +369,7 @@ const DICT = {
         googleButtons.forEach((b) => { b.disabled = false; });
       };
       window.addEventListener('pageshow', (event) => {
-        if (event.persisted || googleStartInFlight) resetGoogleButtons();
+        if (event.persisted) resetGoogleButtons();
       });
       googleButtons.forEach((btn) => {
         btn.hidden = false;

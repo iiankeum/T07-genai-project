@@ -100,8 +100,11 @@ test('intro.js locks all Google buttons while in-flight and shows footer errors 
   assert.equal(footerErr.textContent, '임시 Google 오류');
   assert.equal(heroErr.hidden, true);
 
-  // Clicking again and simulating bfcache Back (persisted pageshow) must re-enable both buttons.
+  // Clicking again: non-persisted pageshow must NOT unlock buttons, while bfcache Back (persisted=true) must re-enable them.
   const secondClick = heroBtn.click();
+  assert.equal(heroBtn.disabled, true);
+  assert.equal(footerBtn.disabled, true);
+  for (const fn of windowListeners.pageshow || []) fn({ persisted: false });
   assert.equal(heroBtn.disabled, true);
   assert.equal(footerBtn.disabled, true);
   for (const fn of windowListeners.pageshow || []) fn({ persisted: true });
