@@ -364,6 +364,13 @@ const DICT = {
       const googleButtons = $$('[data-google-start]');
       const errorBoxes = $$('[data-google-error]');
       let googleStartInFlight = false;
+      const resetGoogleButtons = () => {
+        googleStartInFlight = false;
+        googleButtons.forEach((b) => { b.disabled = false; });
+      };
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted || googleStartInFlight) resetGoogleButtons();
+      });
       googleButtons.forEach((btn) => {
         btn.hidden = false;
         btn.addEventListener('click', async () => {
@@ -387,8 +394,7 @@ const DICT = {
             }
             location.assign(destination);
           } catch (err) {
-            googleStartInFlight = false;
-            googleButtons.forEach((b) => { b.disabled = false; });
+            resetGoogleButtons();
             if (localErrBox) {
               localErrBox.textContent = err.message || 'Google 로그인을 시작하지 못했습니다.';
               localErrBox.hidden = false;

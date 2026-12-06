@@ -194,6 +194,13 @@ export function createApp(router) {
     }
     const pathname = url.pathname;
     try {
+      if (pathname === '/api/demo-visit' && req.method === 'POST') {
+        if (config.demoMode) {
+          countVisit('demo', cleanSrc(url.searchParams.get('src')) || (url.searchParams.get('from') === 'intro' ? 'intro' : ''), clientIp(req));
+        }
+        sendJson(res, 200, { ok: true });
+        return;
+      }
       if (pathname === '/healthz' || pathname.startsWith('/api/')) {
         checkOrigin(req);
         const m = router.match(req.method, pathname);

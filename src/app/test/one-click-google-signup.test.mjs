@@ -55,6 +55,7 @@ test('intro.js locks all Google buttons while in-flight and shows footer errors 
     return { ok: false, json: async () => ({}) };
   };
 
+  const windowListeners = {};
   const sandbox = {
     URL,
     URLSearchParams,
@@ -63,6 +64,7 @@ test('intro.js locks all Google buttons while in-flight and shows footer errors 
     fetch: fetchStub,
     localStorage: { getItem: () => 'ko', setItem() {} },
     location: { protocol: 'https:', search: '', assign() {} },
+    window: { addEventListener(ev, fn) { (windowListeners[ev] ||= []).push(fn); } },
     document: {
       documentElement: { lang: 'ko' },
       title: '',
@@ -97,4 +99,14 @@ test('intro.js locks all Google buttons while in-flight and shows footer errors 
   assert.equal(footerErr.hidden, false);
   assert.equal(footerErr.textContent, '임시 Google 오류');
   assert.equal(heroErr.hidden, true);
+
+  // Clicking again and simulating bfcache Back (persisted pageshow) must re-enable both buttons.
+  const secondClick = heroBtn.click();
+  assert.equal(heroBtn.disabled, true);
+  assert.equal(footerBtn.disabled, true);
+  for (const fn of windowListeners.pageshow || []) fn({ persisted: true });
+  assert.equal(heroBtn.disabled, false);
+  assert.equal(footerBtn.disabled, false);
+  resolveStart({ ok: false, json: async () => ({ message: 'ignored' }) });
+  await secondClick;
 });
