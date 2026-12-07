@@ -37,8 +37,9 @@ test('GET /intro/ serves multilingual landing page with pitch video and signup/l
   assert.match(body, /data-lang="ko"/);
   assert.match(body, /data-lang="en"/);
   assert.match(body, /data-lang="ja"/);
-  assert.match(body, /\/workspace-tools\.html#\/signup/);
-  assert.match(body, /\/workspace-tools\.html#\/login/);
+  assert.match(body, /\/#\/signup/);
+  assert.match(body, /\/#\/login/);
+  assert.doesNotMatch(body, /workspace-tools\.html/);
 });
 
 test('GET /intro/ahcha-pitch.mp4 supports video/mp4 MIME and 206 byte range streaming', async () => {

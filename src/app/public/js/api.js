@@ -3,9 +3,9 @@
 import { knowledgeRecovery } from './knowledge-recovery.js';
 
 let logoutChannel;
-function onLogout() {
+function onLogout(remote = false) {
   knowledgeRecovery.clear();
-  window.dispatchEvent(new CustomEvent('ahmatda:explicit-logout'));
+  window.dispatchEvent(new CustomEvent('ahmatda:explicit-logout', { detail: { remote } }));
 }
 // 다른 탭에는 초안이나 인증 정보를 보내지 않고 로그아웃만 알린다.
 function watchLogout() {
@@ -15,7 +15,7 @@ function watchLogout() {
     if (typeof window.BroadcastChannel !== 'function') return;
     logoutChannel = new window.BroadcastChannel('ahmatda:auth-lifecycle');
     logoutChannel.onmessage = ({ data }) => {
-      if (data?.type === 'logout' && data.actor === viewActor && viewActor) onLogout();
+      if (data?.type === 'logout' && data.actor === viewActor && viewActor) onLogout(true);
     };
   } catch { /* 탭 간 알림을 사용할 수 없는 브라우저 */ }
 }
@@ -48,7 +48,7 @@ async function request(method, path, { query, body, signal } = {}) {
   }
   const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin', signal };
   if (viewWorkspace && productRequest(path)) opts.headers['X-Ahmatda-Workspace'] = viewWorkspace;
-  if (viewActor && (productRequest(path) || (method !== 'GET' && method !== 'HEAD' && actorBoundAuthMutations.has(path)))) opts.headers['X-Ahmatda-Actor'] = viewActor;
+  if (viewActor && (productRequest(path) || (viewActor !== 'demo' && method !== 'GET' && method !== 'HEAD' && actorBoundAuthMutations.has(path)))) opts.headers['X-Ahmatda-Actor'] = viewActor;
   if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
@@ -61,7 +61,7 @@ async function request(method, path, { query, body, signal } = {}) {
     throw new ApiError(0, 'network', '인터넷 연결을 확인해 주세요.');
   }
   if (res.ok && method === 'POST' && path === '/api/auth/logout') {
-    try { if (viewActor) logoutChannel?.postMessage({ type:'logout', actor:viewActor }); } catch { /* 선택적 탭 간 알림 */ }
+    try { if (viewActor && viewActor !== 'demo') logoutChannel?.postMessage({ type:'logout', actor:viewActor }); } catch { /* 선택적 탭 간 알림 */ }
   }
   if (res.status === 204) return null;
   const type = res.headers.get('content-type') || '';
@@ -74,6 +74,10 @@ async function request(method, path, { query, body, signal } = {}) {
       window.dispatchEvent(new CustomEvent('ahmatda:session-expired', { detail: { returnTo: location.hash.slice(1) || '/today' } }));
     }
     throw new ApiError(res.status, code, msg);
+  }
+  if (method === 'GET' && path === '/api/auth/me' && data?.user?.id) {
+    watchLogout();
+    if (!viewActor || viewActor === 'demo') viewActor = data.user.id;
   }
   return data;
 }

@@ -273,14 +273,14 @@ const DICT = {
     if (!signedInAccount?.user) return;
     const t = DICT[currentLang] || DICT.ko;
     const hasWorkspace = Boolean(signedInAccount.access && !signedInAccount.access.demo);
-    const primaryHref = hasWorkspace ? '/#/' : '/workspace-tools.html#/workspaces';
+    const primaryHref = hasWorkspace ? '/#/' : '/#/workspaces';
     const primaryLabel = hasWorkspace ? t['cta.openWorkspace'] : t['cta.switchWorkspace'];
     $$('[data-auth-primary]').forEach((el) => {
       el.href = primaryHref;
       el.textContent = primaryLabel;
     });
     $$('[data-auth-secondary]').forEach((el) => {
-      el.href = '/workspace-tools.html#/workspaces';
+      el.href = '/#/workspaces';
       el.textContent = t['cta.switchWorkspace'];
     });
   }

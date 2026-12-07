@@ -6,6 +6,9 @@ import { initOperations } from './montage-operations.js';
 import { createOrders } from './montage-orders.js';
 import { renderDashboard } from './montage-dashboard.js';
 import { guestLandingRedirect } from './guest-landing.js';
+import accountPage from './pages/account.js';
+import trialPage from './pages/trial.js';
+import legalPage from './pages/legal.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('centerCanvas');
@@ -21,12 +24,28 @@ let operations,
   orders,
   intake,
   agent,
+  appMeta,
+  workspaceReady = false,
+  hashBound = false,
+  activeCleanup = null,
   noticeTimer,
   timer,
   renderSeq = 0;
 function route() {
-  const [path, query] = location.hash.slice(1).split('?');
+  const [rawPath, query] = location.hash.slice(1).split('?');
+  const path = rawPath || '';
   const params = new URLSearchParams(query);
+  const queryObj = Object.fromEntries(params);
+  if (['/login', '/signup', '/verify', '/password/reset', '/reset', '/workspaces'].includes(path)) {
+    return { name: 'account', path, params, query: queryObj, isAuthPublic: true };
+  }
+  if (path.startsWith('/invite/') && path.length > 8) {
+    let token = path.slice(8);
+    try { token = decodeURIComponent(token); } catch { /* keep raw */ }
+    return { name: 'account', path, params, query: queryObj, routeParams: { token }, isAuthPublic: true };
+  }
+  if (path === '/trial') return { name: 'trial', path, params, query: queryObj, isAuthPublic: true };
+  if (path === '/terms' || path === '/privacy') return { name: 'legal', path, params, query: queryObj, isAuthPublic: true };
   if (!path || path === '/' || path === '/today') return { name: 'home', params };
   if (path === '/live' || path === '/upload')
     return { name: 'home', intake: path === '/live' ? 'recordBtn' : 'openUploadBtn', params };
@@ -110,7 +129,52 @@ async function draw() {
     return;
   }
   const seq = ++renderSeq;
+  if (typeof activeCleanup === 'function') {
+    try { activeCleanup(); } catch { /* ignore cleanup error */ }
+    activeCleanup = null;
+  }
   closePanels();
+  if (next.isAuthPublic) {
+    orders?.leave();
+    intake?.abort?.();
+    document.body.classList.add('auth-mode');
+    const backHref = appMeta?.access && !appMeta.demo ? '#/' : '/intro/';
+    const backLabel = appMeta?.access && !appMeta.demo ? '내 작업공간으로' : '소개 페이지로';
+    render(
+      canvas,
+      html`<div class="auth-shell">
+        <header class="auth-topbar">
+          <a class="auth-brand" href="/intro/">
+            <img src="/assets/ahcha-logo-original.jpeg" width="32" height="32" alt="">
+            <span>아차</span>
+          </a>
+          <a class="auth-back-link" href="${backHref}">${backLabel}</a>
+        </header>
+        <div class="auth-host"></div>
+      </div>`,
+    );
+    const host = canvas.querySelector('.auth-host');
+    const mod = next.name === 'trial' ? trialPage : next.name === 'legal' ? legalPage : accountPage;
+    try {
+      const cleanup = await mod.mount(host, {
+        path: next.path,
+        params: next.routeParams || {},
+        query: next.query || {},
+        meta: appMeta,
+      });
+      if (seq === renderSeq && typeof cleanup === 'function') activeCleanup = cleanup;
+      else if (typeof cleanup === 'function') cleanup();
+      if (seq === renderSeq) $('view').scrollTop = 0;
+    } catch (error) {
+      if (seq === renderSeq) showError(host, error);
+    }
+    return;
+  }
+  if (!workspaceReady) {
+    await bootWorkspace();
+    return;
+  }
+  document.body.classList.remove('auth-mode');
   document.querySelectorAll('.lnb-item').forEach((b) => {
     b.classList.toggle('active', b.dataset.route === next.name);
     if (b.dataset.route === next.name) b.setAttribute('aria-current', 'page');
@@ -155,8 +219,8 @@ function renderAccountEntry(meta) {
     render(
       slot,
       html`<div class="lnb-account-actions">
-        <a class="wds-btn wds-btn-outlined wds-btn-sm" href="/workspace-tools.html#/login">로그인</a>
-        ${meta.signupAvailable !== false ? html`<a class="wds-btn wds-btn-primary-soft wds-btn-sm" href="/workspace-tools.html#/signup">회원가입</a>` : ''}
+        <a class="wds-btn wds-btn-outlined wds-btn-sm" href="#/login">로그인</a>
+        ${meta.signupAvailable !== false ? html`<a class="wds-btn wds-btn-primary-soft wds-btn-sm" href="#/signup">회원가입</a>` : ''}
       </div>`,
     );
     return;
@@ -165,7 +229,7 @@ function renderAccountEntry(meta) {
   const roleLabel = { admin: '관리자', reception: '접수', shipping: '출고', viewer: '열람' }[meta.access?.role] || '';
   render(
     slot,
-    html`<a class="lnb-account-user" href="/workspace-tools.html#/workspaces" title="작업공간 전환 및 계정 관리">
+    html`<a class="lnb-account-user" href="#/workspaces" title="작업공간 전환 및 계정 관리">
       <span class="lnb-account-name">${userName}</span>
       <span class="lnb-account-meta">${roleLabel ? `${roleLabel} · ` : ''}작업공간</span>
     </a>`,
@@ -176,112 +240,170 @@ function workerStatus(meta) {
   pill.lastElementChild.textContent = meta.worker?.online ? '연결됨' : '연결 대기';
   pill.querySelector('.server-dot').style.background = meta.worker?.online ? '' : 'var(--label-assistive)';
 }
+function bindHashOnce() {
+  if (hashBound) return;
+  hashBound = true;
+  const skip = document.querySelector('.workspace-skip');
+  if (skip) {
+    skip.onclick = (e) => {
+      e.preventDefault();
+      $('view').focus();
+    };
+  }
+  window.addEventListener('hashchange', () => { void draw(); });
+  for (const event of ['ahmatda:session-expired', 'ahmatda:workspace-changed'])
+    window.addEventListener(event, () => location.reload(), { once: true });
+  window.addEventListener('ahmatda:explicit-logout', (event) => {
+    // 같은 탭의 인증 화면(#/workspaces) 로그아웃은 서버 응답 후 account.js가 이동하고, 다른 탭의 로그아웃은 즉시 새로고침한다.
+    if (event.detail?.remote || !document.body.classList.contains('auth-mode')) location.reload();
+  });
+}
+let bootPromise = null;
+async function bootWorkspace() {
+  if (bootPromise) return bootPromise;
+  bootPromise = (async () => {
+    const meta = appMeta || await getMeta(true);
+    appMeta = meta;
+    if (!Object.hasOwn(meta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
+    if (!meta.access) {
+      const account = await api.get('/api/auth/me');
+      const currentAfter = route();
+      if (!currentAfter) {
+        location.replace('/workspace-tools.html' + location.search + location.hash);
+        return;
+      }
+      if (currentAfter.isAuthPublic) return;
+      const redirect = guestLandingRedirect({
+        meta,
+        account,
+        hash: location.hash,
+        search: location.search,
+        hostname: location.hostname,
+      });
+      if (redirect) {
+        if (redirect.startsWith('/#')) {
+          history.replaceState(null, '', redirect);
+          bindHashOnce();
+          await draw();
+          return;
+        }
+        location.replace(redirect);
+        return;
+      }
+      return;
+    }
+    const currentNow = route();
+    if (!currentNow) {
+      location.replace('/workspace-tools.html' + location.search + location.hash);
+      return;
+    }
+    if (currentNow.isAuthPublic) return;
+    const redirect = guestLandingRedirect({
+      meta,
+      hash: location.hash,
+      search: location.search,
+      hostname: location.hostname,
+    });
+    if (redirect) {
+      location.replace(redirect);
+      return;
+    }
+    if (!workspaceReady) {
+      const workspaceLabel = document.querySelector('.lnb-section-label');
+      workspaceLabel.textContent = meta.access.workspace?.name || '워크스페이스';
+      const ctx = { api, meta, openCall, notify, navigate, refreshCounts };
+      const ops = await initOperations(ctx);
+      operations = ops;
+      orders = createOrders({ ...ctx, operations });
+      agent = setupAgent(ctx);
+      intake = setupIntake(ctx);
+      workerStatus(meta);
+      renderAccountEntry(meta);
+      timer = setInterval(async () => {
+        if (!document.hidden) {
+          const latest = await getMeta(true);
+          if (!latest.worker) return;
+          meta.worker = latest.worker;
+          workerStatus(meta);
+        }
+      }, 30000);
+      window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
+      if (meta.demo) {
+        fetch('/api/demo-visit' + (location.search || ''), { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        const notice = document.createElement('small');
+        notice.className = 'typo-caption-1';
+        notice.textContent = '가짜 통화 체험 공간';
+        document.querySelector('.lnb-footer').prepend(notice);
+      }
+      $('brandHome').onclick = () => navigate('home');
+      $('brandHome').setAttribute('role', 'button');
+      $('brandHome').tabIndex = 0;
+      $('brandHome').onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          navigate('home');
+        }
+      };
+      for (const [id, klass] of [
+        ['mobileNav', 'nav-open'],
+        ['mobileAgent', 'agent-open'],
+      ]) {
+        $(id).onclick = () => {
+          const open = !document.body.classList.contains(klass);
+          closePanels();
+          document.body.classList.toggle(klass, open);
+          $(id).setAttribute('aria-expanded', String(open));
+        };
+      }
+      document.querySelectorAll('[data-route]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            closePanels();
+            navigate(b.dataset.route);
+          }),
+      );
+      document
+        .querySelectorAll('[data-close-modal]')
+        .forEach((b) => b.addEventListener('click', () => $(b.dataset.closeModal).classList.remove('open')));
+      document.querySelectorAll('.modal-backdrop').forEach((b) =>
+        b.addEventListener('click', (e) => {
+          if (e.target === b) b.classList.remove('open');
+        }),
+      );
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-backdrop.open').forEach((b) => b.classList.remove('open'));
+          closePanels();
+        }
+      });
+      workspaceReady = true;
+    }
+    bindHashOnce();
+    const afterReady = route();
+    if (afterReady?.isAuthPublic) return;
+    await draw();
+    void refreshCounts();
+  })().finally(() => { bootPromise = null; });
+  return bootPromise;
+}
 async function start() {
-  if (!route()) {
+  const initial = route();
+  if (!initial) {
     location.replace('/workspace-tools.html' + location.search + location.hash);
     return;
   }
-  const meta = await getMeta(true);
-  if (!Object.hasOwn(meta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
-  if (!meta.access) {
-    const account = await api.get('/api/auth/me');
-    const redirect = guestLandingRedirect({
-      meta,
-      account,
-      hash: location.hash,
-      search: location.search,
-      hostname: location.hostname,
-    });
-    if (redirect) {
-      location.replace(redirect);
-      return;
-    }
-  } else {
-    const redirect = guestLandingRedirect({
-      meta,
-      hash: location.hash,
-      search: location.search,
-      hostname: location.hostname,
-    });
-    if (redirect) {
-      location.replace(redirect);
-      return;
-    }
+  appMeta = await getMeta(true);
+  if (!Object.hasOwn(appMeta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
+  bindHashOnce();
+  const latest = route();
+  if (!latest) {
+    location.replace('/workspace-tools.html' + location.search + location.hash);
+    return;
   }
-  const workspaceLabel = document.querySelector('.lnb-section-label');
-  workspaceLabel.textContent = meta.access.workspace?.name || '워크스페이스';
-  const ctx = { api, meta, openCall, notify, navigate, refreshCounts };
-  operations = await initOperations(ctx);
-  orders = createOrders({ ...ctx, operations });
-  agent = setupAgent(ctx);
-  intake = setupIntake(ctx);
-  workerStatus(meta);
-  renderAccountEntry(meta);
-  timer = setInterval(async () => {
-    if (!document.hidden) {
-      const latest = await getMeta(true);
-      if (!latest.worker) return;
-      meta.worker = latest.worker;
-      workerStatus(meta);
-    }
-  }, 30000);
-  window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
-  document.querySelector('.workspace-skip').onclick = (e) => {
-    e.preventDefault();
-    $('view').focus();
-  };
-  if (meta.demo) {
-    fetch('/api/demo-visit' + (location.search || ''), { method: 'POST', credentials: 'same-origin' }).catch(() => {});
-    const notice = document.createElement('small');
-    notice.className = 'typo-caption-1';
-    notice.textContent = '가짜 통화 체험 공간';
-    document.querySelector('.lnb-footer').prepend(notice);
+  if (latest.isAuthPublic) {
+    await draw();
+    return;
   }
-  $('brandHome').onclick = () => navigate('home');
-  $('brandHome').setAttribute('role', 'button');
-  $('brandHome').tabIndex = 0;
-  $('brandHome').onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      navigate('home');
-    }
-  };
-  for (const [id, klass] of [
-    ['mobileNav', 'nav-open'],
-    ['mobileAgent', 'agent-open'],
-  ]) {
-    $(id).onclick = () => {
-      const open = !document.body.classList.contains(klass);
-      closePanels();
-      document.body.classList.toggle(klass, open);
-      $(id).setAttribute('aria-expanded', String(open));
-    };
-  }
-  document.querySelectorAll('[data-route]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        closePanels();
-        navigate(b.dataset.route);
-      }),
-  );
-  document
-    .querySelectorAll('[data-close-modal]')
-    .forEach((b) => b.addEventListener('click', () => $(b.dataset.closeModal).classList.remove('open')));
-  document.querySelectorAll('.modal-backdrop').forEach((b) =>
-    b.addEventListener('click', (e) => {
-      if (e.target === b) b.classList.remove('open');
-    }),
-  );
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      document.querySelectorAll('.modal-backdrop.open').forEach((b) => b.classList.remove('open'));
-      closePanels();
-    }
-  });
-  window.addEventListener('hashchange', draw);
-  for (const event of ['ahmatda:session-expired', 'ahmatda:workspace-changed', 'ahmatda:explicit-logout'])
-    window.addEventListener(event, () => location.reload(), { once: true });
-  await draw();
-  void refreshCounts();
+  await bootWorkspace();
 }
 start().catch((e) => showError(canvas, e));
