@@ -48,7 +48,7 @@ async function request(method, path, { query, body, signal } = {}) {
   }
   const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin', signal };
   if (viewWorkspace && productRequest(path)) opts.headers['X-Ahmatda-Workspace'] = viewWorkspace;
-  if (viewActor && (productRequest(path) || (method !== 'GET' && method !== 'HEAD' && actorBoundAuthMutations.has(path)))) opts.headers['X-Ahmatda-Actor'] = viewActor;
+  if (viewActor && (productRequest(path) || (viewActor !== 'demo' && method !== 'GET' && method !== 'HEAD' && actorBoundAuthMutations.has(path)))) opts.headers['X-Ahmatda-Actor'] = viewActor;
   if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);

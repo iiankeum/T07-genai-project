@@ -212,7 +212,7 @@ try {
     await page.locator('[name="email"]').fill('fake-e2e@example.invalid');
     await page.locator('[name="password"]').fill('Fake-E2E-1234');
     await page.locator('.account-form button[type="submit"]').click();
-    await page.waitForURL('**/workspace-tools.html#/workspaces');
+    await page.waitForURL('**/#/workspaces');
     await page.locator('#workspace-create [name="name"]').fill('가짜 검증 작업공간');
     await page.locator('#workspace-create button[type="submit"]').click();
     await page.waitForURL(privateApp.baseURL + '/#/calls');

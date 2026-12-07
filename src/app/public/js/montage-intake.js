@@ -347,14 +347,18 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
   input.onchange = () => choose(input.files);
   consent.onchange = update;
   submit.onclick = () => mode === 'record' ? capture() : send();
-  window.addEventListener('pagehide', () => {
+  function abort() {
     ++captureToken;
-    endPreview();
+    clearTimeout(timer);
+    endPreview(false);
+    activeSession = false;
     if (recorder?.state === 'recording') recorder.stop();
-  });
+  }
+  window.addEventListener('pagehide', abort);
   drop.querySelector('.typo-caption-1').textContent = 'mp3, m4a, wav, webm 등 · 최대 ' + maxBytes / 1048576 + 'MB';
   update();
   return {
+    abort,
     mount(root) {
       root.className = 'recording-order-page';
       render(root,html`<nav class="breadcrumb-bar" aria-label="현재 위치"><a href="#/calls">통화 · 주문</a><span>새 통화 녹음</span></nav>

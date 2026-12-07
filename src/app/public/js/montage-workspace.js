@@ -136,6 +136,7 @@ async function draw() {
   closePanels();
   if (next.isAuthPublic) {
     orders?.leave();
+    intake?.abort?.();
     document.body.classList.add('auth-mode');
     const backHref = appMeta?.access && !appMeta.demo ? '#/' : '/intro/';
     const backLabel = appMeta?.access && !appMeta.demo ? '내 작업공간으로' : '소개 페이지로';
@@ -242,121 +243,140 @@ function workerStatus(meta) {
 function bindHashOnce() {
   if (hashBound) return;
   hashBound = true;
-  window.addEventListener('hashchange', () => { void draw(); });
-  for (const event of ['ahmatda:session-expired', 'ahmatda:workspace-changed', 'ahmatda:explicit-logout'])
-    window.addEventListener(event, () => location.reload(), { once: true });
-}
-async function bootWorkspace() {
-  const meta = appMeta || await getMeta(true);
-  appMeta = meta;
-  if (!Object.hasOwn(meta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
-  if (!meta.access) {
-    const account = await api.get('/api/auth/me');
-    const redirect = guestLandingRedirect({
-      meta,
-      account,
-      hash: location.hash,
-      search: location.search,
-      hostname: location.hostname,
-    });
-    if (redirect) {
-      if (redirect.startsWith('/#')) {
-        history.replaceState(null, '', redirect);
-        bindHashOnce();
-        await draw();
-        return;
-      }
-      location.replace(redirect);
-      return;
-    }
-  } else {
-    const redirect = guestLandingRedirect({
-      meta,
-      hash: location.hash,
-      search: location.search,
-      hostname: location.hostname,
-    });
-    if (redirect) {
-      location.replace(redirect);
-      return;
-    }
-  }
-  if (!workspaceReady) {
-    workspaceReady = true;
-    const workspaceLabel = document.querySelector('.lnb-section-label');
-    workspaceLabel.textContent = meta.access.workspace?.name || '워크스페이스';
-    const ctx = { api, meta, openCall, notify, navigate, refreshCounts };
-    operations = await initOperations(ctx);
-    orders = createOrders({ ...ctx, operations });
-    agent = setupAgent(ctx);
-    intake = setupIntake(ctx);
-    workerStatus(meta);
-    renderAccountEntry(meta);
-    timer = setInterval(async () => {
-      if (!document.hidden) {
-        const latest = await getMeta(true);
-        if (!latest.worker) return;
-        meta.worker = latest.worker;
-        workerStatus(meta);
-      }
-    }, 30000);
-    window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
-    document.querySelector('.workspace-skip').onclick = (e) => {
+  const skip = document.querySelector('.workspace-skip');
+  if (skip) {
+    skip.onclick = (e) => {
       e.preventDefault();
       $('view').focus();
     };
-    if (meta.demo) {
-      fetch('/api/demo-visit' + (location.search || ''), { method: 'POST', credentials: 'same-origin' }).catch(() => {});
-      const notice = document.createElement('small');
-      notice.className = 'typo-caption-1';
-      notice.textContent = '가짜 통화 체험 공간';
-      document.querySelector('.lnb-footer').prepend(notice);
-    }
-    $('brandHome').onclick = () => navigate('home');
-    $('brandHome').setAttribute('role', 'button');
-    $('brandHome').tabIndex = 0;
-    $('brandHome').onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        navigate('home');
-      }
-    };
-    for (const [id, klass] of [
-      ['mobileNav', 'nav-open'],
-      ['mobileAgent', 'agent-open'],
-    ]) {
-      $(id).onclick = () => {
-        const open = !document.body.classList.contains(klass);
-        closePanels();
-        document.body.classList.toggle(klass, open);
-        $(id).setAttribute('aria-expanded', String(open));
-      };
-    }
-    document.querySelectorAll('[data-route]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          closePanels();
-          navigate(b.dataset.route);
-        }),
-    );
-    document
-      .querySelectorAll('[data-close-modal]')
-      .forEach((b) => b.addEventListener('click', () => $(b.dataset.closeModal).classList.remove('open')));
-    document.querySelectorAll('.modal-backdrop').forEach((b) =>
-      b.addEventListener('click', (e) => {
-        if (e.target === b) b.classList.remove('open');
-      }),
-    );
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-backdrop.open').forEach((b) => b.classList.remove('open'));
-        closePanels();
-      }
-    });
   }
-  bindHashOnce();
-  await draw();
-  void refreshCounts();
+  window.addEventListener('hashchange', () => { void draw(); });
+  for (const event of ['ahmatda:session-expired', 'ahmatda:workspace-changed'])
+    window.addEventListener(event, () => location.reload(), { once: true });
+  window.addEventListener('ahmatda:explicit-logout', () => {
+    // 인증 화면(#/workspaces 등)에서의 직접 로그아웃은 서버 응답 완료 후 account.js가 이동한다.
+    if (!document.body.classList.contains('auth-mode')) location.reload();
+  });
+}
+let bootPromise = null;
+async function bootWorkspace() {
+  if (bootPromise) return bootPromise;
+  bootPromise = (async () => {
+    const meta = appMeta || await getMeta(true);
+    appMeta = meta;
+    if (!Object.hasOwn(meta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
+    if (!meta.access) {
+      const account = await api.get('/api/auth/me');
+      const currentAfter = route();
+      if (!currentAfter || currentAfter.isAuthPublic) return;
+      const redirect = guestLandingRedirect({
+        meta,
+        account,
+        hash: location.hash,
+        search: location.search,
+        hostname: location.hostname,
+      });
+      if (redirect) {
+        if (redirect.startsWith('/#')) {
+          history.replaceState(null, '', redirect);
+          bindHashOnce();
+          await draw();
+          return;
+        }
+        location.replace(redirect);
+        return;
+      }
+      return;
+    }
+    const currentNow = route();
+    if (!currentNow || currentNow.isAuthPublic) return;
+    const redirect = guestLandingRedirect({
+      meta,
+      hash: location.hash,
+      search: location.search,
+      hostname: location.hostname,
+    });
+    if (redirect) {
+      location.replace(redirect);
+      return;
+    }
+    if (!workspaceReady) {
+      const workspaceLabel = document.querySelector('.lnb-section-label');
+      workspaceLabel.textContent = meta.access.workspace?.name || '워크스페이스';
+      const ctx = { api, meta, openCall, notify, navigate, refreshCounts };
+      const ops = await initOperations(ctx);
+      operations = ops;
+      orders = createOrders({ ...ctx, operations });
+      agent = setupAgent(ctx);
+      intake = setupIntake(ctx);
+      workerStatus(meta);
+      renderAccountEntry(meta);
+      timer = setInterval(async () => {
+        if (!document.hidden) {
+          const latest = await getMeta(true);
+          if (!latest.worker) return;
+          meta.worker = latest.worker;
+          workerStatus(meta);
+        }
+      }, 30000);
+      window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
+      if (meta.demo) {
+        fetch('/api/demo-visit' + (location.search || ''), { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        const notice = document.createElement('small');
+        notice.className = 'typo-caption-1';
+        notice.textContent = '가짜 통화 체험 공간';
+        document.querySelector('.lnb-footer').prepend(notice);
+      }
+      $('brandHome').onclick = () => navigate('home');
+      $('brandHome').setAttribute('role', 'button');
+      $('brandHome').tabIndex = 0;
+      $('brandHome').onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          navigate('home');
+        }
+      };
+      for (const [id, klass] of [
+        ['mobileNav', 'nav-open'],
+        ['mobileAgent', 'agent-open'],
+      ]) {
+        $(id).onclick = () => {
+          const open = !document.body.classList.contains(klass);
+          closePanels();
+          document.body.classList.toggle(klass, open);
+          $(id).setAttribute('aria-expanded', String(open));
+        };
+      }
+      document.querySelectorAll('[data-route]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            closePanels();
+            navigate(b.dataset.route);
+          }),
+      );
+      document
+        .querySelectorAll('[data-close-modal]')
+        .forEach((b) => b.addEventListener('click', () => $(b.dataset.closeModal).classList.remove('open')));
+      document.querySelectorAll('.modal-backdrop').forEach((b) =>
+        b.addEventListener('click', (e) => {
+          if (e.target === b) b.classList.remove('open');
+        }),
+      );
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-backdrop.open').forEach((b) => b.classList.remove('open'));
+          closePanels();
+        }
+      });
+      workspaceReady = true;
+    }
+    bindHashOnce();
+    const afterReady = route();
+    if (afterReady?.isAuthPublic) return;
+    await draw();
+    void refreshCounts();
+  })().finally(() => { bootPromise = null; });
+  return bootPromise;
 }
 async function start() {
   const initial = route();
