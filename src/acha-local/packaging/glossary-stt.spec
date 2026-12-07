@@ -6,6 +6,12 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 MAC = sys.platform == "darwin"
+# 아차(라이트): 엔비디아 서버로만 받아쓰는 가벼운 버전(packaging/build.ps1 -Lite). 녹음 풀기는 화면(브라우저)이 한다.
+LITE = os.environ.get("ACHA_EDITION") == "lite"
+NAME = "AchaLite" if LITE else "AchaLocal"
+LITE_EXCLUDES = ["faster_whisper", "ctranslate2", "av", "onnxruntime", "numpy", "huggingface_hub", "tokenizers",
+                 "hf_xet", "grpc_tools", "tqdm", "aiohttp", "yaml", "requests", "fsspec", "sympy", "mpmath",
+                 "flatbuffers", "coloredlogs", "humanfriendly", "websockets"]
 
 datas = [
     (os.path.join(ROOT, "app", "web"), "app/web"),
@@ -20,12 +26,18 @@ for name in ("가짜-부품주문-전화", "가짜-AI수업-강의"):
 KEY = os.path.join(ROOT, "build", "nvidia.key")
 if os.path.isfile(KEY):
     datas.append((KEY, "."))
-datas += collect_data_files("faster_whisper")
-datas += collect_data_files("ctranslate2")
+if LITE:
+    datas.append((os.path.join(ROOT, "packaging", "LITE"), "."))
+else:
+    datas += collect_data_files("faster_whisper")
+    datas += collect_data_files("ctranslate2")
 if MAC:
     datas += [(os.path.join(ROOT, filename), ".") for filename in ("LICENSE", "THIRD-PARTY.md")]
-binaries = collect_dynamic_libs("ctranslate2")
-hiddenimports = collect_submodules("faster_whisper") + ["app.server"]
+binaries = [] if LITE else collect_dynamic_libs("ctranslate2")
+hiddenimports = ["app.server", "riva.client"] if LITE else collect_submodules("faster_whisper") + ["app.server"]
+excludes = ["nvidia", "tkinter", "matplotlib", "IPython", "edge_tts", "PyInstaller", "PIL", "pytest"]
+if LITE:
+    excludes += LITE_EXCLUDES
 
 a = Analysis(
     [os.path.join(ROOT, "app", "main.py")],
@@ -33,7 +45,7 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["nvidia", "tkinter", "matplotlib", "IPython", "edge_tts", "PyInstaller", "PIL", "pytest"],
+    excludes=excludes,
     noarchive=False,
 )
 pyz = PYZ(a.pure)
@@ -43,8 +55,17 @@ if MAC:
 elif sys.platform == "win32":
     options["icon"] = os.path.join(ROOT, "packaging", "icon.ico")
     options["version"] = os.path.join(ROOT, "packaging", "version.txt")
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="AchaLocal", console=False, **options)
-coll = COLLECT(exe, a.binaries, a.datas, name="AchaLocal")
+    if LITE:   # 같은 버전 정보에서 이름만 바꾼다
+        with open(options["version"], encoding="utf-8") as f:
+            info = f.read()
+        info = info.replace("아차(로컬) — 단어장 끼운 오프라인 받아쓰기", "아차(라이트) — 단어장 끼운 받아쓰기(엔비디아 서버)")
+        info = info.replace("아차(로컬)", "아차(라이트)").replace("AchaLocal.exe", "AchaLite.exe")
+        options["version"] = os.path.join(ROOT, "build", "version-lite.txt")
+        os.makedirs(os.path.dirname(options["version"]), exist_ok=True)
+        with open(options["version"], "w", encoding="utf-8") as f:
+            f.write(info)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name=NAME, console=False, **options)
+coll = COLLECT(exe, a.binaries, a.datas, name=NAME)
 if MAC:
     sys.path.insert(0, ROOT)
     from glossary_stt import __version__

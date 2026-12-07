@@ -14,11 +14,12 @@ import io
 import threading
 import time
 import wave
+from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable
 
-import numpy as np
+from . import pcm
 
 SAMPLE_RATE = 16000
 URI = "grpc.nvcf.nvidia.com:443"
@@ -105,8 +106,13 @@ def bundled_key(folder) -> str:
     return key if key.startswith("nvapi-") else ""
 
 
-def split(audio: np.ndarray, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]]:
-    """무음에서 자르고, 붙여도 max_s 를 넘지 않게 이웃 토막을 합친다. 말이 거의 안 잡히면 일정 길이로 자른다."""
+def split(audio, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]]:
+    """무음에서 자르고, 붙여도 max_s 를 넘지 않게 이웃 토막을 합친다. 말이 거의 안 잡히면 일정 길이로 자른다.
+
+    가벼운 버전(아차 라이트)은 소리가 int16 배열로 오고 무음 찾기 모델이 없어 소리 크기로 자른다(pcm.split).
+    """
+    if isinstance(audio, array):
+        return pcm.split(audio, max_s)
     n = len(audio)
     if n == 0:
         return []
@@ -129,7 +135,10 @@ def split(audio: np.ndarray, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]
     return [(a, b) for a, b in chunks]
 
 
-def to_wav(chunk: np.ndarray) -> bytes:
+def to_wav(chunk) -> bytes:
+    if isinstance(chunk, array):
+        return pcm.to_wav(chunk)
+    import numpy as np
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)

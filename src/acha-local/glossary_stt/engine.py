@@ -31,11 +31,11 @@ VAD_MIN_KEEP = 0.3                 # VAD 가 말의 70% 넘게 지웠으면 VAD 
 def app_dir() -> Path:
     if sys.platform == "darwin":
         home = Path.home()
-        support = home / "Library" / "Application Support" / "AchaLocal"
-        legacy = home / ".local" / "share" / "AchaLocal"
+        support = home / "Library" / "Application Support" / APP_NAME
+        legacy = home / ".local" / "share" / APP_NAME
         return legacy if legacy.is_dir() and not support.exists() else support
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
-    return Path(base) / "AchaLocal"
+    return Path(base) / APP_NAME
 
 
 def bundle_dir() -> Path:
@@ -43,6 +43,24 @@ def bundle_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
     return Path(__file__).resolve().parent.parent
+
+
+def _edition() -> str:
+    """「lite」 = 아차(라이트): 엔비디아 서버로만 받아쓰는 가벼운 버전. 로컬 모델 · ffmpeg · numpy 를 넣지 않는다.
+
+    환경 변수 ACHA_EDITION(시험용) → 설치본의 LITE 표시 파일 → faster-whisper 가 없으면 lite.
+    """
+    env = os.environ.get("ACHA_EDITION", "").strip().lower()
+    if env in ("lite", "full"):
+        return env
+    if (bundle_dir() / "LITE").is_file():
+        return "lite"
+    import importlib.util
+    return "full" if importlib.util.find_spec("faster_whisper") else "lite"
+
+
+LITE = _edition() == "lite"
+APP_NAME = "AchaLite" if LITE else "AchaLocal"   # 자료 폴더 · 창 이름. 두 버전을 함께 깔아도 섞이지 않게
 
 
 _cuda_added: set[str] = set()
@@ -208,6 +226,9 @@ def load_audio(path_or_file) -> "np.ndarray":  # noqa: F821
     faster-whisper 1.2.1 의 decode_audio 는 PyAV 15 이후에 없어진 인자(metadata_errors)를 써서 깨진다.
     그래서 같은 일을 직접 한다.
     """
+    if LITE:   # 화면이 16kHz WAV 로 바꿔 넘긴다
+        from . import pcm
+        return pcm.read_wav(path_or_file)
     import gc
     import io
     import av

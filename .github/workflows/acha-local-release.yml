@@ -22,6 +22,10 @@ jobs:
           - platform: Windows-x64
             runner: windows-2022
             asset: AchaLocal-Setup-*.exe
+          - platform: Windows-x64-lite
+            runner: windows-2022
+            asset: AchaLite-Setup-*.exe
+            lite: true
           - platform: macOS-arm64
             runner: macos-26
             asset: AchaLocal-*-macOS-arm64.dmg
@@ -43,17 +47,22 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $lite = '${{ matrix.lite }}' -eq 'true'
+          $app = if ($lite) { 'AchaLite' } else { 'AchaLocal' }
           python -m venv .venv
           .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
-          powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+          if ($lite) { powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -Lite } else { powershell -ExecutionPolicy Bypass -File packaging\build.ps1 }
+          if ($LASTEXITCODE -ne 0) { throw '빌드 실패' }
           $version = python -c "from glossary_stt import __version__; print(__version__)"
-          $installer = (Resolve-Path "build\installer\AchaLocal-Setup-$version.exe").Path
-          $destination = Join-Path $env:RUNNER_TEMP 'AchaLocal-test'
+          $installer = (Resolve-Path "build\installer\$app-Setup-$version.exe").Path
+          $destination = Join-Path $env:RUNNER_TEMP "$app-test"
           $setup = Start-Process $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$destination`"" -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "설치 실패 ($($setup.ExitCode))" }
-          $executable = Join-Path $destination 'AchaLocal.exe'
+          $executable = Join-Path $destination "$app.exe"
           if ((Get-Item $executable).VersionInfo.ProductVersion -ne $version) { throw 'Windows 제품 버전 불일치' }
-          .\.venv\Scripts\python.exe packaging\smoke.py $executable $version --transcribe
+          if ($lite) { .\.venv\Scripts\python.exe packaging\smoke.py $executable $version --lite }
+          else { .\.venv\Scripts\python.exe packaging\smoke.py $executable $version --transcribe }
+          if ($LASTEXITCODE -ne 0) { throw '설치본 검사 실패' }
       - name: Build installer and run macOS smoke
         if: runner.os == 'macOS'
         shell: bash
@@ -107,11 +116,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           exe="AchaLocal-Setup-$VERSION.exe"
+          lite="AchaLite-Setup-$VERSION.exe"
           dmg="AchaLocal-$VERSION-macOS-arm64.dmg"
-          sha256sum "$exe" "$dmg" > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" "$exe" "$dmg" SHA256SUMS.txt \
+          sha256sum "$exe" "$lite" "$dmg" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "$exe" "$lite" "$dmg" SHA256SUMS.txt \
             --verify-tag --draft --title "아차(로컬) $VERSION" --notes-file - <<'NOTES'
           Windows 10·11 x64 설치 파일과 Apple Silicon용 설치 이미지를 같은 받아쓰기 코드에서 빌드했다.
+          AchaLite-Setup(아차 라이트)은 엔비디아 서버로만 받아쓰는 가벼운 Windows 설치 파일이다. 키가 들어 있지 않아 처음 열면 설정에 각자 키를 넣는다.
           macOS 설치·전사 검사는 macOS 26에서 수행했다. 앱이 선언하는 최소 버전은 14.0이지만, macOS 14·15 실행은 검증하지 않았다.
 
           macOS 앱은 임시 서명(ad hoc)을 사용한다. Apple Developer ID 서명과 공증은 아직 적용하지 않았다.
