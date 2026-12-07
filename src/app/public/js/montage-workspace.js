@@ -272,10 +272,7 @@ async function bootWorkspace() {
         location.replace('/workspace-tools.html' + location.search + location.hash);
         return;
       }
-      if (currentAfter.isAuthPublic) {
-        await draw();
-        return;
-      }
+      if (currentAfter.isAuthPublic) return;
       const redirect = guestLandingRedirect({
         meta,
         account,
@@ -300,10 +297,7 @@ async function bootWorkspace() {
       location.replace('/workspace-tools.html' + location.search + location.hash);
       return;
     }
-    if (currentNow.isAuthPublic) {
-      await draw();
-      return;
-    }
+    if (currentNow.isAuthPublic) return;
     const redirect = guestLandingRedirect({
       meta,
       hash: location.hash,

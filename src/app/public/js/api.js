@@ -61,7 +61,7 @@ async function request(method, path, { query, body, signal } = {}) {
     throw new ApiError(0, 'network', '인터넷 연결을 확인해 주세요.');
   }
   if (res.ok && method === 'POST' && path === '/api/auth/logout') {
-    try { if (viewActor) logoutChannel?.postMessage({ type:'logout', actor:viewActor }); } catch { /* 선택적 탭 간 알림 */ }
+    try { if (viewActor && viewActor !== 'demo') logoutChannel?.postMessage({ type:'logout', actor:viewActor }); } catch { /* 선택적 탭 간 알림 */ }
   }
   if (res.status === 204) return null;
   const type = res.headers.get('content-type') || '';
@@ -74,6 +74,10 @@ async function request(method, path, { query, body, signal } = {}) {
       window.dispatchEvent(new CustomEvent('ahmatda:session-expired', { detail: { returnTo: location.hash.slice(1) || '/today' } }));
     }
     throw new ApiError(res.status, code, msg);
+  }
+  if (method === 'GET' && path === '/api/auth/me' && data?.user?.id) {
+    watchLogout();
+    if (!viewActor || viewActor === 'demo') viewActor = data.user.id;
   }
   return data;
 }
