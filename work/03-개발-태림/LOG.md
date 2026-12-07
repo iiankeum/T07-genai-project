@@ -1,3 +1,29 @@
+## 2026-12-03 23:14 KST · 시연 샘플과 팀 리뷰 후속
+
+- 한 일: [#54](https://github.com/iiankeum/T07-genai-project/issues/54#issuecomment-7381061396)에서 #118이 검증 기록임을 확인하고 공개 공유된 전화 샘플 01·03을 로컬 검증 대상으로 정했다. [#110](https://github.com/iiankeum/T07-genai-project/pull/110#issuecomment-7381069954)에는 8kHz 한국어 통화의 화자 구분 검증과 코드 PR의 팀 리뷰 후 병합 원칙을 확인했다.
+- 검증 계획: 작업 데이터와 분리한 로컬 환경에서 업로드·받아쓰기·찾기·주문 및 할 일을 각각 확인한다. 실제 전사 결과나 원본 음성은 추가 공개하지 않는다.
+- 확인한 범위: GitHub에 게시된 샘플 링크 및 피드백을 확인했다. 실제 샘플의 전체 처리, 가입, 깨끗한 Mac의 첫 설치 및 오프라인 재시작은 이 시점에 확인하지 않았다. [macOS 후속 #118](https://github.com/iiankeum/T07-genai-project/issues/118#issuecomment-7381072249) · [문서 리뷰 #119](https://github.com/iiankeum/T07-genai-project/pull/119#issuecomment-7381074587)
+- 다음: [#76](https://github.com/iiankeum/T07-genai-project/issues/76)의 대기 표시를 점검하고 코드 변경은 별도 PR로 팀 리뷰를 받는다.
+
+### #76 대기 표시 후속
+
+- [PR #121](https://github.com/iiankeum/T07-genai-project/pull/121)로 빈 오프라인 예시 화면은 ‘예시 둘러보기’, 실제 녹음 작업이 줄에 들어가면 기존 대기 표시가 나타나도록 수정했다.
+- 정확한 변경 커밋에서 Node 테스트 311개가 통과했다. Apple Silicon Mac의 Chrome 로컬 390px 메뉴와 데스크톱 화면에서 두 상태를 확인했고, 작업 전환은 합성 음성으로 시험했다. 정렬·모바일 머리줄, 실제 고객 샘플 전체 흐름, 병합 및 배포는 이 확인 범위에 없다.
+
+### 실제 공개 샘플 01·03 로컬 점검
+
+- Apple Silicon Mac의 격리 환경에서 공개 샘플 두 개의 8kHz 음원 업로드, 로컬 Whisper 전사, TXT 내보내기를 확인했다.
+- 별도 로컬 Qwen 환경에서 주문 초안의 항목·근거 필드를 반환하는지 확인했다. 실제 내용·화자 정확도와 웹 찾기·할 일 연동은 확인하지 않았다. 실제 음성과 전사는 밖으로 전송하지 않았고 임시 데이터는 정리했다. [#54 결과 답장](https://github.com/iiankeum/T07-genai-project/issues/54#issuecomment-7381299027)
+
+## 2026-12-03 19:00 KST · 아차 데모 검증 상태와 발표 범위 정리
+
+- 돌린 사람 · 도구 · 작업방: 신*림 · ChatGPT/Codex · 아차 #54 후속 확인.
+- 한 일: 12/2 회의의 범위를 확인해 [#54의 한결님 댓글에 답장](https://github.com/iiankeum/T07-genai-project/issues/54#issuecomment-7374592292)했다. 가입 우선, 통화 전사·재생·검색 중심, 차량·부품·개수 표시 및 발표용 할 일 흐름을 정리했다.
+- 어떻게: [#110](https://github.com/iiankeum/T07-genai-project/pull/110)의 `dev` 병합과 [#104](https://github.com/iiankeum/T07-genai-project/pull/104)의 `main` 병합, 두 PR의 GitHub Actions 결과를 다시 확인했다. #110에 기록된 Mac 샘플 검증은 통화 61건 조회와 Node 테스트 310개 통과다. [#110의 Actions](https://github.com/iiankeum/T07-genai-project/actions/runs/46857431391)와 [#104 설치판 Actions](https://github.com/iiankeum/T07-genai-project/actions/runs/46861874406)에서 두 Windows 작업은 성공, 두 macOS 작업은 취소였다. #104 릴리스 초안 단계는 건너뛰었다.
+- 결과물: [검증 기록 #118](https://github.com/iiankeum/T07-genai-project/issues/118). 메뉴를 잠시 숨기는 제안에 동의했고 세부 범위 결정은 팀 논의로 남겼다.
+- 확인할 것: 이번에는 검증 결과와 기록을 정리했다. 실제 가입·녹음 전사/검색, 새 Mac 첫 설치와 오프라인 재실행, 용어집 유지 여부는 새로 확인하지 않았다.
+- 다음: 합성 시연 음성을 받아 올리기부터 전사·재생·찾기와 할 일까지 점검한다. #74·#75·#76은 남는 화면 범위에 맞춰 다시 검토한다.
+
 ## 2026-12-02 00:39 KST · 공유 아차(로컬) Windows·macOS 설치본 빌드 추가
 
 - 돌린 사람 · 도구 · 작업방: 신*림 · Codex · 아차(로컬) 공통 설치본
