@@ -65,7 +65,7 @@ test('DEMO_MODE=0 anonymous deep link routes to login with next, while root rout
       search: '',
       hostname: 't07.3-39-67-126.sslip.io',
     }),
-    '/workspace-tools.html#/login?next=%2Fcalls%2F123',
+    '/#/login?next=%2Fcalls%2F123',
   );
   assert.equal(
     guestLandingRedirect({
@@ -85,6 +85,22 @@ test('DEMO_MODE=0 anonymous deep link routes to login with next, while root rout
       search: '',
       hostname: 't07.3-39-67-126.sslip.io',
     }),
-    '/workspace-tools.html#/workspaces',
+    '/#/workspaces',
   );
+});
+
+test('auth and public routes never redirect away from Montage root', () => {
+  for (const hash of ['#/login', '#/signup', '#/workspaces', '#/trial', '#/terms', '#/privacy', '#/invite/abc-123']) {
+    assert.equal(
+      guestLandingRedirect({
+        meta: { access: null, demo: false },
+        account: { user: null },
+        hash,
+        search: '',
+        hostname: 't07.3-39-67-126.sslip.io',
+      }),
+      null,
+      `expected null for ${hash}`,
+    );
+  }
 });
