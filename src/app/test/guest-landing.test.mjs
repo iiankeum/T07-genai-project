@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guestLandingRedirect } from '../public/js/guest-landing.js';
 
-test('non-logged-in root visit on live domain redirects to /intro/ even if server DEMO_MODE=1', () => {
+test('non-logged-in app root visit on live domain routes to clean main landing / (no /intro/ suffix)', () => {
   assert.equal(
     guestLandingRedirect({
       meta: { access: { workspace: { id: 'demo' } }, demo: true },
       hash: '',
       search: '',
       hostname: 't07.3-39-67-126.sslip.io',
+      pathname: '/app',
     }),
-    '/intro/',
+    '/',
   );
   assert.equal(
     guestLandingRedirect({
@@ -18,8 +19,9 @@ test('non-logged-in root visit on live domain redirects to /intro/ even if serve
       hash: '#/',
       search: '?src=ig',
       hostname: 't07.3-39-67-126.sslip.io',
+      pathname: '/app',
     }),
-    '/intro/?src=ig',
+    '/?src=ig',
   );
 });
 
@@ -56,7 +58,7 @@ test('localhost/127.0.0.1 and explicit ?demo=1 keep demo workspace directly acce
   );
 });
 
-test('DEMO_MODE=0 anonymous deep link routes to login with next, while root routes to /intro/', () => {
+test('DEMO_MODE=0 anonymous deep link routes to clean /login with next, while localhost root routes to /intro/', () => {
   assert.equal(
     guestLandingRedirect({
       meta: { access: null, demo: false },
@@ -65,7 +67,7 @@ test('DEMO_MODE=0 anonymous deep link routes to login with next, while root rout
       search: '',
       hostname: 't07.3-39-67-126.sslip.io',
     }),
-    '/#/login?next=%2Fcalls%2F123',
+    '/login?next=%2Fcalls%2F123',
   );
   assert.equal(
     guestLandingRedirect({
@@ -80,16 +82,26 @@ test('DEMO_MODE=0 anonymous deep link routes to login with next, while root rout
   assert.equal(
     guestLandingRedirect({
       meta: { access: null, demo: false },
+      account: { user: null },
+      hash: '',
+      search: '?demo=1&src=ig',
+      hostname: 't07.3-39-67-126.sslip.io',
+    }),
+    '/?src=ig',
+  );
+  assert.equal(
+    guestLandingRedirect({
+      meta: { access: null, demo: false },
       account: { user: { id: 'u_1' } },
       hash: '',
       search: '',
       hostname: 't07.3-39-67-126.sslip.io',
     }),
-    '/#/workspaces',
+    '/workspaces',
   );
 });
 
-test('auth and public routes never redirect away from Montage root', () => {
+test('auth and public routes (both clean path and hash) never redirect away from Montage', () => {
   for (const hash of ['#/login', '#/signup', '#/workspaces', '#/trial', '#/terms', '#/privacy', '#/invite/abc-123']) {
     assert.equal(
       guestLandingRedirect({
@@ -101,6 +113,20 @@ test('auth and public routes never redirect away from Montage root', () => {
       }),
       null,
       `expected null for ${hash}`,
+    );
+  }
+  for (const pathname of ['/login', '/signup', '/workspaces', '/trial', '/terms', '/privacy', '/invite/abc-123']) {
+    assert.equal(
+      guestLandingRedirect({
+        meta: { access: null, demo: false },
+        account: { user: null },
+        hash: '',
+        search: '',
+        hostname: 't07.3-39-67-126.sslip.io',
+        pathname,
+      }),
+      null,
+      `expected null for ${pathname}`,
     );
   }
 });

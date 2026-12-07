@@ -4,7 +4,7 @@ import { html, render } from '../ui.js';
 export default {
   title: '이용 및 개인정보 안내',
   async mount(el, ctx) {
-    const privacy = location.hash.startsWith('#/privacy');
+    const privacy = location.hash.startsWith('#/privacy') || (!location.hash && location.pathname.replace(/\/+$/, '') === '/privacy');
     render(el, html`<article class="page page-narrow">
       <p class="eyebrow">아차 · 이용 안내</p>
       <h1>${privacy ? '개인정보 처리 안내' : '서비스 이용 안내'}</h1>

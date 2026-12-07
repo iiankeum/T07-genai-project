@@ -32,8 +32,11 @@ let operations,
   timer,
   renderSeq = 0;
 function route() {
-  const [rawPath, query] = location.hash.slice(1).split('?');
-  const path = rawPath || '';
+  const hasHashPath = location.hash.length > 1;
+  const [rawHashPath, hashQuery] = location.hash.slice(1).split('?');
+  const cleanPathname = (location.pathname || '/').replace(/\/+$/, '') || '/';
+  const path = hasHashPath ? (rawHashPath || '') : (cleanPathname === '/app' || cleanPathname === '/index.html' ? '' : cleanPathname);
+  const query = hasHashPath ? hashQuery : location.search.slice(1);
   const params = new URLSearchParams(query);
   const queryObj = Object.fromEntries(params);
   if (['/login', '/signup', '/verify', '/password/reset', '/reset', '/workspaces'].includes(path)) {
@@ -138,13 +141,13 @@ async function draw() {
     orders?.leave();
     intake?.abort?.();
     document.body.classList.add('auth-mode');
-    const backHref = appMeta?.access && !appMeta.demo ? '#/' : '/intro/';
-    const backLabel = appMeta?.access && !appMeta.demo ? '내 작업공간으로' : '소개 페이지로';
+    const backHref = appMeta?.access && !appMeta.demo ? '/#/' : '/';
+    const backLabel = appMeta?.access && !appMeta.demo ? '내 작업공간으로' : '메인으로';
     render(
       canvas,
       html`<div class="auth-shell">
         <header class="auth-topbar">
-          <a class="auth-brand" href="/intro/">
+          <a class="auth-brand" href="/">
             <img src="/assets/ahcha-logo-original.jpeg" width="32" height="32" alt="">
             <span>아차</span>
           </a>
@@ -279,6 +282,7 @@ async function bootWorkspace() {
         hash: location.hash,
         search: location.search,
         hostname: location.hostname,
+        pathname: location.pathname,
       });
       if (redirect) {
         if (redirect.startsWith('/#')) {
@@ -303,6 +307,7 @@ async function bootWorkspace() {
       hash: location.hash,
       search: location.search,
       hostname: location.hostname,
+      pathname: location.pathname,
     });
     if (redirect) {
       location.replace(redirect);
