@@ -14,7 +14,11 @@ export function guestLandingRedirect({ meta, account = null, hash = '', search =
   const params = new URLSearchParams(search || '');
   const explicitDemo = params.get('demo') === '1' || params.get('from') === 'intro';
   const isLocal = LOCAL_HOSTS.has(String(hostname || '').toLowerCase());
-  const landingUrl = (isLocal ? '/intro/' : '/') + (search || '');
+  const cleanParams = new URLSearchParams(search || '');
+  cleanParams.delete('demo');
+  cleanParams.delete('from');
+  const cleanSearch = cleanParams.size ? '?' + cleanParams.toString() : '';
+  const landingUrl = (isLocal ? '/intro/' : '/') + cleanSearch;
 
   if (!meta?.access) {
     if (account?.user) return '/workspaces';

@@ -65,8 +65,9 @@ test('GET /intro/ahcha-pitch.mp4 supports video/mp4 MIME and 206 byte range stre
 });
 
 test('anonymous root request on live host serves main landing directly at / without redirect or demo inflation', async () => {
-  const beforeDemo = visitStats(1).filter((v) => v.page === 'demo').reduce((a, b) => a + b.visits, 0);
-  const beforeIntro = visitStats(1).filter((v) => v.page === 'intro').reduce((a, b) => a + b.visits, 0);
+  const sumPage = (page) => visitStats(1).filter((v) => v.page === page).reduce((a, b) => a + b.count, 0);
+  const beforeDemo = sumPage('demo');
+  const beforeIntro = sumPage('intro');
   const res = await new Promise((resolve, reject) => {
     const req = http.request(base + '/?src=root-main-check', {
       headers: { host: 't07.3-39-67-126.sslip.io', 'x-forwarded-for': '198.51.100.77' },
@@ -81,8 +82,9 @@ test('anonymous root request on live host serves main landing directly at / with
   assert.equal(res.status, 200);
   assert.match(res.body, /\/intro\/ahcha-pitch\.mp4/);
   assert.match(res.headers.vary || '', /cookie/i);
-  const afterDemo = visitStats(1).filter((v) => v.page === 'demo').reduce((a, b) => a + b.visits, 0);
-  const afterIntro = visitStats(1).filter((v) => v.page === 'intro').reduce((a, b) => a + b.visits, 0);
+  const afterDemo = sumPage('demo');
+  const afterIntro = sumPage('intro');
+  assert.equal(Number.isFinite(afterIntro), true);
   assert.equal(afterDemo, beforeDemo);
   assert.equal(afterIntro, beforeIntro + 1);
 

@@ -254,7 +254,7 @@ const DICT = {
 
 (function () {
   const CLEAN_AUTH_HASH_RE = /^#\/(login|signup|workspaces|verify|reset|password\/reset|invite\/[^?#]+|trial|terms|privacy)(\?.*)?$/;
-  const APP_HASH_RE = /^#\/(calls|dashboard|calendar|vehicles|knowledge|board|today|live|upload|assistant|ask|glossary|customers)(\/|\?|$)/;
+  const APP_HASH_RE = /^#\/(calls|dashboard|calendar|vehicles|knowledge|board|today|live|upload|assistant|ask|glossary|customers|shipping|settings|help|more|admin)(\/|\?|$)/;
   function handoffAppHash() {
     if (location.protocol === 'file:') return false;
     const h = location.hash || '';

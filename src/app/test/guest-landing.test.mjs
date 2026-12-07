@@ -82,6 +82,16 @@ test('DEMO_MODE=0 anonymous deep link routes to clean /login with next, while lo
   assert.equal(
     guestLandingRedirect({
       meta: { access: null, demo: false },
+      account: { user: null },
+      hash: '',
+      search: '?demo=1&src=ig',
+      hostname: 't07.3-39-67-126.sslip.io',
+    }),
+    '/?src=ig',
+  );
+  assert.equal(
+    guestLandingRedirect({
+      meta: { access: null, demo: false },
       account: { user: { id: 'u_1' } },
       hash: '',
       search: '',
