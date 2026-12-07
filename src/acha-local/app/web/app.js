@@ -57,9 +57,25 @@ async function refreshState() {
     if (S.page === 'settings') renderSettings();
   } catch (e) { $('#engineChip').textContent = '연결이 끊겼어요. 프로그램을 다시 여세요.'; $('#engineChip').className = 'chip bad'; }
 }
+const cloudMode = () => (S.state?.mode || 'nvidia') === 'nvidia';
+function renderWhere() {
+  const cloud = cloudMode();
+  const w = $('#whereNote');
+  w.textContent = cloud ? '녹음을 엔비디아 서버로 보내 받아써요(시험용)' : '이 PC 안에서만 처리해요';
+  w.className = 'offline' + (cloud ? ' cloud' : '');
+  $('#newLead').innerHTML = cloud
+    ? '녹음을 넣으면 <b>엔비디아 서버</b>가 받아쓰고, 받아쓴 글을 이 PC 에서 단어장으로 한 번 더 고칩니다. 여러 개를 넣으면 세 개씩 함께 받아써요.'
+    : '녹음을 넣으면 단어장의 낱말을 <b>30초마다</b> 엔진에 알려 주며 받아쓰고, 받아쓴 뒤 단어장으로 한 번 더 고칩니다.';
+}
 function renderEngineChip() {
   const st = S.state; const c = $('#engineChip');
   const e = st.engine;
+  renderWhere();
+  if (cloudMode()) {
+    if (st.nvidia?.hasKey) { c.textContent = 'whisper-large-v3 (엔비디아 서버)'; c.className = 'chip ok'; c.title = ''; }
+    else { c.textContent = '엔비디아 키가 없어요 · 설정에서 넣기'; c.className = 'chip bad'; }
+    return;
+  }
   if (st.download.state === 'running') {
     const pct = st.download.total ? Math.round(st.download.done / st.download.total * 100) : 0;
     c.textContent = `모델 받는 중 ${pct}%`; c.className = 'chip busy'; return;
@@ -100,11 +116,12 @@ async function loadGlossSelects() {
     else if (S.glossaries.length && id === '#newGloss' && !S.state?.settings?.glossary) sel.value = '';
   }
   if (!$('#newContext').value && S.state?.settings?.context) $('#newContext').value = S.state.settings.context;
+  if (!$('#newKeywords').value && S.state?.settings?.keywords) $('#newKeywords').value = S.state.settings.keywords;
   updateNewPlan();
 }
 
 // ---------------------------------------------------------------- 받아쓰기
-// 녹음은 여러 개를 한 번에 넣을 수 있다. 위에서부터 차례로 받아쓴다(2026-11-30 현장 의견 · #87).
+// 녹음은 여러 개를 한 번에 넣을 수 있다(2026-11-30 현장 의견 · #87). 이 PC 로는 하나씩, 엔비디아 서버로는 세 개씩 함께 받아쓴다(2026-12-07).
 let picked = []; // [{blob, name}]
 let batchRunning = false;
 function addPicked(list) {
@@ -182,6 +199,7 @@ function listensTwice() {
   return !!(g.nvidia && g.packInstalled);
 }
 function planHtml(plan, total, showTerms = true) {
+  if (cloudMode()) return `<b>엔비디아 서버로 받아써요.</b> <span class="muted">서버는 단어장 힌트를 받지 않아서, 단어장 ${total}개는 받아쓴 뒤 고치기에 써요.</span>`;
   const pct = Math.min(100, Math.round(plan.tokens / plan.budget * 100));
   const over = plan.excluded.length;
   let s = `<b>30초마다 엔진에 알려 줄 낱말 ${plan.included.length}개</b> / 단어장 ${total}개 <span class="muted">· 힌트 자리 ${plan.tokens}/${plan.budget} 토큰${plan.exactTokens ? '' : '(어림)'}</span>`;
@@ -196,8 +214,9 @@ function planHtml(plan, total, showTerms = true) {
 $('#newGloss').addEventListener('change', () => { api('POST', 'settings', { glossary: $('#newGloss').value }).then((s) => { S.state = s; }).catch(() => {}); updateNewPlan(); });
 $('#newContext').addEventListener('input', updateNewPlan);
 $('#newContext').addEventListener('change', () => api('POST', 'settings', { context: $('#newContext').value }).catch(() => {}));
+$('#newKeywords').addEventListener('change', () => api('POST', 'settings', { keywords: $('#newKeywords').value }).catch(() => {}));
 
-// 받아쓰기 줄: 파일을 하나씩 넘기며 바로 줄을 세운다. 서버는 받은 순서대로 하나씩 받아쓴다.
+// 받아쓰기 줄: 파일을 하나씩 넘기며 바로 줄을 세운다. 서버는 받은 순서대로 받아쓴다(엔비디아 서버면 세 개씩 함께).
 // 한 파일이 실패해도 나머지는 계속하고, 끝난 것은 기록에 하나씩 쌓인다.
 const ENDED = ['done', 'error', 'cancelled'];
 let batch = [];
@@ -211,7 +230,7 @@ function renderQueue() {
   const failed = batch.filter((x) => x.state === 'error').length;
   $('#queueHead').textContent = ended === batch.length
     ? `녹음 ${batch.length}개 중 ${done}개를 받아썼어요${failed ? ` · ${failed}개 실패` : ''}`
-    : `녹음 ${batch.length}개 중 ${done}개 끝 · 위에서부터 차례로 받아써요`;
+    : `녹음 ${batch.length}개 중 ${done}개 끝 · ${cloudMode() ? '세 개씩 함께 받아써요' : '위에서부터 차례로 받아써요'}`;
   $('#queueList').innerHTML = batch.map((it) => {
     const pct = Math.round((it.progress || 0) * 100);
     const status = it.state === 'running' ? `${esc(it.stage || '받아쓰는 중')} ${pct}%`
@@ -235,7 +254,10 @@ $('#queueCancel').addEventListener('click', () => {
 
 $('#startBtn').addEventListener('click', async () => {
   if (!picked.length || batchRunning) return;
-  const opts = { glossary: $('#newGloss').value, context: $('#newContext').value, language: $('#newLang').value };
+  const opts = { glossary: $('#newGloss').value, context: $('#newContext').value, language: $('#newLang').value, keywords: $('#newKeywords').value };
+  found = { keywords: $('#newKeywords').value.trim(), notes: [] };
+  $('#foundKw').value = found.keywords;
+  renderFound();
   batch = picked.splice(0).map((f) => ({ ...f, state: 'wait', stage: '기다리는 중', progress: 0, jobId: null, noteId: null, error: '' }));
   batchRunning = true; batchStop = false;
   renderPicked(); renderQueue();
@@ -259,7 +281,13 @@ $('#startBtn').addEventListener('click', async () => {
       try {
         const job = await api('GET', `jobs/${it.jobId}`);
         Object.assign(it, { state: job.state, stage: job.stage, progress: job.progress || 0 });
-        if (job.state === 'done') { it.noteId = job.result.noteId; it.progress = 1; }
+        if (job.state === 'done') {
+          it.noteId = job.result.noteId; it.progress = 1;
+          if (found.keywords && !found.notes.some((x) => x.noteId === it.noteId)) {
+            found.notes.push({ noteId: it.noteId, title: job.result.title || it.name, found: job.result.found || [] });
+            if (batch === items) renderFound();
+          }
+        }
         if (job.state === 'error') it.error = job.error;
       } catch { /* 다음 차례에 다시 묻는다 */ }
     }
@@ -272,9 +300,42 @@ $('#startBtn').addEventListener('click', async () => {
   if (batch !== items) return;
   renderQueue();
   const done = items.filter((x) => x.state === 'done');
-  if (items.length === 1 && done.length === 1) { batch = []; renderQueue(); openNote(done[0].noteId); return; }
+  if (items.length === 1 && done.length === 1 && !found.keywords) { batch = []; renderQueue(); openNote(done[0].noteId); return; }
+  if (found.keywords) toast(`찾은 후보 ${found.notes.reduce((n, x) => n + x.found.length, 0)}곳`);
   if (done.length) toast(`${done.length}개를 받아썼어요. 기록에 쌓였어요.`);
 });
+// 찾은 후보: 이번에 넣은 녹음들에서 찾을 낱말이 (그대로 · 비슷한 소리로) 나온 곳
+let found = { keywords: '', notes: [] };
+function renderFound() {
+  const box = $('#foundBox');
+  box.hidden = !found.keywords;
+  if (!found.keywords) return;
+  const all = found.notes.flatMap((n) => n.found.map((h) => ({ ...h, noteId: n.noteId, title: n.title })));
+  const kws = [...new Set(found.keywords.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))];
+  const exact = all.filter((h) => h.exact).length;
+  $('#foundHead').textContent = `찾은 후보 ${all.length}곳 · 그대로 ${exact} · 비슷한 소리 ${all.length - exact} · 녹음 ${found.notes.length}개에서`;
+  $('#foundList').innerHTML = kws.map((kw) => {
+    const hs = all.filter((h) => h.keyword === kw).sort((a, b) => (b.exact - a.exact) || (a.score - b.score));
+    const rows = hs.map((h) => `<button class="hit ${h.exact ? '' : 'sim'}" data-note="${esc(h.noteId)}" data-t="${h.time}">`
+      + `<span class="where">${esc(h.title)} · ${fmtTime(h.time)}</span>`
+      + `<span class="ctx">${esc(h.before)}<mark>${esc(h.match)}</mark>${esc(h.after)}</span>`
+      + `<span class="tag">${h.exact ? '그대로' : '비슷한 소리'}</span></button>`).join('');
+    return `<div class="kw">${esc(kw)} <span class="muted">${hs.length ? hs.length + '곳' : '아직 못 찾았어요'}</span></div>${rows}`;
+  }).join('');
+}
+$('#foundList').addEventListener('click', (e) => { const b = e.target.closest('.hit'); if (b) openNote(b.dataset.note, +b.dataset.t); });
+$('#foundAgain').addEventListener('click', async () => {
+  const kw = $('#foundKw').value.trim();
+  if (!kw) return toast('찾을 낱말을 적어 주세요.');
+  const ids = found.notes.length ? found.notes.map((x) => x.noteId) : batch.filter((x) => x.noteId).map((x) => x.noteId);
+  if (!ids.length) return toast('먼저 녹음을 받아써 주세요.');
+  try {
+    const r = await api('POST', 'search', { keywords: kw, noteIds: ids });
+    found = { keywords: r.keywords.join(', '), notes: r.notes };
+    renderFound();
+  } catch (err) { fail(err); }
+});
+
 let currentJob = null;
 $('#cancelBtn').addEventListener('click', () => currentJob && api('POST', `jobs/${currentJob}/cancel`).catch(fail));
 
@@ -311,7 +372,7 @@ async function loadNotes() {
   } catch (e) { fail(e); }
 }
 
-async function openNote(id) {
+async function openNote(id, at) {
   try { S.note = await api('GET', `notes/${id}`); } catch (e) { return fail(e); }
   go('note');
   const n = S.note;
@@ -324,7 +385,15 @@ async function openNote(id) {
   ].join(' · ');
   $('#player').src = `/api/notes/${n.id}/audio?t=${encodeURIComponent(TOKEN)}`;
   renderSegs();
+  if (at != null) {
+    const pl = $('#player');
+    pl.addEventListener('loadedmetadata', () => { pl.currentTime = Math.max(0, at - 0.5); pl.play().catch(() => {}); }, { once: true });
+    const near = n.segments.reduce((b, s, i) => (s.start <= at + 0.01 ? i : b), 0);
+    const el = $(`.seg[data-i="${near}"]`);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); }
+  }
   const p = n.passes || [];
+  if (n.meta?.hintMode === 'none' && (n.meta?.engine || '').includes('엔비디아')) { $('#hintInfo').innerHTML = '엔비디아 서버로 받아씀 · 서버는 단어장 힌트를 받지 않아 받아쓴 뒤 단어장으로만 고쳤어요' + (n.meta.wordTimes === 'approx' ? ' · 낱말을 누르면 들리는 자리는 어림이에요' : ''); return; }
   $('#hintInfo').innerHTML = n.hints ? `엔진에 30초마다 알려 준 낱말 ${n.hints.included.length}개${p.length > 1 ? ' · 두 번 듣기 함' : ''}${n.context ? ' · 설명: ' + esc(n.context) : ''}` : '';
 }
 
@@ -645,6 +714,15 @@ function renderEval(r) {
 // ---------------------------------------------------------------- 설정
 function renderSettings() {
   const st = S.state; if (!st) return;
+  const cloud = cloudMode();
+  $$('input[name=engineMode]').forEach((r) => { r.checked = r.value === (cloud ? 'nvidia' : 'local'); });
+  $('#nvBox').hidden = !cloud;
+  const nv = st.nvidia || {};
+  $('#nvKeyInfo').textContent = !nv.hasKey ? '키가 없어요'
+    : nv.source === 'bundled' ? '설치본에 든 팀 시험용 키를 써요. 내 키를 넣으면 그 키를 써요.'
+    : `저장된 키 ${nv.key}${nv.source === 'env' ? ' (환경 변수)' : ''}`;
+  $('#nvKeyClear').hidden = !(nv.source === 'settings' && nv.bundled);
+  $('#nvBundledNote').hidden = !nv.bundled;
   const cur = st.settings.model;
   $('#modelList').innerHTML = st.models.map((m) => {
     const isCur = m.id === cur;
@@ -689,6 +767,16 @@ function renderSettings() {
   renderSampleSelect();
 }
 $('#deviceSel').addEventListener('change', () => api('POST', 'settings', { device: $('#deviceSel').value }).then((s) => { S.state = s; renderSettings(); }).catch(fail));
+$$('input[name=engineMode]').forEach((r) => r.addEventListener('change', () => api('POST', 'settings', { engine: r.value })
+  .then((s) => { S.state = s; renderSettings(); renderEngineChip(); updateNewPlan(); }).catch(fail)));
+$('#nvKeySave').addEventListener('click', () => {
+  const v = $('#nvKey').value.trim();
+  if (!v) return toast('키를 붙여 넣어 주세요.');
+  api('POST', 'settings', { nvidiaKey: v }).then((s) => { S.state = s; $('#nvKey').value = ''; renderSettings(); renderEngineChip(); toast('키를 저장했어요. 이 PC 의 설정 파일에만 남아요.'); }).catch(fail);
+});
+$('#nvKeyClear').addEventListener('click', () => {
+  api('POST', 'settings', { nvidiaKey: '' }).then((s) => { S.state = s; renderSettings(); renderEngineChip(); toast('내 키를 지웠어요. 설치본에 든 키를 써요.'); }).catch(fail);
+});
 $('#openData').addEventListener('click', () => api('POST', 'open-data').catch(fail));
 $('#customModelBtn').addEventListener('click', () => {
   const v = $('#customModel').value.trim(); if (!v) return;

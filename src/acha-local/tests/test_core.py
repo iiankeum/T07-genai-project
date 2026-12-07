@@ -5,6 +5,8 @@
 import shutil
 import tempfile
 import unittest
+
+import numpy as np
 from pathlib import Path
 
 from glossary_stt import defaults, jamo
@@ -397,6 +399,152 @@ class RedownloadSmaller(unittest.TestCase):
     def test_keeps_old_on_failure(self):
         tmp = self.run_download(fail=True)
         self.assertEqual((tmp / "large-v3-turbo" / "model.bin").read_bytes(), b"old" * 10)
+
+
+class NvidiaServer(unittest.TestCase):
+    """엔비디아 서버로 받아쓰기(2026-12-07): 무음에서 20초 이하로 잘라 동시에 보내고, 시각 순서로 잇는다."""
+
+    def test_split_merges_under_limit(self):
+        from unittest import mock
+        from glossary_stt import cloud
+        sr = cloud.SAMPLE_RATE
+        speech = [{"start": 0, "end": 5 * sr}, {"start": 6 * sr, "end": 12 * sr}, {"start": 13 * sr, "end": 25 * sr},
+                  {"start": 26 * sr, "end": 30 * sr}]
+        with mock.patch("faster_whisper.vad.get_speech_timestamps", return_value=speech):
+            spans = cloud.split(np.zeros(31 * sr, dtype=np.float32))
+        self.assertEqual(spans, [(0, 12 * sr), (13 * sr, 30 * sr)])
+        self.assertTrue(all((b - a) / sr <= cloud.CHUNK_MAX_S for a, b in spans))
+
+    def test_split_falls_back_to_fixed_windows(self):
+        from unittest import mock
+        from glossary_stt import cloud
+        sr = cloud.SAMPLE_RATE
+        with mock.patch("faster_whisper.vad.get_speech_timestamps", return_value=[]):
+            spans = cloud.split(np.zeros(45 * sr, dtype=np.float32))
+        self.assertEqual(spans, [(0, 20 * sr), (20 * sr, 40 * sr), (40 * sr, 45 * sr)])
+
+    def test_transcribe_keeps_order_and_marks_words(self):
+        import time
+        from types import SimpleNamespace
+        from unittest import mock
+        from glossary_stt import cloud, engine, pipeline
+        sr = cloud.SAMPLE_RATE
+        spans = [(0, 10 * sr), (11 * sr, 20 * sr), (21 * sr, 29 * sr)]   # 10초 · 9초 · 8초
+
+        class Fake:
+            def recognize(self, wav, language):
+                # 보내는 차례는 스레드마다 달라진다(Mac CI 에서 어긋남) → 토막 길이(초)로 어느 토막인지 안다
+                n = (len(wav) - 44) // 2 // sr
+                time.sleep(0.03 * (n - 7))          # 앞 토막이 늦게 끝나도 순서는 시각대로
+                return {10: "타이로드 핸드 하나요", 9: "", 8: "쏘렌토 라지에다"}[n]
+        eng = engine.Engine("whisper-large-v3", "cloud", "", Fake(), "")
+        self.assertEqual(eng.label, "whisper-large-v3 (엔비디아 서버)")
+        with mock.patch.object(cloud, "split", return_value=spans):
+            res = pipeline.run(eng, np.zeros(30 * sr, dtype=np.float32), Glossary("t", [Entry("타이로드엔드")]), words=True)
+        self.assertEqual(len(res["passes"]), 1)               # 서버는 힌트를 안 받아 두 번 듣기를 하지 않는다
+        self.assertEqual([s["start"] for s in res["segments"]], [0.0, 21.0])
+        self.assertEqual(res["meta"]["wordTimes"], "approx")
+        first = res["segments"][0]
+        self.assertEqual(first["words"][0][:3], [0.0, round(10 * 4 / len("타이로드 핸드 하나요"), 2), 0])
+        self.assertIn("타이로드엔드", "".join(p.get("fix", {}).get("after", "") for p in first["pieces"] if p.get("fix")))
+
+    def test_bad_key_message(self):
+        from glossary_stt import cloud
+        with self.assertRaises(cloud.CloudError):
+            cloud.Client("  ")
+
+    def test_compare_sends_once_on_server(self):
+        from types import SimpleNamespace
+        from unittest import mock
+        from glossary_stt import evaluate, pipeline
+        calls = []
+
+        def fake(engine, audio, plan, language, hint_mode, progress=None, cancel=None, words=False):
+            calls.append(hint_mode)
+            return [], {"elapsed": 1.0, "duration": 1.0}
+        eng = SimpleNamespace(tokenizer=None, device="cloud", label="whisper-large-v3 (엔비디아 서버)")
+        big = Glossary("t", [Entry(f"낱말{i:03d}") for i in range(80)])
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            r = evaluate.compare(eng, [0.0] * 16000, "낱말", big)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(r["usual"], "full")
+
+
+class KeywordSearch(unittest.TestCase):
+    """찾을 낱말: 그대로 나온 곳과 비슷한 소리로 나온 곳을 후보로 보여 준다(2026-12-07)."""
+
+    TEXT = "여보세요 다운 부품이죠? 아반떼 압쇼바 두작이랑 타이로드 핸드 하나요. 그리고 소렌토라지에다 하나."
+
+    def test_exact_and_similar(self):
+        from glossary_stt import search
+        got = {kw: [(self.TEXT[h["start"]:h["end"]], h["exact"]) for h in search.find_in_text(self.TEXT, kw)]
+               for kw in ("라지에다", "타이로드엔드", "다온부품", "쏘렌토", "브레이크")}
+        self.assertEqual(got["라지에다"], [("라지에다", True)])
+        self.assertEqual(got["타이로드엔드"], [("타이로드 핸드", False)])
+        self.assertEqual(got["다온부품"], [("다운 부품", False)])
+        self.assertEqual(got["쏘렌토"], [("소렌토", False)])
+        self.assertEqual(got["브레이크"], [])
+
+    def test_short_word_is_strict(self):
+        from glossary_stt import search
+        self.assertEqual(search.find_in_text("바다에 갔어요", "바퀴"), [])
+
+    def test_find_in_note_gives_time_and_context(self):
+        from glossary_stt import search
+        seg = {"start": 10.0, "end": 20.0, "raw": self.TEXT, "pieces": [{"t": self.TEXT}],
+               "words": [[12.5, 13.0, self.TEXT.index("타이로드"), self.TEXT.index("타이로드") + 4]]}
+        hits = search.find({"segments": [seg]}, "타이로드엔드, 라지에다")
+        self.assertEqual([h["keyword"] for h in hits], ["타이로드엔드", "라지에다"])
+        self.assertEqual(hits[0]["time"], 12.5)                        # 낱말 시각이 있으면 그 시각
+        self.assertEqual(hits[0]["match"], "타이로드 핸드")
+        self.assertTrue(10.0 < hits[1]["time"] < 20.0)                 # 없으면 문단 안 글자 위치로 어림
+
+    def test_parse(self):
+        from glossary_stt import search
+        self.assertEqual(search.parse("쇼바,  쇼 바 , 라지에다\n로어암"), ["쇼바", "라지에다", "로어암"])
+
+
+class ServerKey(unittest.TestCase):
+    def test_mask(self):
+        import importlib
+        server = importlib.import_module("app.server")
+        self.assertEqual(server.mask("abcdefghijklmnopqrstuvwxyz"), "abcdef…xyz")
+        self.assertEqual(server.mask(""), "")
+
+    def test_bundled_key(self):
+        """키 넣은 설치본: 섞은 키를 되살리고, 없거나 깨진 파일은 빈 글."""
+        from glossary_stt import cloud
+        key = "nvapi-" + "test" * 8
+        packed = cloud.pack_key(key)
+        self.assertNotIn(b"nvapi", packed)
+        self.assertEqual(cloud.unpack_key(packed), key)
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            self.assertEqual(cloud.bundled_key(tmp), "")
+            (tmp / cloud.KEY_FILE).write_bytes(packed)
+            self.assertEqual(cloud.bundled_key(tmp), key)
+            (tmp / cloud.KEY_FILE).write_bytes(b"broken!")
+            self.assertEqual(cloud.bundled_key(tmp), "")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_key_order(self):
+        """내가 넣은 키 → 환경 변수 → 설치본에 든 키. 설치본 키는 가린 글자도 화면에 내지 않는다."""
+        import os
+        from unittest import mock
+        from app import server
+        a = server.App.__new__(server.App)
+        a.settings = {"nvidiaKey": ""}
+        a.bundled_key = "nvapi-" + "team" * 8
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("NVIDIA_API_KEY", None)
+            self.assertEqual(a.nvidia_key_source(), (a.bundled_key, "bundled"))
+            self.assertEqual(a.nvidia_state()["key"], "")
+            os.environ["NVIDIA_API_KEY"] = "nvapi-" + "envv" * 8
+            self.assertEqual(a.nvidia_key_source()[1], "env")
+            a.settings["nvidiaKey"] = "nvapi-" + "mine" * 8
+            self.assertEqual(a.nvidia_key_source(), (a.settings["nvidiaKey"], "settings"))
+            self.assertTrue(a.nvidia_state()["bundled"])
 
 
 class BrokenUpload(unittest.TestCase):

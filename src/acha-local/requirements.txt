@@ -2,3 +2,4 @@ faster-whisper==1.2.1
 ctranslate2==4.9.1
 av==19.0.2
 huggingface_hub==2.4.0
+nvidia-riva-client==2.28.0
