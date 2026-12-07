@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from glossary_stt import __version__
 from glossary_stt import engine as eng
-from glossary_stt import defaults, evaluate, gpu, pipeline, search
+from glossary_stt import cloud, defaults, evaluate, gpu, pipeline, search
 from glossary_stt.correct import Corrector, pieces_text, to_pieces
 from glossary_stt.glossary import Entry, Glossary
 
@@ -95,6 +95,7 @@ class App:
         self.gpu = {"nvidia": gpu.has_nvidia(), "state": "idle", "done": 0, "total": 0, "message": ""}
         # 한꺼번에 받아쓰는 수: 이 PC 로는 하나씩, 엔비디아 서버로는 세 개씩(토막은 서버에 여섯 개까지 동시에)
         self.slots = {"local": threading.Semaphore(1), "nvidia": threading.Semaphore(3)}
+        self.bundled_key = cloud.bundled_key(eng.bundle_dir())  # 키 넣은 설치본(팀 시험용)에만 있다
         self.engine_lock = threading.Lock()
         for _ in range(4):
             threading.Thread(target=self._worker, daemon=True).start()
@@ -106,7 +107,15 @@ class App:
         return "local" if self.settings.get("engine") == "local" else "nvidia"
 
     def nvidia_key(self) -> str:
-        return (self.settings.get("nvidiaKey") or os.environ.get("NVIDIA_API_KEY") or "").strip()
+        return self.nvidia_key_source()[0]
+
+    def nvidia_key_source(self) -> tuple[str, str]:
+        """쓸 키와 출처: 설정에 넣은 내 키 → 환경 변수 → 설치본에 든 키."""
+        for key, source in ((self.settings.get("nvidiaKey"), "settings"), (os.environ.get("NVIDIA_API_KEY"), "env"),
+                            (getattr(self, "bundled_key", ""), "bundled")):
+            if key and key.strip():
+                return key.strip(), source
+        return "", ""
 
     def save_settings(self):
         SETTINGS.write_text(json.dumps(self.settings, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -173,13 +182,18 @@ class App:
         return {
             "version": __version__, "engine": self.engine_state, "download": self.download,
             "settings": {k: v for k, v in self.settings.items() if k != "nvidiaKey"},
-            "mode": self.mode(), "nvidia": {"hasKey": bool(self.nvidia_key()), "key": mask(self.nvidia_key()),
-                                           "fromEnv": not self.settings.get("nvidiaKey") and bool(self.nvidia_key())},
+            "mode": self.mode(), "nvidia": self.nvidia_state(),
             "models": models, "dataDir": str(DATA), "cudaDirs": eng.add_cuda_dlls() if sys.platform == "win32" else [],
             "gpu": {**self.gpu, "cpuOnly": sys.platform == "darwin", "packInstalled": gpu.installed()},
             "busy": sum(1 for j in self.jobs.values() if j["state"] in ("queued", "running")),
             "samples": [display_name(p.name) for p in SAMPLES.iterdir() if (p / "reference.txt").is_file()] if SAMPLES.is_dir() else [],
         }
+
+    def nvidia_state(self) -> dict:
+        key, source = self.nvidia_key_source()
+        # 설치본에 든 키는 가린 글자도 화면에 내지 않는다
+        return {"hasKey": bool(key), "key": mask(key) if source in ("settings", "env") else "", "source": source,
+                "bundled": bool(getattr(self, "bundled_key", ""))}
 
     # ---- 단어장 ----
     def glossary_path(self, name: str) -> Path:

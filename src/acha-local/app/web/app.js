@@ -717,7 +717,12 @@ function renderSettings() {
   const cloud = cloudMode();
   $$('input[name=engineMode]').forEach((r) => { r.checked = r.value === (cloud ? 'nvidia' : 'local'); });
   $('#nvBox').hidden = !cloud;
-  $('#nvKeyInfo').textContent = st.nvidia?.hasKey ? `저장된 키 ${st.nvidia.key}${st.nvidia.fromEnv ? ' (환경 변수)' : ''}` : '키가 없어요';
+  const nv = st.nvidia || {};
+  $('#nvKeyInfo').textContent = !nv.hasKey ? '키가 없어요'
+    : nv.source === 'bundled' ? '설치본에 든 팀 시험용 키를 써요. 내 키를 넣으면 그 키를 써요.'
+    : `저장된 키 ${nv.key}${nv.source === 'env' ? ' (환경 변수)' : ''}`;
+  $('#nvKeyClear').hidden = !(nv.source === 'settings' && nv.bundled);
+  $('#nvBundledNote').hidden = !nv.bundled;
   const cur = st.settings.model;
   $('#modelList').innerHTML = st.models.map((m) => {
     const isCur = m.id === cur;
@@ -768,6 +773,9 @@ $('#nvKeySave').addEventListener('click', () => {
   const v = $('#nvKey').value.trim();
   if (!v) return toast('키를 붙여 넣어 주세요.');
   api('POST', 'settings', { nvidiaKey: v }).then((s) => { S.state = s; $('#nvKey').value = ''; renderSettings(); renderEngineChip(); toast('키를 저장했어요. 이 PC 의 설정 파일에만 남아요.'); }).catch(fail);
+});
+$('#nvKeyClear').addEventListener('click', () => {
+  api('POST', 'settings', { nvidiaKey: '' }).then((s) => { S.state = s; renderSettings(); renderEngineChip(); toast('내 키를 지웠어요. 설치본에 든 키를 써요.'); }).catch(fail);
 });
 $('#openData').addEventListener('click', () => api('POST', 'open-data').catch(fail));
 $('#customModelBtn').addEventListener('click', () => {

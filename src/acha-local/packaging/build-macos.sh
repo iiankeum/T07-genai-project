@@ -2,6 +2,7 @@
 # Apple Silicon Mac에서 아차(로컬) 앱과 DMG를 만든다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+rm -f build/nvidia.key  # 키 넣은 설치본은 Windows 팀 시험용만 만든다. 남은 키가 섞이지 않게
 
 if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
   echo "macOS Apple Silicon에서 실행하세요." >&2

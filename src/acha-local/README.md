@@ -19,7 +19,8 @@
 1. [Releases](https://github.com/iiankeum/T07-genai-project/releases)에서 운영체제에 맞는 파일을 받아 설치한다.
    - **Windows 10·11 x64**에서는 `AchaLocal-Setup-<버전>.exe`를 실행한다. 기존 설치 위에 덮어 깔면 사용자 자료를 이어 쓸 수 있다. 관리자 권한은 필요 없다. 코드 서명이 없어 「Windows의 PC 보호」 창이 뜰 수 있다. 팀 저장소에서 받은 신뢰할 수 있는 테스트 설치본인 경우에만 **추가 정보 → 실행**을 선택한다.
    - **Apple Silicon Mac**에서는 `AchaLocal-<버전>-macOS-arm64.dmg`를 열고 `AchaLocal.app`을 응용 프로그램 폴더에 끌어놓는다. 앱을 실행하면 기본 브라우저에 아차 화면이 열린다. 처음 녹음할 때 브라우저에서 마이크 사용을 허용한다. macOS 설치본은 v0.2.1부터 빌드하며 임시 서명(ad hoc)을 사용한다. Apple 공증을 받지 않은 테스트본이므로, 출처를 확인한 팀 테스트본에서만 [Apple의 앱별 첫 실행 안내](https://support.apple.com/ko-kr/102445)를 따른다. 출처를 확인할 수 없으면 실행하지 않는다. 앱이 선언하는 최소 버전은 macOS 14.0이며, 이 브랜치의 자동 설치·전사 검사는 macOS 26에서 실행한다. macOS 14·15의 설치와 실행은 아직 검증하지 않았다.
-2. 처음 열면 **설정 → 받아쓰기 엔진**에 엔비디아 API 키(`nvapi-…`)를 넣는다. 키는 [build.nvidia.com](https://build.nvidia.com/settings) 에 가입해 각자 만든다 — 키를 남에게 나눠 주거나 저장소에 넣지 않는다. 키는 이 PC 의 설정 파일에만 남는다.
+2. **팀에서 받은 「키 넣은 설치본」**(`AchaLocal-Setup-<버전>-teamkey.exe`)은 팀 시험용 엔비디아 키가 들어 있어 깔자마자 받아쓴다. 이 설치 파일은 팀 안에서만 나눈다 — 받은 사람은 누구나 키를 꺼낼 수 있어 공개된 곳(Releases · 메신저 공개방 · 공유 링크)에 올리지 않는다.
+   - Releases 의 공개 설치본에는 키가 없다. 처음 열면 **설정 → 받아쓰기 엔진**에 엔비디아 API 키(`nvapi-…`)를 넣는다. 키는 [build.nvidia.com](https://build.nvidia.com/settings) 에 가입해 각자 만든다 — 저장소에 넣지 않는다. 넣은 키는 이 PC 의 설정 파일에만 남고, 설치본에 든 키보다 먼저 쓴다.
    - 인터넷 없이 쓰려면 「이 PC 로 받아쓰기」를 고르고 **받아쓰기 모델**에서 `large-v3-turbo`(약 0.8GB)를 받는다. 처음 한 번만 인터넷을 쓴다.
    - 인터넷이 안 되는 PC 는 다른 PC 에서 받은 모델 폴더를 복사해 와서 「인터넷이 안 되는 PC 라면」에 경로를 적는다.
 3. Windows에서 NVIDIA 그래픽카드가 있으면 **설정 → GPU 가속 받기**(약 1.3GB · NVIDIA 공식 배포본)를 누른다. 받은 뒤 프로그램을 한 번 닫았다가 다시 연다. Mac은 CPU로 받아쓴다.
@@ -46,6 +47,8 @@ Windows에서는 시작 메뉴의 「아차(로컬) 지우기」로 삭제한다
 | 이 PC(turbo int8 · CPU 2코어) | 6.1% | 23/25 | 2.9% | 38초 · 28초 |
 
 **지켜야 할 것** — 엔비디아 무료 키는 [체험 약관](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)상 **시험 · 평가용**이다. 유료 구독 없이 실제 업무(production)에 쓰지 않고, 개인정보가 든 녹음을 보내지 않고(2.6 · 4.3조), 키를 남에게 쓰게 하지 않는다(4.2조). 보낸 녹음과 결과는 엔비디아가 서비스 개선에 쓸 수 있다(3.3조). 실제 통화를 받아쓸 때는 「이 PC 로 받아쓰기」를 쓴다.
+
+**키 넣은 설치본(팀 시험용)** — 팀원이 키를 따로 만들지 않고 바로 시험하도록, 키 주인이 자기 키를 설치 파일에 넣어 팀 안에서만 나눈다. 팀원이 그 키를 쓰는 것이므로 4.2조에 걸릴 수 있고, 엔비디아가 키를 막거나 쓰는 양이 한도에 닿을 수 있다. 키는 저장소 · CI · 공개 릴리스에 넣지 않고, 이 설치 파일은 키 주인이 직접 만든다(아래 [개발 · 빌드](#개발--빌드)). 키가 새어 나간 것 같으면 [build.nvidia.com](https://build.nvidia.com/settings) 에서 키를 지우고 새 키로 다시 만든다.
 
 ## 쓰는 법
 
@@ -193,6 +196,14 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1       # 설치 파�
 
 설치 파일 만들기에는 [Inno Setup 6](https://jrsoftware.org/isinfo.php)이 필요하다(`winget install JRSoftware.InnoSetup`).
 
+키 넣은 설치본(팀 시험용 · Windows)은 키 주인이 자기 PC 에서 만든다. 키 파일은 `NVIDIA_API_KEY=nvapi-…` 한 줄짜리 파일이고 저장소 밖에 둔다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -NvidiaKeyFile <저장소 밖의 키 파일>   # → build\installer\AchaLocal-Setup-<버전>-teamkey.exe
+```
+
+키는 섞어서 설치 폴더의 `nvidia.key` 로 들어간다(열어 봐도 그대로 보이지 않을 뿐, 숨기는 장치는 아니다). 키 없이 만들 때는 남은 키 파일을 먼저 지우고, 키가 섞여 들어가면 빌드를 멈춘다. CI 와 공개 릴리스는 키 없이 만든다.
+
 Apple Silicon Mac에서는 `src/acha-local`에서 ARM64 Python 3.12로 빌드한다.
 
 ```sh
@@ -206,7 +217,8 @@ bash packaging/build-macos.sh
 ## 개인정보 · 인터넷
 
 - 이 PC(127.0.0.1)에서만 열리고, 실행할 때마다 바뀌는 비밀 표가 있어야 화면이 서버와 말한다.
-- 인터넷은 **모델 받기**(Hugging Face)와 **GPU 가속 받기**(PyPI 의 NVIDIA 공식 패키지)에만 쓴다. 녹음 · 글 · 단어장은 밖으로 나가지 않는다.
+- **엔비디아 서버로 받아쓰기(기본)** 에서는 녹음을 20초 이하 토막으로 잘라 엔비디아 서버로 보낸다. 단어장 · 받아쓴 글 · 찾을 낱말은 이 PC 에 남는다.
+- **이 PC 로 받아쓰기** 에서는 인터넷을 **모델 받기**(Hugging Face)와 **GPU 가속 받기**(PyPI 의 NVIDIA 공식 패키지)에만 쓴다. 녹음 · 글 · 단어장은 밖으로 나가지 않는다.
 - 이 저장소에는 실제 녹음 · 실제 거래처를 넣지 않는다. 예시 단어장의 거래처 이름과 시험 녹음은 모두 지어낸 것이다.
 
 ## 한계 · 다음 할 일

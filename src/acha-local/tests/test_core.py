@@ -517,6 +517,41 @@ class ServerKey(unittest.TestCase):
         self.assertEqual(server.mask("abcdefghijklmnopqrstuvwxyz"), "abcdef…xyz")
         self.assertEqual(server.mask(""), "")
 
+    def test_bundled_key(self):
+        """키 넣은 설치본: 섞은 키를 되살리고, 없거나 깨진 파일은 빈 글."""
+        from glossary_stt import cloud
+        key = "nvapi-" + "test" * 8
+        packed = cloud.pack_key(key)
+        self.assertNotIn(b"nvapi", packed)
+        self.assertEqual(cloud.unpack_key(packed), key)
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            self.assertEqual(cloud.bundled_key(tmp), "")
+            (tmp / cloud.KEY_FILE).write_bytes(packed)
+            self.assertEqual(cloud.bundled_key(tmp), key)
+            (tmp / cloud.KEY_FILE).write_bytes(b"broken!")
+            self.assertEqual(cloud.bundled_key(tmp), "")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_key_order(self):
+        """내가 넣은 키 → 환경 변수 → 설치본에 든 키. 설치본 키는 가린 글자도 화면에 내지 않는다."""
+        import os
+        from unittest import mock
+        from app import server
+        a = server.App.__new__(server.App)
+        a.settings = {"nvidiaKey": ""}
+        a.bundled_key = "nvapi-" + "team" * 8
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("NVIDIA_API_KEY", None)
+            self.assertEqual(a.nvidia_key_source(), (a.bundled_key, "bundled"))
+            self.assertEqual(a.nvidia_state()["key"], "")
+            os.environ["NVIDIA_API_KEY"] = "nvapi-" + "envv" * 8
+            self.assertEqual(a.nvidia_key_source()[1], "env")
+            a.settings["nvidiaKey"] = "nvapi-" + "mine" * 8
+            self.assertEqual(a.nvidia_key_source(), (a.settings["nvidiaKey"], "settings"))
+            self.assertTrue(a.nvidia_state()["bundled"])
+
 
 class BrokenUpload(unittest.TestCase):
     """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""

@@ -5,14 +5,17 @@
 - 단어장 힌트는 서버가 받지 않는다(prompt · initial_prompt · hotwords 모두 그대로). 받아쓴 뒤 단어장으로 고치기만 한다.
 - 서버는 낱말 시각을 주지 않는다. 토막 안에서 글자 위치로 어림한 시각을 넣는다(meta.wordTimes = "approx").
 - 체험 약관: 시험 · 평가용. 개인정보가 든 녹음 · 실제 업무(production)에는 쓰지 않는다. 키를 남에게 나눠 주지 않는다.
+- 키 넣은 설치본(팀 시험용)은 설치 폴더에 nvidia.key 를 갖는다. 저장소 · 공개 설치본에는 없다(packaging/build.ps1 -NvidiaKeyFile).
 """
 from __future__ import annotations
 
+import base64
 import io
 import threading
 import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Callable
 
 import numpy as np
@@ -72,6 +75,34 @@ class Client:
                 time.sleep(delay)
                 delay *= 2
         raise CloudError("엔비디아 서버에 닿지 못했어요.")
+
+
+# ---- 설치본에 든 키 ----
+# 글자를 섞어 두는 것은 설치 폴더를 열어 봤을 때 키가 그대로 보이지 않게 하는 정도다. 숨기는 장치가 아니다 —
+# 설치 파일을 받은 사람은 키를 꺼낼 수 있으므로, 키 넣은 설치본은 팀 안에서만 나눈다.
+KEY_FILE = "nvidia.key"
+_MIX = b"acha-local-nvidia"
+
+
+def _mix(data: bytes) -> bytes:
+    return bytes(b ^ _MIX[i % len(_MIX)] for i, b in enumerate(data))
+
+
+def pack_key(key: str) -> bytes:
+    return base64.b64encode(_mix(key.strip().encode("ascii")))
+
+
+def unpack_key(data: bytes) -> str:
+    return _mix(base64.b64decode(data.strip(), validate=True)).decode("ascii")
+
+
+def bundled_key(folder) -> str:
+    """설치본에 든 키. 없거나 깨졌으면 빈 글."""
+    try:
+        key = unpack_key((Path(folder) / KEY_FILE).read_bytes())
+    except (OSError, ValueError, UnicodeDecodeError):
+        return ""
+    return key if key.startswith("nvapi-") else ""
 
 
 def split(audio: np.ndarray, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]]:

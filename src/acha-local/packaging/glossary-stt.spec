@@ -15,6 +15,11 @@ for name in ("가짜-부품주문-전화", "가짜-AI수업-강의"):
     src = os.path.join(ROOT, "samples", name)
     for f in ("audio.wav", "reference.txt"):
         datas.append((os.path.join(src, f), f"samples/{name}"))
+# 키 넣은 설치본(팀 시험용)만: packaging/build.ps1 -NvidiaKeyFile 가 build/nvidia.key 를 만든다.
+# 공개 설치본(CI · 릴리스)은 이 파일이 없어 키 없이 만들어진다.
+KEY = os.path.join(ROOT, "build", "nvidia.key")
+if os.path.isfile(KEY):
+    datas.append((KEY, "."))
 datas += collect_data_files("faster_whisper")
 datas += collect_data_files("ctranslate2")
 if MAC:
