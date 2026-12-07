@@ -221,24 +221,34 @@ export function createApp(router) {
         res.end();
         return;
       }
-      // 방문 수(숫자만): 소개 페이지 · 데모 첫 화면 (비로그인 루트 자동 리다이렉트는 중복 집계 제외)
-      if (req.method === 'GET') {
-        if (pathname === '/intro/' || pathname === '/intro/index.html') countVisit('intro', cleanSrc(url.searchParams.get('src')), clientIp(req));
-        else if (pathname === '/' || pathname === '/index.html') {
-          let reqHost = '';
-          try { reqHost = new URL(`http://${req.headers.host || 'localhost'}`).hostname.toLowerCase(); } catch { reqHost = ''; }
-          const isLocalHost = !reqHost || reqHost === '127.0.0.1' || reqHost === 'localhost' || reqHost === '[::1]';
-          const explicitDemo = url.searchParams.get('demo') === '1' || url.searchParams.get('from') === 'intro';
-          const access = browserAccess(req);
-          const willRedirectGuest = !access || (config.demoMode && access.demo && !isLocalHost && !explicitDemo);
-          if (!willRedirectGuest) {
-            countVisit('demo', cleanSrc(url.searchParams.get('src')) || (url.searchParams.get('from') === 'intro' ? 'intro' : ''), clientIp(req));
+      // 운영 도메인 비로그인 루트(/)는 /intro/ 리다이렉트 없이 메인 소개 페이지를 직접 제공한다.
+      const isRootPath = pathname === '/' || pathname === '/index.html';
+      let serveRootLanding = false;
+      if (isRootPath) {
+        let reqHost = '';
+        try { reqHost = new URL(`http://${req.headers.host || 'localhost'}`).hostname.toLowerCase(); } catch { reqHost = ''; }
+        const isLocalHost = !reqHost || reqHost === '127.0.0.1' || reqHost === 'localhost' || reqHost === '[::1]';
+        const explicitDemo = url.searchParams.get('demo') === '1' || url.searchParams.get('from') === 'intro';
+        const signedIn = Boolean(me(req)?.user);
+        serveRootLanding = !isLocalHost && !explicitDemo && !signedIn;
+        res.setHeader('Vary', 'Cookie');
+        if (req.method === 'GET') {
+          if (serveRootLanding) {
+            countVisit('intro', cleanSrc(url.searchParams.get('src')), clientIp(req));
+          } else {
+            const access = browserAccess(req);
+            if (access) {
+              countVisit('demo', cleanSrc(url.searchParams.get('src')) || (url.searchParams.get('from') === 'intro' ? 'intro' : ''), clientIp(req));
+            }
           }
         }
+      } else if (req.method === 'GET' && (pathname === '/intro/' || pathname === '/intro/index.html')) {
+        countVisit('intro', cleanSrc(url.searchParams.get('src')), clientIp(req));
       }
+      if (serveRootLanding && serveStatic(req, res, '/intro/index.html', url.search)) return;
       if (serveStatic(req, res, pathname, url.search)) return;
-      // 모르는 화면 주소는 첫 화면으로(해시 라우팅이라 보통 생기지 않음)
-      if (!path.extname(pathname) && serveStatic(req, res, '/')) return;
+      // 모르는 화면 주소(/login, /signup, /workspaces, /app 등)는 Montage 앱 첫 화면으로 연결
+      if (!path.extname(pathname) && serveStatic(req, res, '/index.html')) return;
       throw new HttpError(404, 'not_found', '없는 주소입니다.');
     } catch (err) {
       const status = err instanceof HttpError ? err.status : 500;

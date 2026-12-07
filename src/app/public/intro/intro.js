@@ -253,6 +253,25 @@ const DICT = {
 };
 
 (function () {
+  const CLEAN_AUTH_HASH_RE = /^#\/(login|signup|workspaces|verify|reset|password\/reset|invite\/[^?#]+|trial|terms|privacy)(\?.*)?$/;
+  const APP_HASH_RE = /^#\/(calls|dashboard|calendar|vehicles|knowledge|board|today|live|upload|assistant|ask|glossary|customers)(\/|\?|$)/;
+  function handoffAppHash() {
+    if (location.protocol === 'file:') return false;
+    const h = location.hash || '';
+    if (CLEAN_AUTH_HASH_RE.test(h)) {
+      location.replace(h.slice(1));
+      return true;
+    }
+    if (APP_HASH_RE.test(h)) {
+      location.replace('/app' + (location.search || '') + h);
+      return true;
+    }
+    return false;
+  }
+  if (handoffAppHash()) return;
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('hashchange', handoffAppHash);
+  }
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
 
@@ -273,14 +292,14 @@ const DICT = {
     if (!signedInAccount?.user) return;
     const t = DICT[currentLang] || DICT.ko;
     const hasWorkspace = Boolean(signedInAccount.access && !signedInAccount.access.demo);
-    const primaryHref = hasWorkspace ? '/#/' : '/#/workspaces';
+    const primaryHref = hasWorkspace ? '/#/' : '/workspaces';
     const primaryLabel = hasWorkspace ? t['cta.openWorkspace'] : t['cta.switchWorkspace'];
     $$('[data-auth-primary]').forEach((el) => {
       el.href = primaryHref;
       el.textContent = primaryLabel;
     });
     $$('[data-auth-secondary]').forEach((el) => {
-      el.href = '/#/workspaces';
+      el.href = '/workspaces';
       el.textContent = t['cta.switchWorkspace'];
     });
   }

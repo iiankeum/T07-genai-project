@@ -37,8 +37,8 @@ test('GET /intro/ serves multilingual landing page with pitch video and signup/l
   assert.match(body, /data-lang="ko"/);
   assert.match(body, /data-lang="en"/);
   assert.match(body, /data-lang="ja"/);
-  assert.match(body, /\/#\/signup/);
-  assert.match(body, /\/#\/login/);
+  assert.match(body, /href="\/signup"/);
+  assert.match(body, /href="\/login"/);
   assert.doesNotMatch(body, /workspace-tools\.html/);
 });
 
@@ -64,10 +64,30 @@ test('GET /intro/ahcha-pitch.mp4 supports video/mp4 MIME and 206 byte range stre
   assert.equal(invalid.status, 416);
 });
 
-test('anonymous root request that redirects to /intro/ does not inflate demo visit counts', async () => {
+test('anonymous root request on live host serves main landing directly at / without redirect or demo inflation', async () => {
   const beforeDemo = visitStats(1).filter((v) => v.page === 'demo').reduce((a, b) => a + b.visits, 0);
-  const res = await fetch(base + '/?src=guest-check', { headers: { 'x-forwarded-for': '198.51.100.77' } });
+  const beforeIntro = visitStats(1).filter((v) => v.page === 'intro').reduce((a, b) => a + b.visits, 0);
+  const res = await new Promise((resolve, reject) => {
+    const req = http.request(base + '/?src=root-main-check', {
+      headers: { host: 't07.3-39-67-126.sslip.io', 'x-forwarded-for': '198.51.100.77' },
+    }, (r) => {
+      let body = '';
+      r.on('data', (d) => { body += d; });
+      r.on('end', () => resolve({ status: r.statusCode, headers: r.headers, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
   assert.equal(res.status, 200);
+  assert.match(res.body, /\/intro\/ahcha-pitch\.mp4/);
+  assert.match(res.headers.vary || '', /cookie/i);
   const afterDemo = visitStats(1).filter((v) => v.page === 'demo').reduce((a, b) => a + b.visits, 0);
+  const afterIntro = visitStats(1).filter((v) => v.page === 'intro').reduce((a, b) => a + b.visits, 0);
   assert.equal(afterDemo, beforeDemo);
+  assert.equal(afterIntro, beforeIntro + 1);
+
+  const signupRes = await fetch(base + '/signup');
+  assert.equal(signupRes.status, 200);
+  const signupBody = await signupRes.text();
+  assert.match(signupBody, /montage-workspace\.js/);
 });
