@@ -3,24 +3,33 @@
 ; 관리자 권한 없이 사용자 폴더(%LOCALAPPDATA%\Programs\AchaLocal)에 깐다.
 ; 지울 때 녹음 · 단어장 · 받아쓴 글(%LOCALAPPDATA%\AchaLocal)은 남긴다(사용자 자료).
 
-#define AppName "아차(로컬)"
 #define AppVer "0.2.1"
-#define AppExe "AchaLocal.exe"
+; 아차(라이트) — 엔비디아 서버로만 받아쓰는 가벼운 버전:  ISCC /DLite packaging\installer.iss
+#ifdef Lite
+  #define AppName "아차(라이트)"
+  #define AppKey "AchaLite"
+  #define AppGuid "{{3E7A51C9-2B84-4D6F-A0C3-AC4A1E1F2002}"
+#else
+  #define AppName "아차(로컬)"
+  #define AppKey "AchaLocal"
+  #define AppGuid "{{6B1C8F2E-4A3D-4F7B-9C1E-AC4A10CA1001}"
+#endif
+#define AppExe AppKey + ".exe"
 
 [Setup]
-AppId={{6B1C8F2E-4A3D-4F7B-9C1E-AC4A10CA1001}
+AppId={#AppGuid}
 AppName={#AppName}
 AppVersion={#AppVer}
 AppVerName={#AppName} {#AppVer}
 AppPublisher=T07 아차 팀
 AppPublisherURL=https://github.com/iiankeum/T07-genai-project
 AppSupportURL=https://github.com/iiankeum/T07-genai-project/tree/dev/src/acha-local
-DefaultDirName={localappdata}\Programs\AchaLocal
+DefaultDirName={localappdata}\Programs\{#AppKey}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\build\installer
-OutputBaseFilename=AchaLocal-Setup-{#AppVer}
+OutputBaseFilename={#AppKey}-Setup-{#AppVer}
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -39,7 +48,7 @@ Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "desktopicon"; Description: "바탕 화면에 바로 가기 만들기"; GroupDescription: "바로 가기:"
 
 [Files]
-Source: "..\build\dist\AchaLocal\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\build\dist\{#AppKey}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
 

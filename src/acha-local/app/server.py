@@ -30,6 +30,7 @@ from glossary_stt import engine as eng
 from glossary_stt import cloud, defaults, evaluate, gpu, pipeline, search
 from glossary_stt.correct import Corrector, pieces_text, to_pieces
 from glossary_stt.glossary import Entry, Glossary
+from glossary_stt.pcm import AudioError
 
 DATA = eng.app_dir()
 GLOSS_DIR = DATA / "glossaries"
@@ -104,6 +105,8 @@ class App:
 
     # ---- 설정 · 모델 ----
     def mode(self) -> str:
+        if eng.LITE:   # 아차(라이트)는 엔비디아 서버로만 받아쓴다
+            return "nvidia"
         return "local" if self.settings.get("engine") == "local" else "nvidia"
 
     def nvidia_key(self) -> str:
@@ -172,18 +175,19 @@ class App:
 
     def state(self) -> dict:
         models = []
-        for key, info in eng.MODELS.items():
+        for key, info in ({} if eng.LITE else eng.MODELS).items():
             path = eng.local_model_path(key)
             mb = os.path.getsize(os.path.join(path, "model.bin")) >> 20 if path and os.path.isfile(os.path.join(path, "model.bin")) else 0
             models.append({"id": key, **info, "installed": path is not None, "installedMB": mb})
         custom = self.settings.get("model")
-        if custom and custom not in eng.MODELS:
+        if custom and custom not in eng.MODELS and not eng.LITE:
             models.append({"id": custom, "label": "직접 지정한 폴더", "sizeMB": 0, "repo": "", "installed": os.path.isdir(custom)})
         return {
             "version": __version__, "engine": self.engine_state, "download": self.download,
+            "lite": eng.LITE, "appName": "아차(라이트)" if eng.LITE else "아차(로컬)",
             "settings": {k: v for k, v in self.settings.items() if k != "nvidiaKey"},
             "mode": self.mode(), "nvidia": self.nvidia_state(),
-            "models": models, "dataDir": str(DATA), "cudaDirs": eng.add_cuda_dlls() if sys.platform == "win32" else [],
+            "models": models, "dataDir": str(DATA), "cudaDirs": eng.add_cuda_dlls() if sys.platform == "win32" and not eng.LITE else [],
             "gpu": {**self.gpu, "cpuOnly": sys.platform == "darwin", "packInstalled": gpu.installed()},
             "busy": sum(1 for j in self.jobs.values() if j["state"] in ("queued", "running")),
             "samples": [display_name(p.name) for p in SAMPLES.iterdir() if (p / "reference.txt").is_file()] if SAMPLES.is_dir() else [],
@@ -319,6 +323,8 @@ class App:
             log.warning("소리 파일 풀기 실패: %s", e)
             if path.parent == UPLOAD_DIR:
                 path.unlink(missing_ok=True)
+            if isinstance(e, AudioError):
+                raise ValueError(str(e)) from None
             raise ValueError("녹음 파일을 읽지 못했어요. 깨졌거나 소리가 없는 파일일 수 있어요.") from None
 
     def _transcribe(self, p: dict, prog, cancel) -> dict:
@@ -558,6 +564,8 @@ class Handler(BaseHTTPRequestHandler):
                 if local and eng.local_model_path(a.settings["model"]):
                     threading.Thread(target=a.load_model, args=(a.settings["model"],), daemon=True).start()
             return self.send_json(a.state())
+        if eng.LITE and path in ("model/download", "gpu/install"):
+            raise ValueError("아차(라이트)는 엔비디아 서버로만 받아써요. 이 PC 로 받아쓰려면 아차(로컬)을 까세요.")
         if path == "model/download" and method == "POST":
             a.start_download(self.json_body()["model"])
             return self.send_json(a.state())

@@ -553,6 +553,114 @@ class ServerKey(unittest.TestCase):
             self.assertTrue(a.nvidia_state()["bundled"])
 
 
+class LiteEdition(unittest.TestCase):
+    """아차(라이트): numpy · ffmpeg · faster-whisper 없이 WAV 읽기 · 조용한 곳에서 자르기 · 서버 열기."""
+
+    def test_split_cuts_in_silence(self):
+        import math
+        from array import array
+        from glossary_stt import pcm
+        sr = pcm.SAMPLE_RATE
+        tone = [int(8000 * math.sin(2 * math.pi * 220 * i / sr)) for i in range(int(2.4 * sr))]
+        a = array("h")
+        for _ in range(20):                       # 2.4초 소리 + 0.6초 조용함을 20번 = 60초
+            a.extend(tone)
+            a.extend([0] * int(0.6 * sr))
+        spans = pcm.split(a)
+        self.assertGreaterEqual(len(spans), 3)
+        self.assertTrue(all(e - s <= 20 * sr for s, e in spans))
+        period = 3 * sr
+        for s, e in spans[:-1]:                   # 소리 한가운데가 아니라 조용한 곳에서 자른다
+            self.assertGreaterEqual(e % period, int(2.4 * sr))
+        for k in range(20):                       # 소리는 하나도 빠뜨리지 않는다
+            self.assertTrue(any(s <= k * period + 100 and k * period + int(2.3 * sr) < e for s, e in spans))
+
+    def test_split_skips_silence_only(self):
+        from array import array
+        from glossary_stt import pcm
+        self.assertEqual(pcm.split(array("h", [0] * (10 * pcm.SAMPLE_RATE))), [])
+        self.assertEqual(pcm.split(array("h")), [])
+
+    def test_read_wav(self):
+        import io
+        import wave
+        from array import array
+        from glossary_stt import pcm
+        a = array("h", [0, 1000, -1000, 32767, -32768] * 100)
+        self.assertEqual(pcm.read_wav(io.BytesIO(pcm.to_wav(a))), a)
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:           # 스테레오는 모노로 합친다
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(array("h", [100, 300] * 10).tobytes())
+        self.assertEqual(list(pcm.read_wav(io.BytesIO(buf.getvalue()))), [200] * 10)
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:           # 8kHz 는 받지 않는다(화면이 16kHz 로 바꿔 넘긴다)
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\0\0" * 10)
+        for bad in (buf.getvalue(), b"not a wav"):
+            with self.assertRaises(pcm.AudioError):
+                pcm.read_wav(io.BytesIO(bad))
+
+    def test_runs_without_heavy_packages(self):
+        """numpy · av · faster-whisper · ctranslate2 · onnxruntime 를 막아도 소리 읽기 · 자르기 · 서버가 돈다."""
+        import os
+        import subprocess
+        import sys
+        code = """
+import sys
+for m in ("numpy", "av", "faster_whisper", "ctranslate2", "onnxruntime", "huggingface_hub", "tokenizers"):
+    sys.modules[m] = None
+from glossary_stt import engine as eng, cloud
+assert eng.LITE and eng.APP_NAME == "AchaLite", eng.APP_NAME
+a = eng.load_audio("samples/가짜-부품주문-전화/audio.wav")
+spans = cloud.split(a)
+assert spans and all(e - s <= 20 * 16000 for s, e in spans), spans
+assert cloud.to_wav(a[spans[0][0]:spans[0][1]])[:4] == b"RIFF"
+from app import server
+app = server.App.__new__(server.App)
+app.settings = {"engine": "local"}
+assert app.mode() == "nvidia"
+print(len(spans))
+"""
+        root = Path(__file__).resolve().parent.parent
+        tmp = tempfile.mkdtemp()
+        try:
+            env = {**os.environ, "ACHA_EDITION": "lite", "LOCALAPPDATA": tmp, "HOME": tmp, "PYTHONIOENCODING": "utf-8"}
+            out = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True,
+                                 encoding="utf-8", timeout=120)
+            self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+            self.assertGreaterEqual(int(out.stdout.strip().splitlines()[-1]), 4)   # 83초 전화 → 토막 4개 넘게
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_transcribe_int16_audio(self):
+        """라이트에서 오는 int16 배열도 서버 받아쓰기가 그대로 받는다."""
+        import math
+        from array import array
+        from glossary_stt import cloud, engine, pcm
+        sr = pcm.SAMPLE_RATE
+        a = array("h")
+        for _ in range(3):
+            a.extend(int(6000 * math.sin(i / 5)) for i in range(15 * sr))
+            a.extend([0] * sr)
+        sent = []
+
+        class Fake:
+            def recognize(self, wav, language):
+                sent.append(len(pcm.read_wav(__import__("io").BytesIO(wav))))
+                return "타이로드 하나요"
+
+        segs, meta = cloud.transcribe(engine.Engine("whisper-large-v3", "cloud", "", Fake(), ""), a, words=True)
+        self.assertEqual(meta["chunks"], len(sent))
+        self.assertTrue(all(n <= 20 * sr for n in sent))
+        self.assertEqual(sum(1 for s in segs if s.text == "타이로드 하나요"), len(sent))
+        self.assertTrue(segs[0].words)
+
+
 class BrokenUpload(unittest.TestCase):
     """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""
 

@@ -191,7 +191,7 @@
       <h1>설정</h1>
       <div class="card">
         <h2>받아쓰기 엔진</h2>
-        <div class="engine-pick">
+        <div class="engine-pick" id="enginePick">
           <label class="radio"><input type="radio" name="engineMode" value="nvidia"> <b>엔비디아 서버로 받아쓰기</b> <span class="muted">(기본 · 시험용)</span></label>
           <label class="radio"><input type="radio" name="engineMode" value="local"> <b>이 PC 로 받아쓰기</b> <span class="muted">(인터넷 없이 · 모델을 받아야 해요)</span></label>
         </div>
@@ -212,7 +212,7 @@
           <div class="row"><input id="customModel" class="grow" placeholder="C:\모델\faster-whisper-large-v3-turbo"><button class="btn small" id="customModelBtn">이 폴더 쓰기</button></div>
         </details>
       </div>
-      <div class="card">
+      <div class="card" id="deviceCard">
         <h2>장치</h2>
         <div class="row wrap">
           <select id="deviceSel"><option value="auto">자동(그래픽카드가 되면 씀)</option><option value="cpu">CPU 만</option></select>

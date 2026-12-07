@@ -53,11 +53,46 @@ const S = { state: null, glossaries: [], page: 'new', note: null, gloss: null, g
 async function refreshState() {
   try {
     S.state = await api('GET', 'state');
+    applyEdition();
     renderEngineChip();
     if (S.page === 'settings') renderSettings();
   } catch (e) { $('#engineChip').textContent = '연결이 끊겼어요. 프로그램을 다시 여세요.'; $('#engineChip').className = 'chip bad'; }
 }
 const cloudMode = () => (S.state?.mode || 'nvidia') === 'nvidia';
+// 아차(라이트): 엔비디아 서버로만 받아쓴다. 이 PC 로 받아쓰기 · 모델 · 장치는 숨긴다.
+function applyEdition() {
+  const lite = !!S.state?.lite;
+  if (lite && document.title !== S.state.appName) {
+    document.title = S.state.appName;
+    const tag = $('.brand small'); if (tag) tag.textContent = '라이트';
+  }
+  ['#enginePick', '#localCard', '#deviceCard'].forEach((s) => { const el = $(s); if (el) el.hidden = lite; });
+}
+// 아차(라이트)는 녹음 풀기(ffmpeg)를 넣지 않았다. 브라우저가 mp3 · m4a · webm … 을 풀어 16kHz 모노 WAV 로 바꿔 넘긴다.
+async function toWav16(blob) {
+  let audio;
+  try { audio = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer()); }
+  catch { throw new Error('이 녹음 파일을 열지 못했어요. 깨졌거나 소리가 없는 파일일 수 있어요(mp3 · m4a · wav · webm · mp4).'); }
+  const n = audio.length, chs = audio.numberOfChannels;
+  const data = Array.from({ length: chs }, (_, c) => audio.getChannelData(c));
+  const pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0; for (let c = 0; c < chs; c++) s += data[c][i];
+    s /= chs; pcm[i] = s <= -1 ? -32768 : s >= 1 ? 32767 : Math.round(s * 32767);
+  }
+  const head = new DataView(new ArrayBuffer(44));
+  const tag = (o, t) => [...t].forEach((ch, k) => head.setUint8(o + k, ch.charCodeAt(0)));
+  tag(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); tag(8, 'WAVE'); tag(12, 'fmt ');
+  head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, 16000, true); head.setUint32(28, 32000, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true);
+  tag(36, 'data'); head.setUint32(40, n * 2, true);
+  return new Blob([head.buffer, pcm.buffer], { type: 'audio/wav' });
+}
+// 서버로 넘길 녹음: 라이트면 WAV 로 바꾼 것
+async function uploadAudio(blob, name) {
+  if (S.state?.lite) { blob = await toWav16(blob); name = name.replace(/\.[^.]+$/, '') + '.wav'; }
+  return api('POST', `upload?name=${encodeURIComponent(name)}`, blob, true);
+}
 function renderWhere() {
   const cloud = cloudMode();
   const w = $('#whereNote');
@@ -266,8 +301,8 @@ $('#startBtn').addEventListener('click', async () => {
     for (const it of items) {
       if (batchStop) { it.state = 'cancelled'; continue; }
       try {
-        it.stage = '파일을 넘기는 중'; renderQueue();
-        const up = await api('POST', `upload?name=${encodeURIComponent(it.name)}`, it.blob, true);
+        it.stage = S.state?.lite ? '녹음을 바꿔 넘기는 중' : '파일을 넘기는 중'; renderQueue();
+        const up = await uploadAudio(it.blob, it.name);
         const { jobId } = await api('POST', 'transcribe', { uploadId: up.uploadId, ...opts, title: it.name.replace(/\.[^.]+$/, '') });
         it.jobId = jobId; it.state = 'queued'; it.stage = '기다리는 중';
         if (batchStop) api('POST', `jobs/${jobId}/cancel`).catch(() => {});
@@ -670,7 +705,7 @@ $('#evalStart').addEventListener('click', async () => {
   if (!$('#evalRef').value.trim()) return toast('정답 글을 적어 주세요.');
   try {
     showJob('#evalJob', '#evalStage', '#evalBar', '#evalPct', { stage: '파일을 넘기는 중', progress: 0 });
-    const up = await api('POST', `upload?name=${encodeURIComponent(f.name)}`, f, true);
+    const up = await uploadAudio(f, f.name);
     runEval({ uploadId: up.uploadId, reference: $('#evalRef').value, glossary: $('#evalGloss').value, context: $('#evalContext').value });
   } catch (e) { fail(e); }
 });

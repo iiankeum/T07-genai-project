@@ -87,12 +87,13 @@ def transcribe(request, source):
     return note_path
 
 
-def check_app(executable, version, run_transcription, model_dir):
+def check_app(executable, version, run_transcription, model_dir, lite=False):
     with tempfile.TemporaryDirectory(prefix="acha-smoke-") as root:
         home = Path(root)
-        data = home / "AchaLocal"
+        name = "AchaLite" if lite else "AchaLocal"
+        data = home / name
         if sys.platform == "darwin":
-            data = home / "Library" / "Application Support" / "AchaLocal"
+            data = home / "Library" / "Application Support" / name
         env = {
             **os.environ, "HOME": root, "LOCALAPPDATA": root, "HF_HOME": str(home / "hf"),
             "HF_HUB_OFFLINE": "0" if run_transcription and not model_dir else "1",
@@ -105,6 +106,9 @@ def check_app(executable, version, run_transcription, model_dir):
             state = request("/api/state")
             assert state["version"] == version
             assert Path(state["dataDir"]) == data
+            assert bool(state.get("lite")) == lite
+            if lite:   # 아차(라이트): 서버로만 받아쓰고 모델 목록이 없다(키가 없으면 받아쓰기는 검사하지 않는다)
+                assert state["mode"] == "nvidia" and state["models"] == []
             assert state["settings"]["glossary"] == "자동차부품-기본"
             assert len(request("/api/glossaries")) == 3
             assert request("/api/glossary?name=" + quote("자동차부품-기본"))["entries"]
@@ -134,7 +138,8 @@ if __name__ == "__main__":
     parser.add_argument("version")
     parser.add_argument("--transcribe", action="store_true")
     parser.add_argument("--model-dir", type=Path)
+    parser.add_argument("--lite", action="store_true", help="아차(라이트) 설치본")
     args = parser.parse_args()
-    check_app(args.executable.resolve(), args.version, args.transcribe or args.model_dir,
-              args.model_dir.resolve() if args.model_dir else None)
+    check_app(args.executable.resolve(), args.version, (args.transcribe or args.model_dir) and not args.lite,
+              args.model_dir.resolve() if args.model_dir else None, args.lite)
     print("Packaged app smoke test passed.")
