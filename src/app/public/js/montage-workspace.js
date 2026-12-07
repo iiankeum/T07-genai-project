@@ -1,4 +1,5 @@
 import { api, getMeta } from './api.js';
+import { isSampleBrowsing } from './demo-worker.js';
 import { html, render } from './ui.js';
 import { setupIntake } from './montage-intake.js';
 import { setupAgent } from './montage-agent.js';
@@ -240,7 +241,9 @@ function renderAccountEntry(meta) {
 }
 function workerStatus(meta) {
   const pill = document.querySelector('.server-pill');
-  pill.lastElementChild.textContent = meta.worker?.online ? '연결됨' : '연결 대기';
+  const browsing = isSampleBrowsing(meta);
+  pill.lastElementChild.textContent = meta.worker?.online ? '연결됨' : browsing ? '예시 둘러보기' : '연결 대기';
+  pill.title = browsing ? '새 녹음은 받아쓰기 PC에 연결되면 처리합니다.' : '';
   pill.querySelector('.server-dot').style.background = meta.worker?.online ? '' : 'var(--label-assistive)';
 }
 function bindHashOnce() {
