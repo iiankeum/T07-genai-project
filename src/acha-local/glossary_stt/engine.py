@@ -13,10 +13,13 @@ from .hints import HintPlan
 
 SAMPLE_RATE = 16000
 
-# 고를 수 있는 모델. size 는 내려받는 크기(대략).
+# 고를 수 있는 모델. size 는 내려받는 크기(대략). revision 을 적으면 그 버전만 받는다.
+# large-v3-turbo 는 int8 로 미리 줄인 변환본이다. CPU 는 어차피 int8 로 돌리고, 받는 크기가 절반 ·
+# 메모리가 1.9 → 1.3GB 로 줄었다. 글은 원본과 흔들림 안에서 같았다(2026-12-03 비교).
 MODELS = {
     "small": {"repo": "Systran/faster-whisper-small", "label": "작게 · 빠름", "sizeMB": 484},
-    "large-v3-turbo": {"repo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo", "label": "권장 · 빠르고 정확", "sizeMB": 1620},
+    "large-v3-turbo": {"repo": "Zoont/faster-whisper-large-v3-turbo-int8-ct2",
+                       "revision": "846f74797293e5f605d509a6ab5395a1f2f2874e", "label": "권장 · 빠르고 정확", "sizeMB": 780},
     "large-v3": {"repo": "Systran/faster-whisper-large-v3", "label": "가장 정확 · 느림", "sizeMB": 3090},
 }
 MODEL_FILES = ["config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*"]
@@ -89,16 +92,22 @@ def local_model_path(name: str) -> str | None:
         return str(mine)
     try:
         from huggingface_hub import snapshot_download
-        return snapshot_download(info["repo"], allow_patterns=MODEL_FILES, local_files_only=True)
+        return snapshot_download(info["repo"], revision=info.get("revision"), allow_patterns=MODEL_FILES, local_files_only=True)
     except Exception:  # noqa: BLE001
         return None
 
 
 def download_model(name: str, progress: Callable[[int, int], None] | None = None) -> str:
-    """모델을 이 프로그램 폴더로 받는다. 끝나면 인터넷 없이 쓴다."""
+    """모델을 이 프로그램 폴더로 받는다. 끝나면 인터넷 없이 쓴다.
+
+    이미 받은 모델이 있으면(예: 전에 받은 1.6GB turbo) 옆 폴더에 새로 받은 뒤 바꿔 끼운다.
+    받다가 실패해도 쓰던 모델은 그대로 남는다.
+    """
+    import shutil
     from huggingface_hub import snapshot_download
     info = MODELS[name]
-    target = models_dir() / name
+    final = models_dir() / name
+    target = final.with_name(name + ".new") if (final / "model.bin").is_file() else final
     target.mkdir(parents=True, exist_ok=True)
     total = info["sizeMB"] * 1024 * 1024
     done = threading.Event()
@@ -112,12 +121,22 @@ def download_model(name: str, progress: Callable[[int, int], None] | None = None
     t = threading.Thread(target=watch, daemon=True)
     t.start()
     try:
-        snapshot_download(info["repo"], allow_patterns=MODEL_FILES, local_dir=str(target))
+        snapshot_download(info["repo"], revision=info.get("revision"), allow_patterns=MODEL_FILES, local_dir=str(target))
     finally:
         done.set()
+    if target != final:
+        old = final.with_name(name + ".old")
+        shutil.rmtree(old, ignore_errors=True)
+        final.rename(old)
+        try:
+            target.rename(final)
+        except OSError:
+            old.rename(final)
+            raise
+        shutil.rmtree(old, ignore_errors=True)
     if progress:
         progress(total, total)
-    return str(target)
+    return str(final)
 
 
 @dataclass

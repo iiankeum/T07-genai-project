@@ -147,7 +147,9 @@ class App:
     def state(self) -> dict:
         models = []
         for key, info in eng.MODELS.items():
-            models.append({"id": key, **info, "installed": eng.local_model_path(key) is not None})
+            path = eng.local_model_path(key)
+            mb = os.path.getsize(os.path.join(path, "model.bin")) >> 20 if path and os.path.isfile(os.path.join(path, "model.bin")) else 0
+            models.append({"id": key, **info, "installed": path is not None, "installedMB": mb})
         custom = self.settings.get("model")
         if custom and custom not in eng.MODELS:
             models.append({"id": custom, "label": "직접 지정한 폴더", "sizeMB": 0, "repo": "", "installed": os.path.isdir(custom)})
