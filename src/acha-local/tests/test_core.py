@@ -424,25 +424,19 @@ class NvidiaServer(unittest.TestCase):
         self.assertEqual(spans, [(0, 20 * sr), (20 * sr, 40 * sr), (40 * sr, 45 * sr)])
 
     def test_transcribe_keeps_order_and_marks_words(self):
-        import threading
         import time
         from types import SimpleNamespace
         from unittest import mock
         from glossary_stt import cloud, engine, pipeline
         sr = cloud.SAMPLE_RATE
-        spans = [(0, 10 * sr), (11 * sr, 20 * sr), (21 * sr, 30 * sr)]
+        spans = [(0, 10 * sr), (11 * sr, 20 * sr), (21 * sr, 29 * sr)]   # 10초 · 9초 · 8초
 
         class Fake:
-            def __init__(self):
-                self.calls = 0
-                self.lock = threading.Lock()
-
             def recognize(self, wav, language):
-                with self.lock:
-                    self.calls += 1
-                    k = self.calls
-                time.sleep(0.05 * (4 - k))          # 늦게 보낸 것이 먼저 끝나도 순서는 시각대로
-                return {1: "타이로드 핸드 하나요", 2: "", 3: "쏘렌토 라지에다"}[k]
+                # 보내는 차례는 스레드마다 달라진다(Mac CI 에서 어긋남) → 토막 길이(초)로 어느 토막인지 안다
+                n = (len(wav) - 44) // 2 // sr
+                time.sleep(0.03 * (n - 7))          # 앞 토막이 늦게 끝나도 순서는 시각대로
+                return {10: "타이로드 핸드 하나요", 9: "", 8: "쏘렌토 라지에다"}[n]
         eng = engine.Engine("whisper-large-v3", "cloud", "", Fake(), "")
         self.assertEqual(eng.label, "whisper-large-v3 (엔비디아 서버)")
         with mock.patch.object(cloud, "split", return_value=spans):
