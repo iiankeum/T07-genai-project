@@ -231,7 +231,7 @@ def align_words(text: str, words) -> list[list]:
 
 
 def transcribe(engine: Engine, audio, plan: HintPlan | None = None, language: str | None = "ko",
-               hint_mode: str = "hotwords", beam_size: int = 5,
+               hint_mode: str = "hotwords", beam_size: int | None = None,
                progress: Callable[[float], None] | None = None,
                cancel: threading.Event | None = None, words: bool = False) -> tuple[list[Segment], dict]:
     """받아쓴다.
@@ -240,8 +240,11 @@ def transcribe(engine: Engine, audio, plan: HintPlan | None = None, language: st
       - "none":     힌트 없이
       - "prompt":   initial_prompt 로만(첫 30초에만 쓰인다 — 흔히 쓰는 방식)
       - "hotwords": 30초마다 힌트를 다시 넣는다(이 프로그램의 기본)
+    beam_size: 한 번에 견주는 후보 수. 적지 않으면 그래픽카드는 5, CPU 는 1(낡은 PC 에서 빨리 끝나게).
     words: True 면 낱말마다 시각도 받는다(받아쓴 글에서 낱말을 누르면 그 자리부터 듣기 · #86).
     """
+    if beam_size is None:
+        beam_size = 1 if engine.device == "cpu" else 5
     duration = len(audio) / SAMPLE_RATE
     kw = dict(language=language or None, beam_size=beam_size, condition_on_previous_text=False)
     if words:

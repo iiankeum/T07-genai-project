@@ -2,7 +2,7 @@
 
 1. 단어장에서 힌트를 고른다(토큰 예산 안에서).
 2. 30초마다 힌트를 넣으며 받아쓴다.
-3. 단어장이 힌트 자리보다 크면 「두 번 듣기」: 1차 받아쓴 글에 소리가 비슷하게 나온 낱말을 골라 다시 받아쓴다.
+3. 단어장이 힌트 자리보다 크면 「두 번 듣기」(그래픽카드에서만 · CPU 는 한 번만 듣는다): 1차 받아쓴 글에 소리가 비슷하게 나온 낱말을 골라 다시 받아쓴다.
 4. 받아쓴 글을 단어장으로 고친다(다르게 들리는 말 · 띄어쓰기 · 소리 비슷).
 5. 글에 나온 낱말의 「쓰인 횟수」를 올린다(다음에 힌트 고를 때 먼저 들어간다).
 """
@@ -57,9 +57,8 @@ def run(engine: Engine, audio, glossary: Glossary | None, context: str = "", lan
     """words: True 면 마지막으로 들을 때 낱말마다 시각을 받아 segments[].words 에 넣는다(#86)."""
     counter = tokenizer_counter(engine.tokenizer) if engine.tokenizer is not None else None
     plan = plan_hints(glossary, context, counter)
-    long_on_cpu = engine.device == "cpu" and len(audio) / 16000 > 600
     do_two = glossary is not None and hint_mode == "hotwords" and (
-        two_pass == "on" or (two_pass == "auto" and plan.excluded and not long_on_cpu))  # CPU 로 10분 넘는 녹음은 한 번만 듣는다
+        two_pass == "on" or (two_pass == "auto" and plan.excluded and engine.device != "cpu"))  # CPU 는 한 번만 듣는다(낡은 PC · 2026-12-02)
 
     def prog(stage: str, lo: float, hi: float):
         return (lambda x: progress(stage, lo + (hi - lo) * x)) if progress else None
