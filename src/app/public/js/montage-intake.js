@@ -352,6 +352,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     clearTimeout(timer);
     endPreview(false);
     activeSession = false;
+    modal.classList.remove('open');
     if (recorder?.state === 'recording') recorder.stop();
   }
   window.addEventListener('pagehide', abort);

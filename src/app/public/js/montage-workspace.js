@@ -253,9 +253,9 @@ function bindHashOnce() {
   window.addEventListener('hashchange', () => { void draw(); });
   for (const event of ['ahmatda:session-expired', 'ahmatda:workspace-changed'])
     window.addEventListener(event, () => location.reload(), { once: true });
-  window.addEventListener('ahmatda:explicit-logout', () => {
-    // 인증 화면(#/workspaces 등)에서의 직접 로그아웃은 서버 응답 완료 후 account.js가 이동한다.
-    if (!document.body.classList.contains('auth-mode')) location.reload();
+  window.addEventListener('ahmatda:explicit-logout', (event) => {
+    // 같은 탭의 인증 화면(#/workspaces) 로그아웃은 서버 응답 후 account.js가 이동하고, 다른 탭의 로그아웃은 즉시 새로고침한다.
+    if (event.detail?.remote || !document.body.classList.contains('auth-mode')) location.reload();
   });
 }
 let bootPromise = null;
@@ -268,7 +268,14 @@ async function bootWorkspace() {
     if (!meta.access) {
       const account = await api.get('/api/auth/me');
       const currentAfter = route();
-      if (!currentAfter || currentAfter.isAuthPublic) return;
+      if (!currentAfter) {
+        location.replace('/workspace-tools.html' + location.search + location.hash);
+        return;
+      }
+      if (currentAfter.isAuthPublic) {
+        await draw();
+        return;
+      }
       const redirect = guestLandingRedirect({
         meta,
         account,
@@ -289,7 +296,14 @@ async function bootWorkspace() {
       return;
     }
     const currentNow = route();
-    if (!currentNow || currentNow.isAuthPublic) return;
+    if (!currentNow) {
+      location.replace('/workspace-tools.html' + location.search + location.hash);
+      return;
+    }
+    if (currentNow.isAuthPublic) {
+      await draw();
+      return;
+    }
     const redirect = guestLandingRedirect({
       meta,
       hash: location.hash,
@@ -386,8 +400,13 @@ async function start() {
   }
   appMeta = await getMeta(true);
   if (!Object.hasOwn(appMeta, 'access')) throw new Error('작업공간에 연결할 수 없습니다.');
-  if (initial.isAuthPublic) {
-    bindHashOnce();
+  bindHashOnce();
+  const latest = route();
+  if (!latest) {
+    location.replace('/workspace-tools.html' + location.search + location.hash);
+    return;
+  }
+  if (latest.isAuthPublic) {
     await draw();
     return;
   }

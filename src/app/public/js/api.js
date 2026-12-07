@@ -3,9 +3,9 @@
 import { knowledgeRecovery } from './knowledge-recovery.js';
 
 let logoutChannel;
-function onLogout() {
+function onLogout(remote = false) {
   knowledgeRecovery.clear();
-  window.dispatchEvent(new CustomEvent('ahmatda:explicit-logout'));
+  window.dispatchEvent(new CustomEvent('ahmatda:explicit-logout', { detail: { remote } }));
 }
 // 다른 탭에는 초안이나 인증 정보를 보내지 않고 로그아웃만 알린다.
 function watchLogout() {
@@ -15,7 +15,7 @@ function watchLogout() {
     if (typeof window.BroadcastChannel !== 'function') return;
     logoutChannel = new window.BroadcastChannel('ahmatda:auth-lifecycle');
     logoutChannel.onmessage = ({ data }) => {
-      if (data?.type === 'logout' && data.actor === viewActor && viewActor) onLogout();
+      if (data?.type === 'logout' && data.actor === viewActor && viewActor) onLogout(true);
     };
   } catch { /* 탭 간 알림을 사용할 수 없는 브라우저 */ }
 }
