@@ -22,7 +22,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | 바로 보기 | |
 |---|---|
 | 🌐 소개 페이지 | [t07.3-39-67-126.sslip.io/intro](https://t07.3-39-67-126.sslip.io/intro/) — 30초 영상 · 무료로 시작하기 |
-| 🪟 Windows 받아쓰기 프로그램 | [아차(로컬) v0.2.0 내려받기](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) — 인터넷 없이 PC 안에서 받아쓰고 내 단어장으로 고친다 · Windows 10 · 11 · 68MB · [쓰는 법](src/acha-local/README.md) |
+| 🪟 받아쓰기 프로그램 | [아차(로컬) v0.2.1 내려받기](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1) — 인터넷 없이 PC 안에서 받아쓰고 내 단어장으로 고친다 · Windows 10 · 11(71MB) · Apple Silicon Mac(84MB) · [쓰는 법](src/acha-local/README.md) |
 | ▶️ 유튜브 쇼츠 | [아차 유튜브 채널](https://www.youtube.com/channel/UC6lKoeTzdm6-jWyx6q_dnfA) |
 | 📷 인스타그램 | [@acha_lab_](https://www.instagram.com/acha_lab_/) |
 | 💻 내 컴퓨터 · 팀 서버에서 켜기 | [설치 안내](docs/설치.md) — Node.js 24 만 있으면 키 없이 1분 |
@@ -47,7 +47,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 
 | | 결과 | 근거 |
 |---|---|---|
-| 🧩 만든 것 | **웹 아차** — 통화 → 받아쓴 글 · 할 일 → 사람 확인까지 도는 웹 · 데모 서버(v1.6 뒤 12/2 ~ 12/7 개편: 회원가입 · Google 로그인 · 30초 영상 소개 페이지)<br>**아차(로컬) v0.2.0** — 인터넷 없이 PC 안에서 받아쓰고 단어장으로 낱말을 바로잡는 Windows 프로그램. 그 뒤 `main` 에 낡은 PC 용 설정 · 814MB 모델 · 아차(라이트)를 더했다(설치 파일은 아직 v0.2.0) | [개발 일지](work/03-개발-태림/LOG.md) · [아차(로컬)](src/acha-local/README.md) |
+| 🧩 만든 것 | **웹 아차** — 통화 → 받아쓴 글 · 할 일 → 사람 확인까지 도는 웹 · 데모 서버(v1.6 뒤 12/2 ~ 12/7 개편: 회원가입 · Google 로그인 · 30초 영상 소개 페이지)<br>**아차(로컬) v0.2.0** — 인터넷 없이 PC 안에서 받아쓰고 단어장으로 낱말을 바로잡는 Windows 프로그램. 그 뒤 `main` 에 낡은 PC 용 설정 · 814MB 모델 · 아차(라이트)를 더했다(12/8 설치 파일 [v0.2.1](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1) — Windows · Mac) | [개발 일지](work/03-개발-태림/LOG.md) · [아차(로컬)](src/acha-local/README.md) |
 | 📞 실제 대리점 통화 200건(11/23 ~ 11/24) | 받아쓰기 200건 모두 성공(실패 0 · 14.5분)<br>주문 카드는 작은 모델(qwen3:4b) 192건 · 큰 모델(qwen3:14b) 196건. 작은 모델은 프롬프트 예시의 거래처 이름을 125건 베꼈고, 큰 모델은 1건으로 줄었지만 2.7배 느렸다 | [실제 녹음 시험](work/00-총괄-한결/실제녹음-시험/README.md) |
 | 🔤 단어장 효과(가짜 녹음) | 글자 오류율 9.4%(단어장 없이) → 5.1%(가짜예시 단어장) · 6.1%(기본 자동차 단어장) | [아차(로컬) 안내](src/acha-local/README.md) |
 | 🏪 현장 시험(11/30) | 자동차 부품 현업자 12명이 써 봄 → 의견 3가지 → 이슈 [#86](https://github.com/iiankeum/T07-genai-project/issues/86) · [#87](https://github.com/iiankeum/T07-genai-project/issues/87) · [#88](https://github.com/iiankeum/T07-genai-project/issues/88) → 같은 날 고쳐 v0.2.0 | [현장 시험 결과](work/00-총괄-한결/현장-시험/2026-11-30.md) |
@@ -192,7 +192,7 @@ ops/server/    # 데모 서버 배포 장치
 
 ## 직접 켜 보기 — 설치 · 배포
 
-제품을 내 컴퓨터나 팀 서버에서 직접 켜 보는 방법은 **[설치 안내](docs/설치.md)** 에 있다 — 키 없이 샘플 열기 · 내 Mac · 팀 서버 · 처음 쓰는 흐름. 써 보기만 하려면 맨 위 소개 페이지나 [아차(로컬) 설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0)이 더 빠르다.
+제품을 내 컴퓨터나 팀 서버에서 직접 켜 보는 방법은 **[설치 안내](docs/설치.md)** 에 있다 — 키 없이 샘플 열기 · 내 Mac · 팀 서버 · 처음 쓰는 흐름. 써 보기만 하려면 맨 위 소개 페이지나 [아차(로컬) 설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1)이 더 빠르다.
 
 
 ## 라이선스
