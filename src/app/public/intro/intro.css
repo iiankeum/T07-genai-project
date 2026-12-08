@@ -221,6 +221,7 @@ button, input { font: inherit; color: inherit; }
 .hero-alt-links a { text-decoration: none; color: var(--ink-neutral); }
 .hero-alt-links a:hover { color: var(--primary); text-decoration: underline; }
 .dot-sep { color: var(--ink-subtle); }
+.hero-mobile-login, .hero-mobile-login-sep { display: none; }
 
 /* Waiting List Inline Card */
 .waitlist-card {
@@ -263,6 +264,8 @@ button, input { font: inherit; color: inherit; }
 }
 .waitlist-status.is-error { background: rgba(239, 68, 68, 0.1); color: #b42318; }
 .waitlist-status[hidden] { display: none; }
+.waitlist-noscript { margin: 4px 0 0; font-size: 13px; color: var(--ink-muted); }
+.waitlist-noscript-dark { color: rgba(255, 255, 255, 0.72); }
 
 .trust-strip {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 28px;
@@ -572,6 +575,8 @@ button, input { font: inherit; color: inherit; }
   .nav-right { min-width: 0; flex-shrink: 1; }
   .nav-right .btn-sm { min-width: 0; flex-shrink: 1; white-space: normal; text-align: center; line-height: 1.22; }
   .nav-login-btn { display: none; }
+  .hero-mobile-login, .hero-mobile-login-sep { display: inline; }
+  .hero-mobile-login { color: var(--primary); font-weight: 700; }
   .hero { padding: 38px 0 46px; }
   .eyebrow { font-size: 11.5px; padding: 6px 12px; gap: 6px; }
   .hero-downloads { grid-template-columns: 1fr; }

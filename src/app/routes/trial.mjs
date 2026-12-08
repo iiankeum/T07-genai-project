@@ -94,7 +94,25 @@ export function register(router) {
   router.post('/api/trial', handler);
   router.post('/api/trial-signup', handler);
 
-  // 웹 워크스페이스 Waiting List(대기자 이메일 신청) — 최소 항목(이메일 + 동의), 중복 방지(열거 방지), 개인정보 로그 미노출
+  // 웹 워크스페이스 Waiting List(대기자 이메일 신청) — 전용 waitlist SQLite 테이블 저장, 전용 빈도 제한, 용량 상한 동일 응답(열거 방지), 개인정보 로그 미노출
+  const MAX_WAITLIST = 5000;
+  const isValidWaitlistEmail = (value) => {
+    if (typeof value !== 'string' || value.length < 5 || value.length > 254) return false;
+    const parts = value.split('@');
+    if (parts.length !== 2) return false;
+    const [local, domain] = parts;
+    if (!local || local.length > 64 || !domain || domain.length > 253) return false;
+    if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+    if (!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+    const labels = domain.split('.');
+    if (labels.length < 2) return false;
+    for (const label of labels) {
+      if (!label || label.length > 63) return false;
+      if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)) return false;
+    }
+    return /^[A-Za-z]{2,63}$/.test(labels[labels.length - 1]);
+  };
+
   router.post('/api/waitlist', async ({ req, ip }) => {
     const body = await readJson(req, 8 * 1024);
     if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true };
@@ -108,7 +126,7 @@ export function register(router) {
       missing: '이메일 주소를 입력해 주세요.',
       tooLong: '이메일 주소가 너무 깁니다.',
     });
-    if (!/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
+    if (!isValidWaitlistEmail(rawEmail)) {
       throw new HttpError(400, 'bad_email', '올바른 이메일 주소 형식으로 입력해 주세요.');
     }
     const email = rawEmail.toLowerCase();
@@ -116,28 +134,17 @@ export function register(router) {
     const rawSource = cleanText(body.source, 40);
     const source = rawSource && /^[\p{L}\p{N} ._\-·+]+$/u.test(rawSource) ? rawSource : 'landing';
 
-    limit('trial', ip);
+    limit('waitlist', ip);
     const d = globalDb();
-    const existing = d.prepare(
-      "SELECT id FROM trials WHERE LOWER(contact) = ? AND json_extract(extra, '$.form') = 'waitlist' LIMIT 1",
-    ).get(email);
-    if (existing) {
-      // 동일 이메일 재등록 시 중복 행을 만들지 않고 동일한 성공 응답을 반환(계정·대기자 열거 방지)
-      return { ok: true };
-    }
-    if (d.prepare('SELECT COUNT(*) AS n FROM trials').get().n >= MAX_TRIALS) {
-      throw new HttpError(503, 'trial_full', '지금은 대기자 신청을 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요.');
+    // 용량 상한을 중복 조회보다 먼저 검사해 기존/신규 이메일에 동일한 응답을 반환(열거 방지)
+    if (d.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n >= MAX_WAITLIST) {
+      throw new HttpError(503, 'waitlist_full', '지금은 대기자 신청을 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요.');
     }
     const now = nowIso();
-    const extra = {
-      email,
-      form: 'waitlist',
-      lang,
-      source,
-    };
-    d.prepare('INSERT INTO trials(id, created_at, name, org, contact, role, message, consent_at, ip_hash, extra) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(newId('wait'), now, 'Waiting List', null, email, null, null, now, ipHash(ip), JSON.stringify(extra));
-    console.log('[waitlist] 새 대기자 1건');
+    const res = d.prepare(
+      'INSERT OR IGNORE INTO waitlist(id, email, lang, source, consent_at, ip_hash, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)',
+    ).run(newId('wait'), email, lang, source, now, ipHash(ip), now);
+    if (res.changes > 0) console.log('[waitlist] 새 대기자 1건');
     return { ok: true };
   });
 }

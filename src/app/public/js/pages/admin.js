@@ -5,7 +5,7 @@ import { html, render, fmtWhen, toast, confirmBox, errorBox } from '../ui.js';
 const LABELS = {
   usage: '오늘 사용량', today: '오늘', limits: '하루 상한', daily: '하루', calls: '통화', cards: '주문 카드',
   bySource: '들어온 길', byStatus: '상태별', jobs: '받아쓰기 일감', worker: '받아쓰기 일꾼', queue: '일감 줄',
-  trials: '체험 신청', trial: '체험 신청', glossary: '낱말 사전',
+  trials: '체험 신청', trial: '체험 신청', waitlist: 'Waiting List 대기자', glossary: '낱말 사전',
   ai: 'AI 호출', upload: '녹음 올리기', uploads: '녹음 올리기', live: '실시간 저장', ingest: '폴더에서 온 녹음', seed: '대본 가짜 통화',
   total: '전체', draft: '확인 필요', confirmed: '확정', shipped: '출고 완료', cancelled: '취소',
   queued: '받아쓰기 대기', waiting: '대기', working: '받아쓰는 중', leased: '받아쓰는 중', transcribing: '받아쓰는 중',
@@ -111,6 +111,11 @@ export default {
           <div class="card-title"><h2 id="adStatTitle">오늘 사용량 · 통화 수</h2><button type="button" class="btn btn-ghost" data-act="reload">새로고침</button></div>
           <div data-ref="stats"><p class="loading">불러오는 중…</p></div>
         </section>
+        <section class="card" aria-labelledby="adWaitlistTitle">
+          <h2 id="adWaitlistTitle">클라우드 웹 Waiting List 대기자</h2>
+          <p class="small muted">개인정보(이메일)입니다. 화면을 다른 사람에게 보여 주거나 찍어 두지 마세요.</p>
+          <div data-ref="waitlist"><p class="loading">불러오는 중…</p></div>
+        </section>
         <section class="card" aria-labelledby="adTrialTitle">
           <h2 id="adTrialTitle">체험 신청</h2>
           <p class="small muted">개인정보입니다. 화면을 다른 사람에게 보여 주거나 찍어 두지 마세요.</p>
@@ -122,7 +127,7 @@ export default {
           <label class="field"><span>계속하려면 「초기화」라고 써 주세요</span><input class="input" data-ref="resetWord" autocomplete="off" maxlength="10" placeholder="초기화"></label>
           <button type="button" class="btn btn-danger btn-lg btn-block" data-act="reset" disabled>데모 초기화</button>
         </section>` : ''}`);
-      await Promise.all([loadStats(), loadTrials()]);
+      await Promise.all([loadStats(), loadWaitlist(), loadTrials()]);
     }
     function onUnauthorized(err) {
       if (err?.status === 401 || err?.code === 'admin_required') { renderLogin('들어온 지 오래돼 다시 암호가 필요합니다.'); return true; }
@@ -151,6 +156,63 @@ export default {
       } catch (err) {
         if (disposed || onUnauthorized(err) || !box()) return;
         render(box(), errorBox(err));
+      }
+    }
+    async function loadWaitlist() {
+      const box = () => body.querySelector('[data-ref="waitlist"]');
+      try {
+        const data = await api.get('/api/admin/waitlist');
+        const list = Array.isArray(data?.waitlist) ? data.waitlist : [];
+        const counts = data?.counts || {};
+        const tallyRow = (title, obj) => (obj && Object.keys(obj).length
+          ? html`<div class="admin-tally"><strong>${title}</strong> ${Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, n]) => html`<span class="chip chip-ai">${k} ${n}</span> `)}</div>` : '');
+        if (disposed || !box()) return;
+        render(box(), list.length
+          ? html`<div class="admin-tallies">${tallyRow('언어', counts.byLang)}${tallyRow('위치', counts.bySource)}${tallyRow('날짜', counts.byDay)}</div>
+            <p class="small">모두 ${Number.isFinite(data?.total) ? data.total : list.length}명 · 새것부터</p>
+            <ul class="list list-wrap admin-trials">${list.map((w) => html`<li class="list-item admin-trial">
+              <div class="row-between"><strong class="admin-trial-name">${w.email}</strong><span class="small muted">${when(w.createdAt)}</span></div>
+              <dl class="admin-dl">
+                <div><dt>처리 여부</dt><dd>${w.processed ? '초대/처리됨' : '대기 중'}${w.processedAt ? ` · ${when(w.processedAt)}` : ''}</dd></div>
+                <div><dt>언어 · 위치</dt><dd>${w.lang || 'ko'} · ${w.source || 'landing'}</dd></div>
+                ${w.consentAt ? html`<div><dt>동의 시각</dt><dd>${when(w.consentAt)}</dd></div>` : ''}
+              </dl>
+              ${w.id ? html`<button type="button" class="btn" data-act="processWaitlist" data-id="${w.id}" data-processed="${w.processed ? 'false' : 'true'}">${w.processed ? '대기 중으로 되돌리기' : '처리됨으로 표시'}</button> <button type="button" class="btn btn-danger admin-trial-del" data-act="delWaitlist" data-id="${w.id}">이 대기자 지우기(파기)</button>` : ''}</li>`)}</ul>`
+          : html`<p class="muted">아직 Waiting List 대기자가 없습니다.</p>`);
+      } catch (err) {
+        if (disposed || onUnauthorized(err) || !box()) return;
+        render(box(), errorBox(err));
+      }
+    }
+    async function processWaitlist(btn) {
+      if (busy || !btn.dataset.id) return;
+      busy = true;
+      btn.disabled = true;
+      try {
+        await api.patch('/api/admin/waitlist/' + encodeURIComponent(btn.dataset.id), { processed: btn.dataset.processed === 'true' });
+        if (disposed) return;
+        toast('대기자 처리 표시를 저장했습니다.', 'ok');
+        await loadWaitlist();
+      } catch (err) {
+        if (!disposed && !onUnauthorized(err)) toast(err?.message || '처리 표시를 저장하지 못했습니다.', 'error');
+      } finally { busy = false; if (btn.isConnected) btn.disabled = false; }
+    }
+    async function deleteWaitlist(id) {
+      if (busy || !id) return;
+      const ok = await confirmBox('이 Waiting List 대기자 이메일을 DB에서 파기할까요? 되돌릴 수 없습니다.');
+      if (!ok || disposed) return;
+      busy = true;
+      try {
+        await api.del('/api/admin/waitlist/' + encodeURIComponent(id));
+        if (disposed) return;
+        toast('대기자를 지웠습니다.', 'ok');
+        busy = false;
+        await Promise.all([loadWaitlist(), loadStats()]);
+      } catch (err) {
+        if (disposed || onUnauthorized(err)) return;
+        toast(err?.message || '지우지 못했습니다.', 'error');
+      } finally {
+        busy = false;
       }
     }
     async function loadTrials() {
@@ -266,10 +328,12 @@ export default {
       if (!b || b.disabled || !root.contains(b)) return;
       const act = b.dataset.act;
       if (act === 'logout') logout();
-      else if (act === 'reload') { loadStats(); loadTrials(); }
+      else if (act === 'reload') { loadStats(); loadWaitlist(); loadTrials(); }
       else if (act === 'reset') doReset();
       else if (act === 'delTrial') deleteTrial(b.dataset.id);
       else if (act === 'processTrial') processTrial(b);
+      else if (act === 'delWaitlist') deleteWaitlist(b.dataset.id);
+      else if (act === 'processWaitlist') processWaitlist(b);
     };
     root.addEventListener('submit', onSubmit);
     root.addEventListener('input', onInput);

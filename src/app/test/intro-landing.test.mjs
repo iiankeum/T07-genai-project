@@ -8,6 +8,7 @@ import http from 'node:http';
 process.env.DATA_DIR = mkdtempSync(path.join(os.tmpdir(), 'ahmatda-intro-landing-'));
 process.env.DEMO_MODE = '0';
 process.env.AI_PROVIDER = 'off';
+process.env.ADMIN_PASSCODE = 'intro-waitlist-admin-pass';
 
 const { buildRouter, createApp } = await import('../server.mjs');
 const { visitStats } = await import('../lib/visits.mjs');
@@ -38,7 +39,9 @@ test('GET /intro/ serves multilingual landing page with Ahcha Lite downloads (.e
   assert.match(body, /AchaLite-Setup-0\.2\.1\.exe/);
   assert.match(body, /AchaLocal-0\.2\.1-macOS-arm64\.dmg/);
   assert.match(body, /AchaLocal-Setup-0\.2\.1\.exe/);
-  assert.match(body, /data-waitlist-form/);
+  assert.match(body, /<form[^>]+method="post"[^>]+action="\/api\/waitlist"[^>]+data-waitlist-form/);
+  assert.doesNotMatch(body, /data-waitlist-form[^>]+novalidate/);
+  assert.match(body, /type="submit"[^>]+disabled/);
   assert.match(body, /data-lang="ko"/);
   assert.match(body, /data-lang="en"/);
   assert.match(body, /data-lang="ja"/);
@@ -47,7 +50,7 @@ test('GET /intro/ serves multilingual landing page with Ahcha Lite downloads (.e
   assert.doesNotMatch(body, /workspace-tools\.html/);
 });
 
-test('POST /api/waitlist validates consent and email, deduplicates silently, and ignores honeypot spam', async () => {
+test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed domains, isolates quota from /api/trial, and prevents capacity enumeration', async () => {
   const post = (payload, ip = '198.51.100.88') => fetch(base + '/api/waitlist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
@@ -57,8 +60,10 @@ test('POST /api/waitlist validates consent and email, deduplicates silently, and
   const noConsent = await post({ email: 'wait1@shop.test', consent: false });
   assert.equal(noConsent.status, 400);
 
-  const badEmail = await post({ email: '010-1234-5678', consent: true });
-  assert.equal(badEmail.status, 400);
+  for (const bad of ['010-1234-5678', 'owner@shop..com', 'a@-shop.com', 'a@shop-.com', 'owner@localhost', '.lead@shop.com']) {
+    const res = await post({ email: bad, consent: true });
+    assert.equal(res.status, 400, `expected 400 for malformed email: ${bad}`);
+  }
 
   const ok = await post({ email: 'WaitUser@Shop.Test', consent: true, lang: 'ko', source: 'hero' });
   assert.equal(ok.status, 200);
@@ -73,9 +78,78 @@ test('POST /api/waitlist validates consent and email, deduplicates silently, and
   const bot = await post({ email: 'bot@spam.test', consent: true, website: 'https://spam.invalid' });
   assert.equal(bot.status, 200);
 
-  const rows = globalDb().prepare("SELECT contact, extra FROM trials WHERE json_extract(extra, '$.form') = 'waitlist'").all();
+  const rows = globalDb().prepare('SELECT id, email, lang, source FROM waitlist').all();
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].contact, 'waituser@shop.test');
+  assert.equal(rows[0].email, 'waituser@shop.test');
+  assert.equal(rows[0].lang, 'ko');
+  assert.equal(rows[0].source, 'hero');
+
+  // Exhaust waitlist rate limit (5/hr) on a dedicated IP and confirm /api/trial is unaffected.
+  const sharedIp = '198.51.100.91';
+  for (let i = 0; i < 5; i += 1) {
+    const r = await post({ email: `quota${i}@shop.test`, consent: true }, sharedIp);
+    assert.equal(r.status, 200);
+  }
+  const rateBlocked = await post({ email: 'quota-over@shop.test', consent: true }, sharedIp);
+  assert.equal(rateBlocked.status, 429);
+  const trialStillOk = await fetch(base + '/api/trial', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': sharedIp },
+    body: JSON.stringify({ name: '홍길동', contact: 'pilot@shop.test', consent: true }),
+  });
+  assert.equal(trialStillOk.status, 200);
+
+  // Admin waitlist CRUD + auth guard.
+  const unauthAdmin = await fetch(base + '/api/admin/waitlist');
+  assert.equal(unauthAdmin.status, 401);
+  const loginRes = await fetch(base + '/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.92' },
+    body: JSON.stringify({ passcode: 'intro-waitlist-admin-pass' }),
+  });
+  assert.equal(loginRes.status, 200);
+  const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+
+  const listRes = await fetch(base + '/api/admin/waitlist', { headers: { cookie } });
+  assert.equal(listRes.status, 200);
+  const listData = await listRes.json();
+  assert.equal(listData.total, 6);
+  const targetId = listData.waitlist.find((w) => w.email === 'waituser@shop.test')?.id;
+  assert.ok(targetId);
+
+  const patchRes = await fetch(base + '/api/admin/waitlist/' + targetId, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', cookie },
+    body: JSON.stringify({ processed: true }),
+  });
+  assert.equal(patchRes.status, 200);
+  assert.equal((await patchRes.json()).processed, true);
+
+  const statsRes = await fetch(base + '/api/admin/stats', { headers: { cookie } });
+  assert.equal(statsRes.status, 200);
+  assert.equal((await statsRes.json()).waitlist, 6);
+
+  const delRes = await fetch(base + '/api/admin/waitlist/' + targetId, { method: 'DELETE', headers: { cookie } });
+  assert.equal(delRes.status, 200);
+
+  // Capacity anti-enumeration: when full (5,000 rows), existing and new emails return identical 503.
+  const d = globalDb();
+  d.exec('BEGIN');
+  const ins = d.prepare('INSERT OR IGNORE INTO waitlist(id, email, lang, source, consent_at, ip_hash, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)');
+  const now = new Date().toISOString();
+  for (let i = 0; i < 5000; i += 1) {
+    ins.run(`cap_${i}`, `cap${i}@example.test`, 'ko', 'seed', now, 'hash', now);
+  }
+  d.exec('COMMIT');
+  try {
+    const capExisting = await post({ email: 'cap0@example.test', consent: true }, '198.51.100.93');
+    const capNew = await post({ email: 'brandnew@example.test', consent: true }, '198.51.100.94');
+    assert.equal(capExisting.status, 503);
+    assert.equal(capNew.status, 503);
+    assert.deepEqual(await capExisting.json(), await capNew.json());
+  } finally {
+    d.prepare("DELETE FROM waitlist WHERE id LIKE 'cap_%'").run();
+  }
 });
 
 test('GET /intro/ahcha-pitch.mp4 supports video/mp4 MIME and 206 byte range streaming', async () => {

@@ -30,13 +30,14 @@ test('intro.js validates consent/email, locks concurrent waitlist submits, and s
       has: (k) => s.has(k),
     };
   };
-  const emailInput = { value: 'owner@shop.kr', focus() {} };
-  const consentInput = { checked: false, focus() {} };
+  const emailInput = { value: 'owner@shop..com', disabled: false, focus() {} };
+  const consentInput = { checked: true, disabled: false, focus() {} };
   const hpInput = { value: '' };
-  const submitBtn = { disabled: false, textContent: 'Waiting List 등록' };
+  const submitBtn = { disabled: true, textContent: 'Waiting List 등록' };
   const statusBox = { hidden: true, textContent: '', dataset: {}, classList: mkClassList() };
   const listeners = {};
   const form = {
+    noValidate: false,
     dataset: { source: 'hero' },
     addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
     querySelector(sel) {
@@ -85,21 +86,37 @@ test('intro.js validates consent/email, locks concurrent waitlist submits, and s
 
   vm.runInNewContext(introJs, sandbox);
 
-  // Missing consent must fail client-side without sending a request.
+  // Boot enables submit button and sets JS-only noValidate.
+  assert.equal(submitBtn.disabled, false);
+  assert.equal(form.noValidate, true);
+
+  // Malformed domain (double dot) must fail client-side without sending a request.
   await form.submit();
   assert.equal(postCount, 0);
   assert.equal(statusBox.hidden, false);
   assert.equal(statusBox.classList.has('is-error'), true);
 
-  // With consent checked, concurrent submits must send only 1 POST and show success on resolve.
+  // Missing consent must fail client-side without sending a request.
+  emailInput.value = 'owner@shop.kr';
+  consentInput.checked = false;
+  await form.submit();
+  assert.equal(postCount, 0);
+  assert.equal(statusBox.hidden, false);
+  assert.equal(statusBox.classList.has('is-error'), true);
+
+  // With consent checked, concurrent submits must lock inputs+button, send only 1 POST, and unlock+reset on resolve.
   consentInput.checked = true;
   const p1 = form.submit();
   assert.equal(submitBtn.disabled, true);
+  assert.equal(emailInput.disabled, true);
+  assert.equal(consentInput.disabled, true);
   await form.submit();
   assert.equal(postCount, 1);
   resolvePost({ ok: true, json: async () => ({ ok: true }) });
   await p1;
   assert.equal(submitBtn.disabled, false);
+  assert.equal(emailInput.disabled, false);
+  assert.equal(consentInput.disabled, false);
   assert.equal(statusBox.hidden, false);
   assert.equal(statusBox.classList.has('is-error'), false);
   assert.equal(emailInput.value, '');

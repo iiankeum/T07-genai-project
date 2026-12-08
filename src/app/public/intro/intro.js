@@ -21,17 +21,17 @@ const DICT = {
     'cta.trialInquiry': '도입 문의 · 무료 체험 신청',
     'cta.openWorkspace': '내 작업공간 열기',
     'cta.switchWorkspace': '작업공간 선택',
-    'hero.eyebrow': '아차 라이트 v0.2.1 출시 · Windows (.exe) · macOS (.dmg)',
-    'hero.title': '아차 라이트로 지금 바로.<br>클라우드 웹은 Waiting\u00a0List로.',
-    'hero.sub': '녹음을 내 PC에서 바로 받아쓰고 현장 단어장으로 교정하는 ‘아차 라이트’를 지금 무료로 다운로드하세요. 팀 클라우드 웹 버전은 이메일을 남겨주시면 순차 초대해 드립니다.',
-    'dl.winLiteTitle': 'Windows 다운로드 (.exe)',
-    'dl.winLiteMeta': '아차 라이트 v0.2.1 · 17MB · 경량 설치본',
+    'hero.eyebrow': '아차 데스크톱 & 라이트 v0.2.1 · Windows (.exe) · macOS (.dmg)',
+    'hero.title': 'PC 앱으로 지금 바로.<br>클라우드 웹은 Waiting\u00a0List로.',
+    'hero.sub': '실제 통화 녹음을 외부 전송 없이 내 PC에서 바로 받아쓰는 오프라인 설치본과 17MB 시연용 아차 라이트를 무료로 다운로드하세요. 팀 클라우드 웹은 이메일을 남겨주시면 순차 초대해 드립니다.',
+    'dl.winFullTitle': 'Windows 다운로드 (.exe)',
+    'dl.winFullMeta': '오프라인 풀버전 v0.2.1 · 71MB · 실제 통화 내 PC 처리',
     'dl.macTitle': 'macOS 다운로드 (.dmg)',
-    'dl.macMeta': 'Apple Silicon Mac · v0.2.1 · 84MB',
+    'dl.macMeta': 'Apple Silicon(M1–M4) 전용 · v0.2.1 · 84MB · 오프라인',
     'dl.recommended': '내 PC 추천',
-    'dl.winFullLink': 'Windows 오프라인 풀버전 (71MB · .exe)',
+    'dl.winLiteLink': '아차 라이트 경량판 (17MB · .exe · 시연/외부 API)',
     'dl.compareLink': '버전 비교 & 설치 안내',
-    'dl.winLiteShort': 'Windows 아차 라이트 (.exe)',
+    'dl.winFullShort': 'Windows 오프라인 (.exe)',
     'dl.macShort': 'macOS 다운로드 (.dmg)',
     'wl.kicker': 'CLOUD WEB WAITING LIST',
     'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
@@ -52,15 +52,15 @@ const DICT = {
     'lite.title': '내 PC에서 바로 쓰는 아차 라이트,<br>Windows(.exe) · macOS(.dmg) 바로 받기',
     'lite.sub': '웹 회원가입을 기다릴 필요 없이, 지금 설치 파일 하나만 내려받으면 통화·회의 녹음을 바로 받아쓰고 현장 단어장으로 교정할 수 있습니다.',
     'lite.releaseNotes': 'v0.2.1 릴리스 노트',
-    'lite.c1.title': '아차 라이트 (Windows 경량판)',
-    'lite.c1.desc': 'PC 내장 모델 없이 17MB로 가볍게 설치해 바로 시연·테스트하는 초경량 버전입니다. 설정에서 API 키를 입력해 바로 받아씁니다.',
-    'lite.c1.btn': 'Windows 라이트 (.exe) 받기',
-    'lite.c2.title': '아차 macOS 설치 이미지',
-    'lite.c2.desc': 'Apple Silicon Mac(M1~M4) 전용 디스크 이미지입니다. 응용 프로그램 폴더로 끌어다 놓으면 155개 기본 자동차 단어장과 함께 오프라인으로 동작합니다.',
+    'lite.c1.title': '아차 로컬 풀버전 (실제 통화 권장)',
+    'lite.c1.desc': '실제 고객 통화 녹음을 외부 서버로 보내지 않고 내 PC 안에서만 100% 오프라인으로 받아씁니다. 관리자 권한 없이 바로 설치됩니다.',
+    'lite.c1.btn': 'Windows 오프라인 (.exe) 받기',
+    'lite.c2.title': '아차 macOS 오프라인 설치 이미지',
+    'lite.c2.desc': 'Apple Silicon Mac(M1~M4) 전용 오프라인 디스크 이미지입니다(Intel Mac 미지원). 응용 프로그램 폴더로 끌어다 놓으면 155개 단어장과 함께 동작합니다.',
     'lite.c2.btn': 'macOS 설치본 (.dmg) 받기',
-    'lite.c3.title': '아차 로컬 풀버전 (오프라인 AI)',
-    'lite.c3.desc': '실제 통화 녹음을 외부 서버로 보내지 않고 내 PC 안에서만 처리하는 오프라인 풀버전입니다. 관리자 권한 없이 설치됩니다.',
-    'lite.c3.btn': 'Windows 풀버전 (.exe) 받기',
+    'lite.c3.title': '아차 라이트 경량판 (시연·테스트용)',
+    'lite.c3.desc': '내장 모델 없이 17MB로 가볍게 설치해 NVIDIA 외부 API로 받아쓰는 시연용 버전입니다. 음성이 외부로 전송되므로 가짜 녹음·테스트에만 사용하세요.',
+    'lite.c3.btn': 'Windows 라이트 (.exe) 받기',
     'lite.h1.t': '155개 자동차 기본 단어장',
     'lite.h1.d': '쇼바·미미·앗세이 등 현장말과 표준 부품명 기본 탑재',
     'lite.h2.t': '녹음 여러 개 한 번에 처리',
@@ -144,17 +144,17 @@ const DICT = {
     'cta.trialInquiry': 'Enterprise / Pilot Inquiry',
     'cta.openWorkspace': 'Open Workspace',
     'cta.switchWorkspace': 'Workspaces',
-    'hero.eyebrow': 'Ahcha Lite v0.2.1 Released · Windows (.exe) · macOS (.dmg)',
-    'hero.title': 'Start Now with Ahcha Lite.<br>Join the Cloud Web Waiting List.',
-    'hero.sub': 'Download Ahcha Lite free to transcribe recordings on your PC with a built-in auto-parts glossary — no signup required. Leave your email to get early invites for the team Cloud Web workspace.',
-    'dl.winLiteTitle': 'Download for Windows (.exe)',
-    'dl.winLiteMeta': 'Ahcha Lite v0.2.1 · 17MB · Lightweight installer',
+    'hero.eyebrow': 'Ahcha Desktop & Lite v0.2.1 · Windows (.exe) · macOS (.dmg)',
+    'hero.title': 'Start on Desktop Now.<br>Join the Cloud Web Waiting\u00a0List.',
+    'hero.sub': 'Download the 100% offline Windows/macOS installer to keep real customer calls on your PC, or grab the 17MB Ahcha Lite build for API-backed demos. Leave your email for team Cloud Web early access.',
+    'dl.winFullTitle': 'Download for Windows (.exe)',
+    'dl.winFullMeta': 'Offline Full v0.2.1 · 71MB · On-device for real calls',
     'dl.macTitle': 'Download for macOS (.dmg)',
-    'dl.macMeta': 'Apple Silicon Mac · v0.2.1 · 84MB',
+    'dl.macMeta': 'Apple Silicon (M1–M4) only · v0.2.1 · 84MB · Offline',
     'dl.recommended': 'For your OS',
-    'dl.winFullLink': 'Windows Offline Full Edition (71MB · .exe)',
+    'dl.winLiteLink': 'Ahcha Lite (17MB · .exe · Demo / External API)',
     'dl.compareLink': 'Compare builds & install guide',
-    'dl.winLiteShort': 'Windows Ahcha Lite (.exe)',
+    'dl.winFullShort': 'Windows Offline (.exe)',
     'dl.macShort': 'macOS Download (.dmg)',
     'wl.kicker': 'CLOUD WEB WAITING LIST',
     'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
@@ -175,15 +175,15 @@ const DICT = {
     'lite.title': 'Run Ahcha Lite on Your PC Today,<br>Direct Windows (.exe) & macOS (.dmg)',
     'lite.sub': 'No waiting for cloud onboarding. Grab the installer and start transcribing calls and correcting shop slang right away.',
     'lite.releaseNotes': 'v0.2.1 Release Notes',
-    'lite.c1.title': 'Ahcha Lite (Windows 17MB)',
-    'lite.c1.desc': 'Ultra-lightweight 17MB installer without bundled local weights — ideal for quick demos and API-backed transcription.',
-    'lite.c1.btn': 'Download Windows Lite (.exe)',
-    'lite.c2.title': 'Ahcha macOS Disk Image (.dmg)',
-    'lite.c2.desc': 'Native Apple Silicon (M1–M4) disk image. Drag to Applications for offline transcription with 155 built-in auto-parts terms.',
+    'lite.c1.title': 'Ahcha Local Full (Recommended for Real Calls)',
+    'lite.c1.desc': 'Keeps real customer recordings 100% on your PC with offline Whisper AI — zero external audio upload. No admin privileges needed.',
+    'lite.c1.btn': 'Download Windows Offline (.exe)',
+    'lite.c2.title': 'Ahcha macOS Offline Image (.dmg)',
+    'lite.c2.desc': 'Native Apple Silicon (M1–M4) offline disk image (Intel Macs not supported). Drag to Applications with 155 built-in auto-parts terms.',
     'lite.c2.btn': 'Download macOS (.dmg)',
-    'lite.c3.title': 'Ahcha Local Full (Windows Offline)',
-    'lite.c3.desc': 'Keeps real customer recordings 100% on your PC with local Whisper weights. No admin privileges needed.',
-    'lite.c3.btn': 'Download Windows Full (.exe)',
+    'lite.c3.title': 'Ahcha Lite (17MB Demo / API Build)',
+    'lite.c3.desc': 'Ultra-lightweight 17MB installer that sends audio to NVIDIA’s external API with your key. Use only with synthetic or demo recordings.',
+    'lite.c3.btn': 'Download Windows Lite (.exe)',
     'lite.h1.t': '155 Auto-Parts Glossary Terms',
     'lite.h1.d': 'Preloaded field slang & standardized OEM part names',
     'lite.h2.t': 'Batch Multi-File Transcription',
@@ -267,17 +267,17 @@ const DICT = {
     'cta.trialInquiry': '導入相談・トライアル申請',
     'cta.openWorkspace': 'ワークスペースを開く',
     'cta.switchWorkspace': 'ワークスペース切替',
-    'hero.eyebrow': 'アチャライト v0.2.1 公開 · Windows (.exe) · macOS (.dmg)',
-    'hero.title': 'アチャライトは今すぐ無料で。<br>クラウドWebはWaiting Listへ。',
-    'hero.sub': '録音をPC内で文字起こしし現場用語辞書で自動補正する「アチャライト」を今すぐダウンロードできます。チーム向けクラウドWeb版はメール登録で順次ご案内します。',
-    'dl.winLiteTitle': 'Windows ダウンロード (.exe)',
-    'dl.winLiteMeta': 'アチャライト v0.2.1 · 17MB · 軽量インストーラー',
+    'hero.eyebrow': 'アチャ デスクトップ & ライト v0.2.1 · Windows (.exe) · macOS (.dmg)',
+    'hero.title': 'PCアプリは今すぐ無料で。<br>クラウドWebはWaiting\u00a0Listへ。',
+    'hero.sub': '実際の通話録音を外部送信せずPC内で完結するオフライン版と、17MBの試用向けアチャライトを無料配布中です。チーム向けクラウドWebはメール登録で順次ご案内します。',
+    'dl.winFullTitle': 'Windows ダウンロード (.exe)',
+    'dl.winFullMeta': 'オフライン完全版 v0.2.1 · 71MB · 実通話PC内処理',
     'dl.macTitle': 'macOS ダウンロード (.dmg)',
-    'dl.macMeta': 'Apple Silicon Mac · v0.2.1 · 84MB',
+    'dl.macMeta': 'Apple Silicon(M1–M4)専用 · v0.2.1 · 84MB · オフライン',
     'dl.recommended': 'お使いのOS向け',
-    'dl.winFullLink': 'Windows オフライン完全版 (71MB · .exe)',
+    'dl.winLiteLink': 'アチャライト軽量版 (17MB · .exe · デモ/外部API)',
     'dl.compareLink': 'バージョン比較・インストール案内',
-    'dl.winLiteShort': 'Windows アチャライト (.exe)',
+    'dl.winFullShort': 'Windows オフライン (.exe)',
     'dl.macShort': 'macOS ダウンロード (.dmg)',
     'wl.kicker': 'CLOUD WEB WAITING LIST',
     'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
@@ -298,15 +298,15 @@ const DICT = {
     'lite.title': 'PCですぐ使えるアチャライト、<br>Windows(.exe)・macOS(.dmg)を今すぐ取得',
     'lite.sub': 'Webの順番待ちなしに、インストーラーひとつで通話・会議録音の文字起こしと用語補正を始められます。',
     'lite.releaseNotes': 'v0.2.1 リリースノート',
-    'lite.c1.title': 'アチャライト (Windows 軽量版)',
-    'lite.c1.desc': 'ローカルモデルを含まない17MBの超軽量版。設定からAPIキーを入れて素早く試用・デモできます。',
-    'lite.c1.btn': 'Windows 軽量版 (.exe) を取得',
-    'lite.c2.title': 'アチャ macOS イメージ (.dmg)',
-    'lite.c2.desc': 'Apple Silicon Mac専用。アプリケーションフォルダに入れるだけで155語の自動車辞書付きオフライン文字起こしが動作します。',
+    'lite.c1.title': 'アチャローカル完全版 (実通話におすすめ)',
+    'lite.c1.desc': '実際の顧客通話を外部へ送らずPC内だけで100%オフライン文字起こしします。管理者権限不要で導入できます。',
+    'lite.c1.btn': 'Windows オフライン (.exe) を取得',
+    'lite.c2.title': 'アチャ macOS オフライン版 (.dmg)',
+    'lite.c2.desc': 'Apple Silicon Mac(M1〜M4)専用のオフラインイメージです（Intel Mac非対応）。155語の自動車辞書付きで動作します。',
     'lite.c2.btn': 'macOS インストーラー (.dmg) を取得',
-    'lite.c3.title': 'アチャローカル完全版 (Windows オフライン)',
-    'lite.c3.desc': '実際の通話録音を外部へ送らずPC内だけで完結するオフライン版。管理者権限不要で導入できます。',
-    'lite.c3.btn': 'Windows 完全版 (.exe) を取得',
+    'lite.c3.title': 'アチャライト軽量版 (デモ・API試用向け)',
+    'lite.c3.desc': 'ローカルモデルを含まない17MB版。NVIDIA外部APIへ音声を送信するため、合成音声・デモ検証専用としてお使いください。',
+    'lite.c3.btn': 'Windows 軽量版 (.exe) を取得',
     'lite.h1.t': '自動車部品 155語の基本辞書',
     'lite.h1.d': '現場俗語と標準部品名を最初から内蔵',
     'lite.h2.t': '複数録音の一括文字起こし',
@@ -411,9 +411,19 @@ const DICT = {
     return 'ko';
   }
 
-  function detectOs() {
-    const ua = String(typeof navigator !== 'undefined' ? (navigator.userAgent || navigator.platform || '') : '');
-    if (/Mac|Macintosh|MacIntel/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua)) return 'mac';
+  async function detectRecommendedOs() {
+    if (typeof navigator === 'undefined') return null;
+    const ua = String(navigator.userAgent || navigator.platform || '');
+    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+      try {
+        const hints = await navigator.userAgentData.getHighEntropyValues(['architecture', 'platform']);
+        const platform = String(hints?.platform || navigator.userAgentData.platform || '');
+        const arch = String(hints?.architecture || '').toLowerCase();
+        if (/^win/i.test(platform)) return 'win';
+        // Apple Silicon 전용 DMG이므로 ARM 아키텍처가 확실할 때만 추천 표시(Intel Mac 오추천 방지)
+        if (/^mac/i.test(platform)) return arch === 'arm' ? 'mac' : null;
+      } catch { /* fallback below */ }
+    }
     if (/Win|Windows/i.test(ua)) return 'win';
     return null;
   }
@@ -422,17 +432,16 @@ const DICT = {
   let signedInAccount = null;
   let waitlistInFlight = false;
 
-  function highlightVisitorOs() {
-    const os = detectOs();
-    if (!os) return;
+  async function highlightVisitorOs() {
+    const os = await detectRecommendedOs();
     $$('[data-os-card]').forEach((el) => {
-      el.classList.toggle('is-recommended', el.dataset.osCard === os);
+      el.classList.toggle('is-recommended', Boolean(os) && el.dataset.osCard === os);
     });
     $$('[data-os-badge]').forEach((el) => {
-      el.hidden = el.dataset.osBadge !== os;
+      el.hidden = !os || el.dataset.osBadge !== os;
     });
     $$('[data-os-tile]').forEach((el) => {
-      el.classList.toggle('is-recommended', el.dataset.osTile === os);
+      el.classList.toggle('is-recommended', Boolean(os) && el.dataset.osTile === os);
     });
   }
 
@@ -488,6 +497,10 @@ const DICT = {
       const btn = form.querySelector('button[type="submit"]');
       if (btn) btn.textContent = waitlistInFlight ? t['wl.submitting'] : t['wl.submit'];
     });
+    const privacyAnchor = lang === 'en' ? '#en' : lang === 'ja' ? '#ja' : '#waitlist-privacy';
+    $$('[data-privacy-link]').forEach((link) => {
+      link.href = '/intro/privacy.html' + privacyAnchor;
+    });
     applyAuthCtas();
   }
 
@@ -496,9 +509,39 @@ const DICT = {
   });
 
   // Waiting List email signup forms (Hero & Footer)
-  const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+  const isValidEmail = (value) => {
+    if (typeof value !== 'string' || value.length < 5 || value.length > 254) return false;
+    const parts = value.split('@');
+    if (parts.length !== 2) return false;
+    const [local, domain] = parts;
+    if (!local || local.length > 64 || !domain || domain.length > 253) return false;
+    if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+    if (!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+    const labels = domain.split('.');
+    if (labels.length < 2) return false;
+    for (const label of labels) {
+      if (!label || label.length > 63) return false;
+      if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)) return false;
+    }
+    return /^[A-Za-z]{2,63}$/.test(labels[labels.length - 1]);
+  };
   const waitlistForms = $$('[data-waitlist-form]');
-  const waitlistButtons = waitlistForms.map((f) => f.querySelector('button[type="submit"]')).filter(Boolean);
+  const waitlistControls = waitlistForms.map((f) => ({
+    form: f,
+    emailInput: f.querySelector('input[name="email"]'),
+    consentInput: f.querySelector('input[name="consent"]'),
+    submitBtn: f.querySelector('button[type="submit"]'),
+  }));
+  const setWaitlistBusy = (busy, t) => {
+    waitlistControls.forEach(({ emailInput, consentInput, submitBtn }) => {
+      if (emailInput) emailInput.disabled = busy;
+      if (consentInput) consentInput.disabled = busy;
+      if (submitBtn) {
+        submitBtn.disabled = busy;
+        submitBtn.textContent = busy ? t['wl.submitting'] : t['wl.submit'];
+      }
+    });
+  };
   const mapWaitlistErrorKey = (code, status) => {
     if (code === 'bad_email' || code === 'bad_input') return 'wl.errEmail';
     if (code === 'consent_required') return 'wl.errConsent';
@@ -506,6 +549,11 @@ const DICT = {
     return 'wl.errServer';
   };
   waitlistForms.forEach((form) => {
+    // JS 초기화 후에만 커스텀 유효성 검증과 제출 버튼을 활성화(JS 비활성 시 GET 노출 방지)
+    form.noValidate = true;
+    const initBtn = form.querySelector('button[type="submit"]');
+    if (initBtn) initBtn.disabled = false;
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (waitlistInFlight) return;
@@ -523,7 +571,7 @@ const DICT = {
         statusBox.hidden = false;
       };
       const email = String(emailInput?.value || '').trim();
-      if (!EMAIL_RE.test(email)) {
+      if (!isValidEmail(email)) {
         showStatusKey('wl.errEmail', true);
         emailInput?.focus?.();
         return;
@@ -534,10 +582,7 @@ const DICT = {
         return;
       }
       waitlistInFlight = true;
-      waitlistButtons.forEach((btn) => {
-        btn.disabled = true;
-        btn.textContent = t['wl.submitting'];
-      });
+      setWaitlistBusy(true, t);
       if (statusBox) {
         statusBox.hidden = true;
         if (statusBox.dataset) delete statusBox.dataset.statusKey;
@@ -567,11 +612,7 @@ const DICT = {
         showStatusKey('wl.errServer', true);
       } finally {
         waitlistInFlight = false;
-        const latest = DICT[currentLang] || DICT.ko;
-        waitlistButtons.forEach((btn) => {
-          btn.disabled = false;
-          btn.textContent = latest['wl.submit'];
-        });
+        setWaitlistBusy(false, DICT[currentLang] || DICT.ko);
       }
     });
   });

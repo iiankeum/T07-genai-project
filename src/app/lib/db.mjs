@@ -151,6 +151,19 @@ CREATE TABLE IF NOT EXISTS trials(
   extra TEXT                            -- JSON: 소개 페이지 양식의 그 밖 칸(업종·하루 통화 수·지역·마케팅 동의 등)
 );
 
+CREATE TABLE IF NOT EXISTS waitlist(
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  lang TEXT NOT NULL DEFAULT 'ko',
+  source TEXT NOT NULL DEFAULT 'landing',
+  consent_at TEXT NOT NULL,
+  ip_hash TEXT,
+  processed INTEGER NOT NULL DEFAULT 0 CHECK(processed IN (0, 1)),
+  processed_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS waitlist_created ON waitlist(created_at);
+
 CREATE TABLE IF NOT EXISTS usage(
   day TEXT NOT NULL,
   kind TEXT NOT NULL,
