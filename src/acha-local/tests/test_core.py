@@ -528,6 +528,20 @@ class ServerKey(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_default_engine_is_this_pc(self):
+        """고르지 않았으면 이 PC 로 받아쓴다. 엔비디아 서버는 골랐을 때만(실제 통화가 서버로 가지 않게 · PR #140 리뷰)."""
+        from unittest import mock
+        from app import server
+        from glossary_stt import engine as eng
+        a = server.App.__new__(server.App)
+        with mock.patch.object(eng, "LITE", False):   # 아차(로컬)일 때. 라이트는 늘 서버다
+            for settings in ({}, {"engine": ""}, {"engine": "local"}, {"engine": "뭔가"}):
+                a.settings = settings
+                self.assertEqual(a.mode(), "local", settings)
+            a.settings = {"engine": "nvidia"}
+            self.assertEqual(a.mode(), "nvidia")
+        self.assertIn('{"engine": "local"', Path(server.__file__).read_text(encoding="utf-8"))
+
     def test_key_order(self):
         """내가 넣은 키 → 환경 변수 → 설치본에 든 키. 설치본 키는 가린 글자도 화면에 내지 않는다."""
         import os

@@ -58,7 +58,7 @@ async function refreshState() {
     if (S.page === 'settings') renderSettings();
   } catch (e) { $('#engineChip').textContent = '연결이 끊겼어요. 프로그램을 다시 여세요.'; $('#engineChip').className = 'chip bad'; }
 }
-const cloudMode = () => (S.state?.mode || 'nvidia') === 'nvidia';
+const cloudMode = () => (S.state?.mode || 'local') === 'nvidia';
 // 아차(라이트): 엔비디아 서버로만 받아쓴다. 이 PC 로 받아쓰기 · 모델 · 장치는 숨긴다.
 function applyEdition() {
   const lite = !!S.state?.lite;
