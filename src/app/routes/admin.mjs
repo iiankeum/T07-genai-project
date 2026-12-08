@@ -133,6 +133,111 @@ export function register(router) {
     return { ok: true, id: params.id };
   });
 
+  // 클라우드 웹 Waiting List 대기자 조회(검색·페이지네이션·전체 DB 집계) · 처리 표시 · 단건/일괄 파기
+  router.get('/api/admin/waitlist', ({ req, url }) => {
+    requireAdmin(req);
+    const d = globalDb();
+    const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 254);
+    const rawLimit = Number.parseInt(String(url.searchParams.get('limit') || '200'), 10);
+    const limitRows = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 1000) : 200;
+    const rawOffset = Number.parseInt(String(url.searchParams.get('offset') || '0'), 10);
+    const offsetRows = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+
+    const where = q ? 'WHERE email LIKE ?' : '';
+    const params = q ? [`%${q.replace(/[%_\\]/g, '\\$&')}%`] : [];
+    const escapeClause = q ? " ESCAPE '\\'" : '';
+    const rows = d.prepare(
+      `SELECT id, email, lang, source, consent_at, processed, processed_at, created_at FROM waitlist ${where}${escapeClause} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`,
+    ).all(...params, limitRows, offsetRows);
+    const filteredTotal = q
+      ? d.prepare(`SELECT COUNT(*) AS n FROM waitlist ${where}${escapeClause}`).get(...params).n
+      : d.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n;
+    const total = d.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n;
+    const waitlist = rows.map((r) => ({
+      id: r.id,
+      email: r.email,
+      lang: r.lang,
+      source: r.source,
+      consentAt: r.consent_at,
+      processed: Boolean(r.processed),
+      processedAt: r.processed_at,
+      createdAt: r.created_at,
+    }));
+    const countMap = (sql) => {
+      const out = {};
+      for (const r of d.prepare(sql).all()) out[r.k || '(없음)'] = r.n;
+      return out;
+    };
+    const byDay = {};
+    for (const r of d.prepare('SELECT created_at FROM waitlist').all()) {
+      const day = kstDay(new Date(r.created_at));
+      byDay[day] = (byDay[day] || 0) + 1;
+    }
+    return {
+      waitlist,
+      total,
+      filteredTotal,
+      limit: limitRows,
+      offset: offsetRows,
+      query: q,
+      counts: {
+        byLang: countMap('SELECT lang AS k, COUNT(*) AS n FROM waitlist GROUP BY lang'),
+        bySource: countMap('SELECT source AS k, COUNT(*) AS n FROM waitlist GROUP BY source'),
+        byDay,
+      },
+    };
+  });
+
+  router.patch('/api/admin/waitlist/:id', async ({ req, params }) => {
+    requireAdmin(req);
+    const body = await readJson(req, 1024);
+    if (typeof body.processed !== 'boolean' || Object.keys(body).some((k) => k !== 'processed')) {
+      throw new HttpError(400, 'invalid_processed', '처리 여부는 true 또는 false로 보내 주세요.');
+    }
+    const d = globalDb();
+    d.exec('BEGIN IMMEDIATE');
+    try {
+      const row = d.prepare('SELECT processed, processed_at FROM waitlist WHERE id = ?').get(params.id);
+      if (!row) throw new HttpError(404, 'not_found', '없는 대기자입니다.');
+      const changed = Boolean(row.processed) !== body.processed;
+      const processedAt = changed ? (body.processed ? nowIso() : null) : row.processed_at;
+      if (changed) {
+        d.prepare('UPDATE waitlist SET processed = ?, processed_at = ? WHERE id = ?').run(Number(body.processed), processedAt, params.id);
+        d.prepare('INSERT INTO audit_log(id, entity, entity_id, action, occurred_at) VALUES(?, ?, ?, ?, ?)')
+          .run(newId('audit'), 'waitlist', params.id, body.processed ? 'mark_processed' : 'unmark_processed', nowIso());
+      }
+      d.exec('COMMIT');
+      return { id: params.id, processed: body.processed, processedAt, changed };
+    } catch (err) { d.exec('ROLLBACK'); throw err; }
+  });
+
+  router.delete('/api/admin/waitlist/:id', ({ req, params }) => {
+    requireAdmin(req);
+    const r = globalDb().prepare('DELETE FROM waitlist WHERE id = ?').run(params.id);
+    if (!r.changes) throw new HttpError(404, 'not_found', '없는 대기자입니다.');
+    console.log('[admin] delete-waitlist');
+    return { ok: true, id: params.id };
+  });
+
+  // 보관 기간 만료 시 Waiting List 전체 일괄 파기
+  router.post('/api/admin/waitlist/purge', async ({ req }) => {
+    requireAdmin(req);
+    const body = await readJson(req, 1024);
+    if (body.confirm !== '전체파기') {
+      throw new HttpError(400, 'confirm_required', '확인 칸에 「전체파기」라고 적어야 일괄 파기합니다.');
+    }
+    const d = globalDb();
+    d.exec('BEGIN IMMEDIATE');
+    try {
+      const r = d.prepare('DELETE FROM waitlist').run();
+      d.prepare('INSERT INTO audit_log(id, entity, entity_id, action, occurred_at) VALUES(?, ?, ?, ?, ?)')
+        .run(newId('audit'), 'waitlist', 'all', 'purge_all', nowIso());
+      d.exec('COMMIT');
+      console.log('[admin] purge-waitlist');
+      return { ok: true, deleted: r.changes };
+    } catch (err) { d.exec('ROLLBACK'); throw err; }
+  });
+
   router.get('/api/admin/stats', ({ req }) => {
     requireAdmin(req);
     const d = db();
@@ -159,6 +264,7 @@ export function register(router) {
       },
       glossary: d.prepare('SELECT COUNT(*) AS n FROM glossary').get().n,
       trials: globalDb().prepare('SELECT COUNT(*) AS n FROM trials').get().n,
+      waitlist: globalDb().prepare('SELECT COUNT(*) AS n FROM waitlist').get().n,
       workspaces: accountDb().prepare('SELECT COUNT(*) AS n FROM workspaces').get().n,
       visits: visitStats(14),
       worker: workerStatus(),

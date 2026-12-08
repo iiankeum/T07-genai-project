@@ -1,4 +1,4 @@
-// 아차 다국어 서비스 소개 · 피칭 영상 랜딩 페이지 동작 (KO / EN / JA · CSP script-src 'self' 준수)
+// 아차 다국어 메인 랜딩 · 아차 라이트(.exe/.dmg) 다운로드 · Waiting List 동작 (KO / EN / JA · CSP script-src 'self' 준수)
 const CONFIG = {
   productName: '아차',
   contactUrl: 'https://www.instagram.com/acha_lab_/',
@@ -8,29 +8,71 @@ const CONFIG = {
 
 const DICT = {
   ko: {
-    pageTitle: '아차 — 전화 주문을 주문서와 원음 근거로',
+    pageTitle: '아차 — 아차 라이트 다운로드(.exe · .dmg) & 클라우드 웹 Waiting List',
     skip: '본문으로 건너뛰기',
+    'nav.download': '아차 라이트',
     'nav.video': '피칭 영상',
     'nav.features': '핵심 기능',
-    'nav.howto': '사용 방법',
-    'nav.start': '시작하기',
+    'nav.waitlist': 'Waiting List',
     'cta.login': '로그인',
-    'cta.signupShort': '무료 시작',
-    'cta.googleOneSec': 'Google로 1초 만에 시작하기',
-    'cta.startFree': '10초 만에 무료 가입하기',
-    'cta.loginAccount': '로그인',
+    'cta.downloadShort': '무료 다운로드',
+    'cta.loginAccount': '기존 계정 로그인',
     'cta.watchPitch': '▶ 30초 피칭 영상 보기',
-    'cta.createWorkspace': '지금 내 매장 작업공간 만들기',
-    'cta.signupBig': '무료 회원가입하고 바로 시작',
     'cta.trialInquiry': '도입 문의 · 무료 체험 신청',
     'cta.openWorkspace': '내 작업공간 열기',
     'cta.switchWorkspace': '작업공간 선택',
-    'hero.eyebrow': '자동차 부품 · 정비 실무 AI 전화 주문 워크스페이스',
-    'hero.title': '걸려온 주문 전화,<br>놓치지 않고 주문서와 원음 근거로.',
-    'hero.sub': '앞범퍼·뒷범퍼 오주문 분쟁부터 밀린 콜백, 현장 은어까지. 녹음만 올리면 AI가 주문 카드와 타임스탬프 원음 근거를 즉시 정리합니다.',
-    'trust.instant': '가입 즉시 내 작업공간 생성',
-    'trust.private': '가짜 데이터 없는 매장 전용 DB',
+    'hero.eyebrow': '아차 데스크톱 & 라이트 v0.2.1 · Windows (.exe) · macOS (.dmg)',
+    'hero.title': 'PC 앱으로 지금 바로.<br>클라우드 웹은 Waiting\u00a0List로.',
+    'hero.sub': '실제 통화 녹음을 외부 전송 없이 내 PC에서 바로 받아쓰는 오프라인 설치본과 17MB 시연용 아차 라이트를 무료로 다운로드하세요. 팀 클라우드 웹은 이메일을 남겨주시면 순차 초대해 드립니다.',
+    'dl.winFullTitle': 'Windows 다운로드 (.exe)',
+    'dl.winFullMeta': '오프라인 v0.2.1 · 71MB · 첫 실행 814MB 모델 1회 다운로드',
+    'dl.macTitle': 'macOS 다운로드 (.dmg)',
+    'dl.macMeta': 'Apple Silicon(M1–M4) 전용 · 84MB · 첫 실행 814MB 모델 1회 다운로드',
+    'dl.recommended': '내 PC 추천',
+    'dl.winLiteLink': '아차 라이트 경량판 (17MB · .exe · NVIDIA API 키 필요 · 시연용)',
+    'dl.compareLink': '버전 비교 & 설치 안내',
+    'dl.winFullShort': 'Windows 오프라인 (.exe)',
+    'dl.macShort': 'macOS 다운로드 (.dmg)',
+    'wl.kicker': 'CLOUD WEB WAITING LIST',
+    'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
+    'wl.heroDesc': '팀 클라우드 웹 워크스페이스를 써보고 싶다면 이메일을 남겨주세요. 순차 오픈 시 가장 먼저 초대해 드립니다.',
+    'wl.emailLabel': '이메일 주소',
+    'wl.placeholder': '이메일 주소를 입력하세요 (예: owner@shop.co.kr)',
+    'wl.submit': 'Waiting List 등록',
+    'wl.submitting': '등록 중…',
+    'wl.consentText': '출시 안내 수신을 위한 이메일 수집에 동의합니다.',
+    'wl.errEmail': '올바른 이메일 주소를 입력해 주세요.',
+    'wl.errConsent': '안내 수신을 위한 이메일 수집 동의에 체크해 주세요.',
+    'wl.errRateLimit': '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    'wl.errServer': '등록을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    'wl.success': 'Waiting List 등록이 완료되었습니다! 클라우드 웹 오픈 시 입력하신 이메일로 가장 먼저 안내드리겠습니다.',
+    'trust.lite': '아차 라이트 회원가입 없이 즉시 다운로드',
+    'trust.glossary': '155개 자동차 부품 기본 단어장 기본 탑재',
     'trust.multilang': '한국어 · English · 日本語 지원',
+    'lite.title': '내 PC에서 바로 쓰는 아차 라이트,<br>Windows(.exe) · macOS(.dmg) 바로 받기',
+    'lite.sub': '오프라인 풀버전은 첫 실행 시 814MB 로컬 음성 모델을 1회 내려받은 뒤 외부 전송 없이 동작하며, 17MB 아차 라이트는 사용자 NVIDIA API 키로 시연·테스트할 수 있습니다.',
+    'lite.releaseNotes': 'v0.2.1 릴리스 노트',
+    'lite.c1.title': '아차 로컬 풀버전 (실제 통화 권장)',
+    'lite.c1.desc': '실제 고객 통화 녹음을 외부로 보내지 않고 내 PC에서 100% 오프라인으로 받아씁니다. 첫 실행 시 814MB 음성 모델을 1회 자동 다운로드합니다(관리자 권한 불필요).',
+    'lite.c1.btn': 'Windows 오프라인 (.exe) 받기',
+    'lite.c2.title': '아차 macOS 오프라인 설치 이미지',
+    'lite.c2.desc': 'Apple Silicon Mac(M1~M4) 전용 오프라인 디스크 이미지입니다(Intel Mac 미지원). 첫 실행 시 814MB 모델을 1회 내려받은 뒤 155개 단어장과 오프라인으로 동작합니다.',
+    'lite.c2.btn': 'macOS 설치본 (.dmg) 받기',
+    'lite.c3.title': '아차 라이트 경량판 (시연·테스트용)',
+    'lite.c3.desc': '내장 모델 없이 17MB로 가볍게 설치해 사용자 NVIDIA API 키로 받아쓰는 시연용 버전입니다. 음성이 외부로 전송되므로 가짜 녹음·테스트에만 사용하세요.',
+    'lite.c3.btn': 'Windows 라이트 (.exe) 받기',
+    'lite.h1.t': '155개 자동차 기본 단어장',
+    'lite.h1.d': '쇼바·미미·앗세이 등 현장말과 표준 부품명 기본 탑재',
+    'lite.h2.t': '녹음 여러 개 한 번에 처리',
+    'lite.h2.d': '쌓인 통화 파일을 순서대로 일괄 받아쓰기 및 낱말 후보 탐색',
+    'lite.h3.t': '단어 클릭 즉시 원음 재생',
+    'lite.h3.d': '의심되는 단어를 누르면 그 발화 시점부터 바로 재청취',
+    'lite.h4.t': '구형 PC · 814MB 경량 모델',
+    'lite.h4.d': '그래픽카드 없는 PC에서도 빠르게 동작하는 경량화 모델 지원',
+    'lite.installNote': '설치 참고: Windows에서 「PC 보호」 창이 뜨면 ‘추가 정보 → 실행’을 눌러주세요. macOS 테스트본은 Apple 첫 실행 안내(시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기)에 따라 실행할 수 있습니다.',
+    'video.kicker': '30-SECOND PRODUCT FILM',
+    'video.heading': '30초 만에 보는 아차 워크스페이스',
+    'video.subheading': '분쟁 증거 10초 탐색, A-B 구간 반복, 운영 현황 대시보드, AI 확인 문자 초안까지 한눈에 확인하세요.',
     'video.caption': '아차 30초 피칭 영상 재생하기 (소리 켜짐)',
     'metrics.m1.val': '최대 20건 일괄 분석',
     'metrics.m1.desc': '수십 개 녹음 속에서 힌트 한 줄로 분쟁 통화와 발화 시점 즉시 탐색',
@@ -51,7 +93,7 @@ const DICT = {
     'pain.a3': '운영 현황 대시보드가 30분 이상 지연된 콜백·출고 진행률·오출고 위험을 자동 경보',
     'feat.kicker': 'CORE CAPABILITIES',
     'feat.title': '현장 실무자가 매일 쓰는 6가지 핵심 기능',
-    'feat.sub': '부품 대리점·정비공장 실무 워크플로에 맞춰 설계된 모든 기능을 로그인 즉시 사용할 수 있습니다.',
+    'feat.sub': '부품 대리점·정비공장 실무 워크플로에 맞춰 설계된 아차 클라우드 웹과 아차 라이트 핵심 기능입니다.',
     'feat.f1.title': '대량 업로드 & 분쟁 증거 찾기',
     'feat.f1.desc': '녹음 파일 최대 20개를 한 번에 올리고 힌트를 입력하면, 차종·부품 동의어와 앞/뒤·좌/우 반대 발화까지 찾아내 원음 시점과 응대용 증거 문구를 바로 복사합니다.',
     'feat.f1.tag': '오주문 분쟁 10초 대응',
@@ -71,47 +113,89 @@ const DICT = {
     'feat.f6.desc': '우측 상시 AI 에이전트가 통화 요약, 재확인 질문, 고객 안내 문자 초안과 오늘의 할일을 원음 근거와 함께 즉시 작성해 드립니다.',
     'feat.f6.tag': '근거 없는 추측 차단',
     'howto.kicker': 'HOW IT WORKS',
-    'howto.title': '설치 없이 4단계로 바로 시작하는 사용 방법',
-    'howto.sub': '복잡한 도입 절차 없이 웹 브라우저에서 가입하고 녹음 파일을 올리기만 하면 됩니다.',
-    'howto.s1.title': '30초 회원가입 & 매장 생성',
-    'howto.s1.desc': '이메일(또는 Google)로 가입하고 매장 이름을 입력하면, 가짜 데이터가 전혀 없는 내 매장 전용 비공개 작업공간이 즉시 열립니다.',
-    'howto.s2.title': '실시간 녹음 또는 대량 업로드',
-    'howto.s2.desc': '통화 중 바로 받아쓰거나, 휴대폰·녹음기에 쌓인 mp3/m4a/wav 파일을 최대 20개까지 한 번에 끌어다 올립니다.',
-    'howto.s3.title': '주문 카드 확인 & 구간 반복',
-    'howto.s3.desc': '자동 정리된 차종·부품·수량을 확인하고, 분쟁이나 애매한 발음은 힌트 검색과 A-B 구간 반복으로 원음을 즉시 검증합니다.',
-    'howto.s4.title': '출고 확정 & 운영 현황 점검',
-    'howto.s4.desc': '확정·출고 처리 후 운영 현황 대시보드와 캘린더에서 30분+ 콜백 지연과 긴급 납기를 누락 없이 관리합니다.',
-    'final.title': '오늘 걸려온 주문 전화부터<br>확실한 원음 근거로 남기세요.',
-    'final.sub': '가입 즉시 비공개 작업공간이 생성됩니다. 팀원 초대, 용어팩 설치, 분쟁 녹음 찾기까지 지금 바로 써보세요.',
-    'final.note': '별도 프로그램 설치 불필요 · PC·모바일 브라우저 지원 · 언제든 데이터 JSON 내보내기 가능',
+    'howto.title': '지금 바로 시작하는 4단계 사용 방법',
+    'howto.sub': '아차 라이트는 지금 바로 PC에 설치하고, 팀 클라우드 웹은 Waiting List로 우선 초대를 받으세요.',
+    'howto.s1.title': '아차 라이트 설치 (.exe · .dmg)',
+    'howto.s1.desc': '회원가입 없이 Windows(.exe) 또는 macOS(.dmg) 설치 파일을 내려받아 바로 실행합니다.',
+    'howto.s2.title': '녹음 파일 일괄 넣기',
+    'howto.s2.desc': '휴대폰·녹음기에 쌓인 mp3/m4a/wav 파일을 여러 개 한 번에 끌어다 놓고 단어장을 선택합니다.',
+    'howto.s3.title': '단어장 교정 & 원음 즉시 확인',
+    'howto.s3.desc': '155개 자동차 기본 단어장이 현장말을 교정하고, 의심되는 단어를 클릭하면 그 시점 원음을 바로 재생합니다.',
+    'howto.s4.title': '팀 클라우드 웹 Waiting List',
+    'howto.s4.desc': '팀 단위 주문 카드·대시보드·AI 에이전트가 필요하면 이메일만 남겨 우선 오픈 초대를 받으세요.',
+    'final.title': '팀 클라우드 웹 오픈 소식을<br>가장 먼저 받아보세요.',
+    'final.sub': '이메일만 등록해 두시면 클라우드 웹 워크스페이스 초대 링크를 순차 발송해 드립니다. 기다리는 동안 아차 라이트(.exe · .dmg)는 지금 바로 쓰실 수 있습니다.',
+    'final.note': 'Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다.',
     'footer.copy': '자동차 부품·정비 실무 전화 주문 AI 워크스페이스',
     'footer.privacy': '개인정보 처리방침',
     'footer.trial': '무료 체험 신청',
   },
   en: {
-    pageTitle: 'Ahcha — Turn Phone Orders Into Verified Order Cards & Audio Proof',
+    pageTitle: 'Ahcha — Download Ahcha Lite (.exe · .dmg) & Cloud Web Waiting List',
     skip: 'Skip to main content',
+    'nav.download': 'Ahcha Lite',
     'nav.video': 'Pitch Video',
     'nav.features': 'Features',
-    'nav.howto': 'How It Works',
-    'nav.start': 'Get Started',
+    'nav.waitlist': 'Waiting List',
     'cta.login': 'Log In',
-    'cta.signupShort': 'Start Free',
-    'cta.googleOneSec': 'Continue with Google (1s)',
-    'cta.startFree': 'Sign Up Free (10s)',
+    'cta.downloadShort': 'Download Free',
     'cta.loginAccount': 'Log In',
     'cta.watchPitch': '▶ Watch 30s Pitch Video',
-    'cta.createWorkspace': 'Create Your Shop Workspace Now',
-    'cta.signupBig': 'Sign Up Free & Launch Now',
     'cta.trialInquiry': 'Enterprise / Pilot Inquiry',
-    'cta.openWorkspace': 'Open My Workspace',
+    'cta.openWorkspace': 'Open Workspace',
     'cta.switchWorkspace': 'Workspaces',
-    'hero.eyebrow': 'AI Phone-Order Workspace for Auto Parts & Repair Shops',
-    'hero.title': 'Every phone order captured<br>with timestamped audio proof.',
-    'hero.sub': 'End front-vs-rear bumper disputes, missed callbacks, and shop-slang mistakes. Drop in call recordings and get structured order cards with exact audio evidence in seconds.',
-    'trust.instant': 'Instant private workspace on signup',
-    'trust.private': 'Zero dummy data — dedicated shop DB',
+    'hero.eyebrow': 'Ahcha Desktop & Lite v0.2.1 · Windows (.exe) · macOS (.dmg)',
+    'hero.title': 'Start on Desktop Now.<br>Join the Cloud Web Waiting\u00a0List.',
+    'hero.sub': 'Download the 100% offline Windows/macOS installer to keep real customer calls on your PC, or grab the 17MB Ahcha Lite build for API-backed demos. Leave your email for team Cloud Web early access.',
+    'dl.winFullTitle': 'Download for Windows (.exe)',
+    'dl.winFullMeta': 'Offline v0.2.1 · 71MB · One-time 814MB model on first run',
+    'dl.macTitle': 'Download for macOS (.dmg)',
+    'dl.macMeta': 'Apple Silicon (M1–M4) only · 84MB · One-time 814MB model on first run',
+    'dl.recommended': 'For your OS',
+    'dl.winLiteLink': 'Ahcha Lite (17MB · .exe · Requires NVIDIA API key · Demo)',
+    'dl.compareLink': 'Compare builds & install guide',
+    'dl.winFullShort': 'Windows Offline (.exe)',
+    'dl.macShort': 'macOS Download (.dmg)',
+    'wl.kicker': 'CLOUD WEB WAITING LIST',
+    'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
+    'wl.heroDesc': 'Want the full Cloud Web workspace for your team? Drop your email and we will invite you first as seats open.',
+    'wl.emailLabel': 'Email address',
+    'wl.placeholder': 'Enter your email (e.g., owner@shop.com)',
+    'wl.submit': 'Join Waiting List',
+    'wl.submitting': 'Joining…',
+    'wl.consentText': 'I agree to email collection for early access launch updates.',
+    'wl.errEmail': 'Please enter a valid email address.',
+    'wl.errConsent': 'Please check the consent box to join the waiting list.',
+    'wl.errRateLimit': 'Too many requests. Please try again in a moment.',
+    'wl.errServer': 'Could not register right now. Please try again shortly.',
+    'wl.success': 'You are on the Waiting List! We will notify you first at your email when Cloud Web opens.',
+    'trust.lite': 'Instant Ahcha Lite download — no signup',
+    'trust.glossary': '155 built-in auto parts glossary terms',
     'trust.multilang': 'Korean · English · Japanese UI',
+    'lite.title': 'Run Ahcha Lite on Your PC Today,<br>Direct Windows (.exe) & macOS (.dmg)',
+    'lite.sub': 'Offline builds download an 814MB local model once on first launch and transcribe 100% on-device thereafter. The 17MB Ahcha Lite build requires your NVIDIA API key for synthetic demos.',
+    'lite.releaseNotes': 'v0.2.1 Release Notes',
+    'lite.c1.title': 'Ahcha Local Full (Recommended for Real Calls)',
+    'lite.c1.desc': 'Keeps real customer recordings 100% on your PC with zero external audio upload. Downloads an 814MB local model once on first run (no admin needed).',
+    'lite.c1.btn': 'Download Windows Offline (.exe)',
+    'lite.c2.title': 'Ahcha macOS Offline Image (.dmg)',
+    'lite.c2.desc': 'Native Apple Silicon (M1–M4) offline disk image (Intel Macs not supported). Downloads an 814MB local model once on first run, then runs fully offline.',
+    'lite.c2.btn': 'Download macOS (.dmg)',
+    'lite.c3.title': 'Ahcha Lite (17MB Demo / API Build)',
+    'lite.c3.desc': 'Ultra-lightweight 17MB installer requiring your NVIDIA API key (uploads audio externally). Use only with synthetic or demo recordings.',
+    'lite.c3.btn': 'Download Windows Lite (.exe)',
+    'lite.h1.t': '155 Auto-Parts Glossary Terms',
+    'lite.h1.d': 'Preloaded field slang & standardized OEM part names',
+    'lite.h2.t': 'Batch Multi-File Transcription',
+    'lite.h2.d': 'Drop multiple recordings at once with candidate keyword hints',
+    'lite.h3.t': 'Click Any Word to Play Audio',
+    'lite.h3.d': 'Jump straight to the exact spoken timestamp to verify numbers',
+    'lite.h4.t': '814MB Fast Model for Older PCs',
+    'lite.h4.d': 'Optimized single-pass mode for non-GPU counter desktops',
+    'lite.installNote': 'Install note: On Windows SmartScreen, click "More info → Run anyway". On macOS unsigned preview builds, allow once via System Settings → Privacy & Security.',
+    'video.kicker': '30-SECOND PRODUCT FILM',
+    'video.heading': 'See Ahcha Workspace in 30 Seconds',
+    'video.subheading': '10-second dispute evidence search, precision A-B audio loop, live operations dashboard, and AI confirmation drafts.',
     'video.caption': 'Play Ahcha 30-Second Pitch Video (Sound On)',
     'metrics.m1.val': 'Batch Upload up to 20 Calls',
     'metrics.m1.desc': 'Type one hint to pinpoint the disputed recording and exact timestamp across dozens of files',
@@ -132,7 +216,7 @@ const DICT = {
     'pain.a3': 'Operations Dashboard flags callbacks delayed 30+ min, urgent shipments, and mis-shipment disputes automatically',
     'feat.kicker': 'CORE CAPABILITIES',
     'feat.title': '6 production tools built for real counter staff',
-    'feat.sub': 'Designed around auto parts dealers and repair shops — ready to use the moment you sign up.',
+    'feat.sub': 'Designed around auto parts dealers and repair shops across both Ahcha Lite and Cloud Web.',
     'feat.f1.title': 'Batch Upload & Dispute Evidence Finder',
     'feat.f1.desc': 'Upload up to 20 recordings at once with a hint. Detects synonyms and opposite-side contradictions (front/rear, left/right), jumping straight to the spoken timestamp.',
     'feat.f1.tag': 'Resolve disputes in 10 sec',
@@ -152,47 +236,89 @@ const DICT = {
     'feat.f6.desc': 'Generate concise call summaries, follow-up checklists, and customer confirmation texts directly grounded in verified call transcripts.',
     'feat.f6.tag': 'Strictly evidence-grounded',
     'howto.kicker': 'HOW IT WORKS',
-    'howto.title': 'Go live in 4 simple steps — no install required',
-    'howto.sub': 'Sign up right in your browser, create your private shop workspace, and start organizing real orders immediately.',
-    'howto.s1.title': 'Sign Up & Name Your Shop (30s)',
-    'howto.s1.desc': 'Register with email (or Google) and enter your shop name to launch a clean, private workspace with zero dummy calls.',
-    'howto.s2.title': 'Record Live or Batch Upload',
-    'howto.s2.desc': 'Transcribe calls live or drag-and-drop up to 20 mp3/m4a/wav recordings at once with an optional search hint.',
-    'howto.s3.title': 'Verify Order Cards & Loop Audio',
-    'howto.s3.desc': 'Review extracted vehicle, parts, and due dates — use hint search and A-B loop to double-check any unclear phrase.',
-    'howto.s4.title': 'Ship & Track Live Operations',
-    'howto.s4.desc': 'Confirm shipments and monitor overdue callbacks, urgent deadlines, and return disputes from the Operations Dashboard.',
-    'final.title': 'Turn today’s phone orders into<br>airtight records and audio proof.',
-    'final.sub': 'Your private workspace is provisioned instantly upon signup. Invite teammates, install glossary packs, and verify calls today.',
-    'final.note': 'No desktop installer needed · Works on PC & mobile browsers · Full JSON data export anytime',
+    'howto.title': 'Get started in 4 simple steps',
+    'howto.sub': 'Download Ahcha Lite on desktop immediately, and reserve your Cloud Web seat via the Waiting List.',
+    'howto.s1.title': 'Install Ahcha Lite (.exe · .dmg)',
+    'howto.s1.desc': 'Download the Windows (.exe) or macOS (.dmg) installer and launch right away with zero account friction.',
+    'howto.s2.title': 'Drop Multiple Call Recordings',
+    'howto.s2.desc': 'Drag in mp3/m4a/wav recordings together and pick the built-in auto-parts glossary.',
+    'howto.s3.title': 'Verify Words & Original Audio',
+    'howto.s3.desc': '155 shop terms auto-correct slang, and clicking any word plays the exact audio timestamp.',
+    'howto.s4.title': 'Join Cloud Web Waiting List',
+    'howto.s4.desc': 'Leave your email for team order cards, SLA dashboard, and AI agent cloud access.',
+    'final.title': 'Be first in line for<br>Ahcha Cloud Web.',
+    'final.sub': 'Join the waiting list with just your email. While you wait, download Ahcha Lite (.exe · .dmg) and start transcribing today.',
+    'final.note': 'Offline Windows 10/11 (.exe) and Apple Silicon macOS (.dmg) builds download an 814MB local model once on first launch.',
     'footer.copy': 'AI Phone-Order Workspace for Auto Parts & Repair Operations',
     'footer.privacy': 'Privacy Policy',
     'footer.trial': 'Request Pilot',
   },
   ja: {
-    pageTitle: 'アチャ(Ahcha) — 電話注文を注文書と音声根拠へ自動整理',
+    pageTitle: 'アチャ(Ahcha) — アチャライト無料ダウンロード(.exe・.dmg) & ウェイティングリスト',
     skip: '本文へスキップ',
+    'nav.download': 'アチャライト',
     'nav.video': 'ピッチ動画',
     'nav.features': '主な機能',
-    'nav.howto': '使い方',
-    'nav.start': 'はじめる',
+    'nav.waitlist': 'Waiting List',
     'cta.login': 'ログイン',
-    'cta.signupShort': '無料で始める',
-    'cta.googleOneSec': 'Googleで1秒スタート',
-    'cta.startFree': '10秒で無料登録',
-    'cta.loginAccount': 'ログイン',
+    'cta.downloadShort': '無料ダウンロード',
+    'cta.loginAccount': '既存アカウントログイン',
     'cta.watchPitch': '▶ 30秒ピッチ動画を見る',
-    'cta.createWorkspace': '今すぐ店舗ワークスペースを作成',
-    'cta.signupBig': '無料会員登録してすぐ開始',
     'cta.trialInquiry': '導入相談・トライアル申請',
-    'cta.openWorkspace': 'マイワークスペースを開く',
+    'cta.openWorkspace': 'ワークスペースを開く',
     'cta.switchWorkspace': 'ワークスペース切替',
-    'hero.eyebrow': '自動車部品・整備現場のための AI 電話注文ワークスペース',
-    'hero.title': 'かかってきた注文電話を、<br>注文書と音声根拠として即座に整理。',
-    'hero.sub': '前後バンパーの誤発注トラブルから折り返し漏れ、現場用語まで。録音を入れるだけで注文カードと発言タイムスタンプが数秒で完成します。',
-    'trust.instant': '登録直後に専用ワークスペース作成',
-    'trust.private': 'ダミーデータなしの完全専用DB',
+    'hero.eyebrow': 'アチャ デスクトップ & ライト v0.2.1 · Windows (.exe) · macOS (.dmg)',
+    'hero.title': 'PCアプリは今すぐ無料で。<br>クラウドWebはWaiting\u00a0Listへ。',
+    'hero.sub': '実際の通話録音を外部送信せずPC内で完結するオフライン版と、17MBの試用向けアチャライトを無料配布中です。チーム向けクラウドWebはメール登録で順次ご案内します。',
+    'dl.winFullTitle': 'Windows ダウンロード (.exe)',
+    'dl.winFullMeta': 'オフライン v0.2.1 · 71MB · 初回起動時に814MBモデル1回取得',
+    'dl.macTitle': 'macOS ダウンロード (.dmg)',
+    'dl.macMeta': 'Apple Silicon(M1–M4)専用 · 84MB · 初回814MBモデル1回取得',
+    'dl.recommended': 'お使いのOS向け',
+    'dl.winLiteLink': 'アチャライト軽量版 (17MB · .exe · NVIDIA APIキー必要 · デモ用)',
+    'dl.compareLink': 'バージョン比較・インストール案内',
+    'dl.winFullShort': 'Windows オフライン (.exe)',
+    'dl.macShort': 'macOS ダウンロード (.dmg)',
+    'wl.kicker': 'CLOUD WEB WAITING LIST',
+    'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
+    'wl.heroDesc': 'チーム用クラウドWebワークスペースをご希望の方はメールアドレスをご登録ください。公開時に優先招待いたします。',
+    'wl.emailLabel': 'メールアドレス',
+    'wl.placeholder': 'メールアドレスを入力 (例: owner@shop.jp)',
+    'wl.submit': 'Waiting List 登録',
+    'wl.submitting': '登録中…',
+    'wl.consentText': '公開案内の配信に向けたメールアドレス収集に同意します。',
+    'wl.errEmail': '正しいメールアドレスを入力してください。',
+    'wl.errConsent': 'ご案内受信のための同意チェックを入れてください。',
+    'wl.errRateLimit': 'リクエストが多すぎます。しばらくしてからお試しください。',
+    'wl.errServer': '登録に失敗しました。しばらくしてからお試しください。',
+    'wl.success': 'Waiting List への登録が完了しました！クラウドWeb公開時に優先してご案内いたします。',
+    'trust.lite': '会員登録なしでアチャライト即ダウンロード',
+    'trust.glossary': '自動車部品 155語の基本辞書を標準搭載',
     'trust.multilang': '한국어 · English · 日本語 対応',
+    'lite.title': 'PCですぐ使えるアチャライト、<br>Windows(.exe)・macOS(.dmg)を今すぐ取得',
+    'lite.sub': 'オフライン完全版は初回起動時に814MBの音声モデルを1回取得後、外部送信なしで動作します。17MBのアチャライト版はNVIDIA APIキー設定によるデモ試用向けです。',
+    'lite.releaseNotes': 'v0.2.1 リリースノート',
+    'lite.c1.title': 'アチャローカル完全版 (実通話におすすめ)',
+    'lite.c1.desc': '実際の顧客通話を外部へ送らずPC内で100%オフライン文字起こしします。初回起動時に814MBモデルを1回自動取得します（管理者権限不要）。',
+    'lite.c1.btn': 'Windows オフライン (.exe) を取得',
+    'lite.c2.title': 'アチャ macOS オフライン版 (.dmg)',
+    'lite.c2.desc': 'Apple Silicon Mac(M1〜M4)専用のオフラインイメージです（Intel Mac非対応）。初回起動時に814MBモデルを1回取得後、完全オフラインで動作します。',
+    'lite.c2.btn': 'macOS インストーラー (.dmg) を取得',
+    'lite.c3.title': 'アチャライト軽量版 (デモ・API試用向け)',
+    'lite.c3.desc': 'ローカルモデルを含まない17MB版。ご自身のNVIDIA APIキーが必要で外部へ音声送信されるため、合成音声・デモ検証専用としてお使いください。',
+    'lite.c3.btn': 'Windows 軽量版 (.exe) を取得',
+    'lite.h1.t': '自動車部品 155語の基本辞書',
+    'lite.h1.d': '現場俗語と標準部品名を最初から内蔵',
+    'lite.h2.t': '複数録音の一括文字起こし',
+    'lite.h2.d': '溜まった録音をまとめて処理し検索候補を自動提示',
+    'lite.h3.t': '単語クリックで該当音声を再生',
+    'lite.h3.d': '気になる単語を押すだけで発言秒数から即聞き直し',
+    'lite.h4.t': '旧型PC向け 814MB軽量モデル',
+    'lite.h4.d': 'GPUなしの店舗PCでも高速動作する最適化モデル',
+    'lite.installNote': 'インストール案内: Windowsの保護画面が出た場合は「詳細情報 → 実行」を選択してください。macOSテスト版は「システム設定 → プライバシーとセキュリティ」から初回許可してください。',
+    'video.kicker': '30-SECOND PRODUCT FILM',
+    'video.heading': '30秒でわかるアチャワークスペース',
+    'video.subheading': '10秒証拠通話検索、A-B区間リピート、店舗運営ダッシュボード、AI確認メッセージ作成まで一覧できます。',
     'video.caption': 'アチャ 30秒ピッチ動画を再生（音声オン）',
     'metrics.m1.val': '最大20件の一括解析',
     'metrics.m1.desc': '大量の録音からヒント一言でトラブル通話と発言箇所を即特定',
@@ -213,7 +339,7 @@ const DICT = {
     'pain.a3': '運営ダッシュボードが30分超の折り返し遅延・出荷進捗・誤出荷リスクを自動アラート',
     'feat.kicker': 'CORE CAPABILITIES',
     'feat.title': '現場スタッフが毎日使う6つの実務機能',
-    'feat.sub': '部品商・整備工場のワークフローに最適化した全機能をログイン後すぐにご利用いただけます。',
+    'feat.sub': '部品商・整備工場のワークフローに最適化したアチャクラウドWebとアチャライトの主要機能です。',
     'feat.f1.title': '一括アップロード & 証拠通話検索',
     'feat.f1.desc': '最大20件の録音をまとめて投入しヒントを入力すると、類義語や前後・左右の逆発言まで検出し、該当秒数の再生と顧客向け証拠文コピーが可能です。',
     'feat.f1.tag': '誤発注トラブルを10秒で確認',
@@ -233,19 +359,19 @@ const DICT = {
     'feat.f6.desc': '画面右側のAIエージェントが通話要約、再確認リスト、顧客向け案内文の下書きを音声根拠付きで瞬時に生成します。',
     'feat.f6.tag': '根拠のない推測を防止',
     'howto.kicker': 'HOW IT WORKS',
-    'howto.title': 'インストール不要、4ステップですぐ開始',
-    'howto.sub': 'ブラウザで会員登録して録音ファイルをドラッグ＆ドロップするだけで使い始められます。',
-    'howto.s1.title': '30秒で会員登録 & 店舗作成',
-    'howto.s1.desc': 'メール（またはGoogle）で登録し店舗名を入力すると、ダミーデータ0件の専用ワークスペースが即座に開きます。',
-    'howto.s2.title': 'リアルタイム録音 / 一括アップロード',
-    'howto.s2.desc': '通話中のリアルタイム文字起こし、またはmp3/m4a/wav録音ファイル最大20件の一括アップロードに対応します。',
-    'howto.s3.title': '注文カード確認 & 区間リピート検証',
-    'howto.s3.desc': '抽出された車種・部品・数量を確認し、聞き取りづらい箇所はヒント検索とA-Bリピートで音声を即確認します。',
-    'howto.s4.title': '出荷確定 & 運営状況チェック',
-    'howto.s4.desc': '確定・出荷後は運営ダッシュボードとカレンダーで30分超の遅延や至急納期を漏れなく管理します。',
-    'final.title': '今日の注文電話から、<br>確かな音声根拠として残しましょう。',
-    'final.sub': '登録と同時に非公開ワークスペースが開設されます。チーム招待・用語パック導入・証拠検索を今すぐお試しください。',
-    'final.note': 'アプリインストール不要 · PC/スマホブラウザ対応 · いつでもJSONデータ出力可能',
+    'howto.title': '今すぐ始められる4ステップ',
+    'howto.sub': 'アチャライトは今すぐPCに導入し、チーム用クラウドWebはWaiting Listで優先招待を受けられます。',
+    'howto.s1.title': 'アチャライト導入 (.exe・.dmg)',
+    'howto.s1.desc': '会員登録なしでWindows(.exe)またはmacOS(.dmg)インストーラーを取得してすぐ起動できます。',
+    'howto.s2.title': '録音ファイルを一括投入',
+    'howto.s2.desc': 'mp3/m4a/wav録音ファイルを複数まとめてドラッグ＆ドロップし、用語辞書を選びます。',
+    'howto.s3.title': '辞書補正 & 音声根拠を即確認',
+    'howto.s3.desc': '155語の自動車基本辞書が現場用語を補正し、単語クリックで該当箇所の音声をすぐ再生できます。',
+    'howto.s4.title': 'クラウドWeb Waiting List',
+    'howto.s4.desc': 'チーム向け注文カード・ダッシュボード・AIエージェントをご希望の方はメール登録で優先招待をお届けします。',
+    'final.title': 'チーム向けクラウドWebの公開を<br>いち早くお届けします。',
+    'final.sub': 'メールアドレスをご登録いただくと順次ご招待いたします。お待ちの間、アチャライト(.exe・.dmg)は今すぐ無料でご利用いただけます。',
+    'final.note': 'Windows 10/11(.exe)・Apple Silicon macOS(.dmg)オフライン版は初回起動時に814MBの音声モデルを1回取得します。',
     'footer.copy': '自動車部品・整備現場のための AI 電話注文ワークスペース',
     'footer.privacy': 'プライバシーポリシー',
     'footer.trial': '導入相談・トライアル',
@@ -285,22 +411,49 @@ const DICT = {
     return 'ko';
   }
 
+  async function detectRecommendedOs() {
+    if (typeof navigator === 'undefined') return null;
+    const ua = String(navigator.userAgent || navigator.platform || '');
+    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+      try {
+        const hints = await navigator.userAgentData.getHighEntropyValues(['architecture', 'platform']);
+        const platform = String(hints?.platform || navigator.userAgentData.platform || '');
+        const arch = String(hints?.architecture || '').toLowerCase();
+        if (/^win/i.test(platform)) return 'win';
+        // Apple Silicon 전용 DMG이므로 ARM 아키텍처가 확실할 때만 추천 표시(Intel Mac 오추천 방지)
+        if (/^mac/i.test(platform)) return arch === 'arm' ? 'mac' : null;
+      } catch { /* fallback below */ }
+    }
+    if (/Win|Windows/i.test(ua)) return 'win';
+    return null;
+  }
+
   let currentLang = detectLang();
   let signedInAccount = null;
+  let waitlistInFlight = false;
+
+  async function highlightVisitorOs() {
+    const os = await detectRecommendedOs();
+    $$('[data-os-card]').forEach((el) => {
+      el.classList.toggle('is-recommended', Boolean(os) && el.dataset.osCard === os);
+    });
+    $$('[data-os-badge]').forEach((el) => {
+      el.hidden = !os || el.dataset.osBadge !== os;
+    });
+    $$('[data-os-tile]').forEach((el) => {
+      el.classList.toggle('is-recommended', Boolean(os) && el.dataset.osTile === os);
+    });
+  }
 
   function applyAuthCtas() {
     if (!signedInAccount?.user) return;
     const t = DICT[currentLang] || DICT.ko;
     const hasWorkspace = Boolean(signedInAccount.access && !signedInAccount.access.demo);
-    const primaryHref = hasWorkspace ? '/#/' : '/workspaces';
-    const primaryLabel = hasWorkspace ? t['cta.openWorkspace'] : t['cta.switchWorkspace'];
-    $$('[data-auth-primary]').forEach((el) => {
-      el.href = primaryHref;
-      el.textContent = primaryLabel;
-    });
+    const secondaryHref = hasWorkspace ? '/#/' : '/workspaces';
+    const secondaryLabel = hasWorkspace ? t['cta.openWorkspace'] : t['cta.switchWorkspace'];
     $$('[data-auth-secondary]').forEach((el) => {
-      el.href = '/workspaces';
-      el.textContent = t['cta.switchWorkspace'];
+      el.href = secondaryHref;
+      el.textContent = secondaryLabel;
     });
   }
 
@@ -328,14 +481,140 @@ const DICT = {
         el.textContent = val;
       }
     });
+    $$('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      if (t[key]) el.placeholder = t[key];
+    });
     $$('[data-lang]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
+    });
+    $$('[data-waitlist-status]').forEach((box) => {
+      if (!box.hidden && box.dataset?.statusKey && t[box.dataset.statusKey]) {
+        box.textContent = t[box.dataset.statusKey];
+      }
+    });
+    $$('[data-waitlist-form]').forEach((form) => {
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.textContent = waitlistInFlight ? t['wl.submitting'] : t['wl.submit'];
+    });
+    const privacyAnchor = lang === 'en' ? '#en' : lang === 'ja' ? '#ja' : '#waitlist-privacy';
+    $$('[data-privacy-link]').forEach((link) => {
+      link.href = '/intro/privacy.html' + privacyAnchor;
     });
     applyAuthCtas();
   }
 
   $$('[data-lang]').forEach((btn) => {
     btn.addEventListener('click', () => applyLang(btn.dataset.lang));
+  });
+
+  // Waiting List email signup forms (Hero & Footer)
+  const isValidEmail = (value) => {
+    if (typeof value !== 'string' || value.length < 5 || value.length > 254) return false;
+    const parts = value.split('@');
+    if (parts.length !== 2) return false;
+    const [local, domain] = parts;
+    if (!local || local.length > 64 || !domain || domain.length > 253) return false;
+    if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+    if (!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+    const labels = domain.split('.');
+    if (labels.length < 2) return false;
+    for (const label of labels) {
+      if (!label || label.length > 63) return false;
+      if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)) return false;
+    }
+    return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,58}[A-Za-z0-9])$/.test(labels[labels.length - 1]);
+  };
+  const waitlistForms = $$('[data-waitlist-form]');
+  const waitlistControls = waitlistForms.map((f) => ({
+    form: f,
+    emailInput: f.querySelector('input[name="email"]'),
+    consentInput: f.querySelector('input[name="consent"]'),
+    submitBtn: f.querySelector('button[type="submit"]'),
+  }));
+  const setWaitlistBusy = (busy, t) => {
+    waitlistControls.forEach(({ emailInput, consentInput, submitBtn }) => {
+      if (emailInput) emailInput.disabled = busy;
+      if (consentInput) consentInput.disabled = busy;
+      if (submitBtn) {
+        submitBtn.disabled = busy;
+        submitBtn.textContent = busy ? t['wl.submitting'] : t['wl.submit'];
+      }
+    });
+  };
+  const mapWaitlistErrorKey = (code, status) => {
+    if (code === 'bad_email' || code === 'bad_input') return 'wl.errEmail';
+    if (code === 'consent_required') return 'wl.errConsent';
+    if (code === 'rate_limited' || status === 429) return 'wl.errRateLimit';
+    return 'wl.errServer';
+  };
+  waitlistForms.forEach((form) => {
+    // JS 초기화 후에만 커스텀 유효성 검증과 제출 버튼을 활성화(JS 비활성 시 GET 노출 방지)
+    form.noValidate = true;
+    const initBtn = form.querySelector('button[type="submit"]');
+    if (initBtn) initBtn.disabled = false;
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (waitlistInFlight) return;
+      const t = DICT[currentLang] || DICT.ko;
+      const emailInput = form.querySelector('input[name="email"]');
+      const consentInput = form.querySelector('input[name="consent"]');
+      const hpInput = form.querySelector('input[name="website"]');
+      const statusBox = form.querySelector('[data-waitlist-status]');
+      const showStatusKey = (key, isError) => {
+        if (!statusBox) return;
+        const dict = DICT[currentLang] || DICT.ko;
+        if (statusBox.dataset) statusBox.dataset.statusKey = key;
+        statusBox.textContent = dict[key] || dict['wl.errServer'];
+        statusBox.classList.toggle('is-error', Boolean(isError));
+        statusBox.hidden = false;
+      };
+      const email = String(emailInput?.value || '').trim();
+      if (!isValidEmail(email)) {
+        showStatusKey('wl.errEmail', true);
+        emailInput?.focus?.();
+        return;
+      }
+      if (!consentInput?.checked) {
+        showStatusKey('wl.errConsent', true);
+        consentInput?.focus?.();
+        return;
+      }
+      waitlistInFlight = true;
+      setWaitlistBusy(true, t);
+      if (statusBox) {
+        statusBox.hidden = true;
+        if (statusBox.dataset) delete statusBox.dataset.statusKey;
+      }
+      try {
+        const res = await fetch('/api/waitlist', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            consent: true,
+            lang: currentLang,
+            source: form.dataset.source || 'landing',
+            website: String(hpInput?.value || ''),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showStatusKey(mapWaitlistErrorKey(data.error, res.status), true);
+          return;
+        }
+        if (emailInput) emailInput.value = '';
+        if (consentInput) consentInput.checked = false;
+        showStatusKey('wl.success', false);
+      } catch {
+        showStatusKey('wl.errServer', true);
+      } finally {
+        waitlistInFlight = false;
+        setWaitlistBusy(false, DICT[currentLang] || DICT.ko);
+      }
+    });
   });
 
   // Pitch video custom play overlay (starts with sound on user gesture)
@@ -354,7 +633,6 @@ const DICT = {
     video.addEventListener('ended', () => { overlay.hidden = false; });
   }
 
-  // Smooth jump to video & auto-play when clicking "Watch Pitch Video"
   $$('a[href="#pitch-video"]').forEach((link) => {
     link.addEventListener('click', () => {
       if (video && video.paused) {
@@ -365,62 +643,19 @@ const DICT = {
     });
   });
 
+  highlightVisitorOs();
   applyLang(currentLang);
 
-  // If user is already logged in, upgrade Signup/Login CTAs to Open Workspace.
-  // Otherwise, enable 1-click Google Start CTA when server Google OIDC is configured.
+  // If user is already logged in, upgrade secondary Login CTA to Open Workspace.
   if (location.protocol !== 'file:') {
-    Promise.all([
-      fetch('/api/auth/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('/api/auth/google/config', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([meData, googleCfg]) => {
-      if (meData?.user) {
-        signedInAccount = meData;
-        applyAuthCtas();
-        return;
-      }
-      if (!googleCfg?.enabled) return;
-      const googleButtons = $$('[data-google-start]');
-      const errorBoxes = $$('[data-google-error]');
-      let googleStartInFlight = false;
-      const resetGoogleButtons = () => {
-        googleStartInFlight = false;
-        googleButtons.forEach((b) => { b.disabled = false; });
-      };
-      window.addEventListener('pageshow', (event) => {
-        if (event.persisted) resetGoogleButtons();
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((meData) => {
+        if (meData?.user) {
+          signedInAccount = meData;
+          applyAuthCtas();
+        }
       });
-      googleButtons.forEach((btn) => {
-        btn.hidden = false;
-        btn.addEventListener('click', async () => {
-          if (googleStartInFlight) return;
-          googleStartInFlight = true;
-          googleButtons.forEach((b) => { b.disabled = true; });
-          errorBoxes.forEach((box) => { box.hidden = true; box.textContent = ''; });
-          const localErrBox = btn.closest('section')?.querySelector('[data-google-error]') || $('#introGoogleError');
-          try {
-            const res = await fetch('/api/auth/google/start', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: '{}',
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.authorizationUrl) throw new Error(data.message || 'Google 로그인을 시작하지 못했습니다.');
-            const destination = new URL(data.authorizationUrl);
-            if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') {
-              throw new Error('Google 로그인 주소를 확인할 수 없습니다.');
-            }
-            location.assign(destination);
-          } catch (err) {
-            resetGoogleButtons();
-            if (localErrBox) {
-              localErrBox.textContent = err.message || 'Google 로그인을 시작하지 못했습니다.';
-              localErrBox.hidden = false;
-            }
-          }
-        });
-      });
-    });
   }
 })();

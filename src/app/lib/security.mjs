@@ -87,6 +87,7 @@ export const LIMITS = {
   live: { max: 10, windowMs: 60 * 60_000 },      // 실시간 받아쓰기 저장: 1시간 10건
   login: { max: 5, windowMs: 10 * 60_000 },      // 관리자 로그인 시도
   trial: { max: 3, windowMs: 60 * 60_000 },      // 체험 신청
+  waitlist: { max: 5, windowMs: 60 * 60_000 },   // 클라우드 웹 Waiting List 대기자 신청
   write: { max: 120, windowMs: 10 * 60_000 },    // 카드 고치기 등 일반 쓰기
 };
 

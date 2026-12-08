@@ -93,4 +93,58 @@ export function register(router) {
   };
   router.post('/api/trial', handler);
   router.post('/api/trial-signup', handler);
+
+  // 웹 워크스페이스 Waiting List(대기자 이메일 신청) — 전용 waitlist SQLite 테이블 저장, 전용 빈도 제한, 용량 상한 동일 응답(열거 방지), 개인정보 로그 미노출
+  const MAX_WAITLIST = 5000;
+  const isValidWaitlistEmail = (value) => {
+    if (typeof value !== 'string' || value.length < 5 || value.length > 254) return false;
+    const parts = value.split('@');
+    if (parts.length !== 2) return false;
+    const [local, domain] = parts;
+    if (!local || local.length > 64 || !domain || domain.length > 253) return false;
+    if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+    if (!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+    const labels = domain.split('.');
+    if (labels.length < 2) return false;
+    for (const label of labels) {
+      if (!label || label.length > 63) return false;
+      if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)) return false;
+    }
+    return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,58}[A-Za-z0-9])$/.test(labels[labels.length - 1]);
+  };
+
+  router.post('/api/waitlist', async ({ req, ip }) => {
+    const body = await readJson(req, 8 * 1024);
+    if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true };
+    if (body.consent !== true && body.consentPrivacy !== true) {
+      throw new HttpError(400, 'consent_required', '안내 수신을 위한 이메일 수집에 동의해 주세요.');
+    }
+    const rawEmail = field(body.email, {
+      max: 254,
+      min: 5,
+      required: true,
+      missing: '이메일 주소를 입력해 주세요.',
+      tooLong: '이메일 주소가 너무 깁니다.',
+    });
+    if (!isValidWaitlistEmail(rawEmail)) {
+      throw new HttpError(400, 'bad_email', '올바른 이메일 주소 형식으로 입력해 주세요.');
+    }
+    const email = rawEmail.toLowerCase();
+    const lang = ['ko', 'en', 'ja'].includes(body.lang) ? body.lang : 'ko';
+    const rawSource = cleanText(body.source, 40);
+    const source = rawSource && /^[\p{L}\p{N} ._\-·+]+$/u.test(rawSource) ? rawSource : 'landing';
+
+    limit('waitlist', ip);
+    const d = globalDb();
+    // 용량 상한을 중복 조회보다 먼저 검사해 기존/신규 이메일에 동일한 응답을 반환(열거 방지)
+    if (d.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n >= MAX_WAITLIST) {
+      throw new HttpError(503, 'waitlist_full', '지금은 대기자 신청을 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요.');
+    }
+    const now = nowIso();
+    const res = d.prepare(
+      'INSERT OR IGNORE INTO waitlist(id, email, lang, source, consent_at, ip_hash, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)',
+    ).run(newId('wait'), email, lang, source, now, ipHash(ip), now);
+    if (res.changes > 0) console.log('[waitlist] 새 대기자 1건');
+    return { ok: true };
+  });
 }
