@@ -58,6 +58,9 @@
         </span>
         <h1 data-i18n="hero.title">걸려온 주문 전화,<br>놓치지 않고 주문서와 원음 근거로.</h1>
         <p class="hero-sub" data-i18n="hero.sub">앞범퍼·뒷범퍼 오주문 분쟁부터 밀린 콜백, 현장 은어까지. 녹음만 올리면 AI가 주문 카드와 타임스탬프 원음 근거를 즉시 정리합니다.</p>
+        <p class="hero-mobile-login-bar">
+          <a class="hero-mobile-login" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
+        </p>
 
         <!-- HERO INLINE WAITING LIST FORM -->
         <div class="waitlist-card" id="heroWaitlistBox">
@@ -104,16 +107,20 @@
             </a>
           </div>
           <p class="dl-compact-note">
-            <span data-i18n="dl.compactNote">오프라인 앱(.exe · Apple Silicon .dmg)은 첫 실행 시 814MB 모델 1회 다운로드 · 아차 라이트(17MB)는 NVIDIA API 키·시연 전용</span>
+            <span data-i18n="dl.compactNote">오프라인 앱(.exe · Apple Silicon .dmg)은 첫 실행 시 814MB 모델 1회 다운로드 · 아차 라이트(17MB)는 음성이 외부 NVIDIA API로 전송되므로 가짜 녹음·시연 전용(실제 고객 통화 금지)</span>
             <span class="dot-sep" aria-hidden="true">·</span>
             <a href="https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1" target="_blank" rel="noopener" data-i18n="lite.releaseNotes">v0.2.1 릴리스 노트</a>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <a href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a>
           </p>
+          <details class="dl-install-details">
+            <summary data-i18n="dl.installGuide">Windows · macOS 첫 실행 설치 안내</summary>
+            <p data-i18n="dl.installNote">설치 참고: Windows에서 「PC 보호」 창이 뜨면 ‘추가 정보 → 실행’을 눌러주세요. macOS 테스트본(Apple Silicon 전용)은 Apple 첫 실행 안내(시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기)에 따라 실행할 수 있습니다.</p>
+          </details>
         </div>
 
         <div class="hero-alt-links">
           <a href="#pitch-video" data-i18n="cta.watchPitch">▶ 30초 피칭 영상 보기</a>
-          <span class="dot-sep hero-mobile-login-sep" aria-hidden="true">·</span>
-          <a class="hero-mobile-login" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
         </div>
 
         <div class="trust-strip">

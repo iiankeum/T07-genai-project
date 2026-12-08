@@ -217,6 +217,19 @@ button, input { font: inherit; color: inherit; }
 }
 .dl-compact-note a { color: var(--ink-muted); font-weight: 600; text-decoration: underline; }
 .dl-compact-note a:hover { color: var(--primary); }
+.dl-install-details {
+  font-size: 12px; color: var(--ink-muted); text-align: center; max-width: 680px;
+}
+.dl-install-details summary {
+  cursor: pointer; font-weight: 600; color: var(--ink-muted); list-style: none;
+}
+.dl-install-details summary::-webkit-details-marker { display: none; }
+.dl-install-details summary::after { content: ' ▾'; font-size: 11px; }
+.dl-install-details[open] summary::after { content: ' ▴'; }
+.dl-install-details p {
+  margin: 6px 0 0; padding: 8px 12px; border-radius: 10px;
+  background: #f8fafc; border: 1px solid var(--line); line-height: 1.55;
+}
 
 .hero-alt-links {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
@@ -225,7 +238,9 @@ button, input { font: inherit; color: inherit; }
 .hero-alt-links a { text-decoration: none; color: var(--ink-neutral); }
 .hero-alt-links a:hover { color: var(--primary); text-decoration: underline; }
 .dot-sep { color: var(--ink-subtle); }
-.hero-mobile-login, .hero-mobile-login-sep { display: none; }
+.hero-mobile-login-bar { display: none; margin: -12px 0 14px; font-size: 13.5px; }
+.hero-mobile-login { color: var(--primary); font-weight: 700; text-decoration: none; }
+.hero-mobile-login:hover { text-decoration: underline; }
 
 /* Waiting List Inline Card */
 .waitlist-card {
@@ -487,8 +502,7 @@ button, input { font: inherit; color: inherit; }
   .nav-right { min-width: 0; flex-shrink: 1; }
   .nav-right .btn-sm { min-width: 0; flex-shrink: 1; white-space: normal; text-align: center; line-height: 1.22; }
   .nav-login-btn { display: none; }
-  .hero-mobile-login, .hero-mobile-login-sep { display: inline; }
-  .hero-mobile-login { color: var(--primary); font-weight: 700; }
+  .hero-mobile-login-bar { display: block; }
   .hero { padding: 38px 0 46px; }
   .eyebrow { font-size: 11.5px; padding: 6px 12px; gap: 6px; }
   .waitlist-card { padding: 18px 16px; }
