@@ -78,16 +78,19 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
   const bot = await post({ email: 'bot@spam.test', consent: true, website: 'https://spam.invalid' });
   assert.equal(bot.status, 200);
 
-  // Valid Punycode IDN TLD (.한국) must be accepted.
+  // Valid Punycode IDN TLDs (including hyphenated IANA TLDs like xn--vermgensberater-ctb) must be accepted.
   const idnOk = await post({ email: 'idn@example.xn--3e0b707e', consent: true, lang: 'ko', source: 'hero' }, '198.51.100.89');
   assert.equal(idnOk.status, 200);
+  const hyphenIdnOk = await post({ email: 'de@example.xn--vermgensberater-ctb', consent: true, lang: 'en', source: 'footer' }, '198.51.100.89');
+  assert.equal(hyphenIdnOk.status, 200);
 
   const rows = globalDb().prepare('SELECT id, email, lang, source FROM waitlist ORDER BY email ASC').all();
-  assert.equal(rows.length, 2);
-  assert.equal(rows[0].email, 'idn@example.xn--3e0b707e');
-  assert.equal(rows[1].email, 'waituser@shop.test');
-  assert.equal(rows[1].lang, 'ko');
-  assert.equal(rows[1].source, 'hero');
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].email, 'de@example.xn--vermgensberater-ctb');
+  assert.equal(rows[1].email, 'idn@example.xn--3e0b707e');
+  assert.equal(rows[2].email, 'waituser@shop.test');
+  assert.equal(rows[2].lang, 'ko');
+  assert.equal(rows[2].source, 'hero');
 
   // Exhaust waitlist rate limit (5/hr) on a dedicated IP and confirm /api/trial is unaffected.
   const sharedIp = '198.51.100.91';
@@ -118,7 +121,7 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
   const listRes = await fetch(base + '/api/admin/waitlist', { headers: { cookie } });
   assert.equal(listRes.status, 200);
   const listData = await listRes.json();
-  assert.equal(listData.total, 7);
+  assert.equal(listData.total, 8);
   const targetId = listData.waitlist.find((w) => w.email === 'waituser@shop.test')?.id;
   assert.ok(targetId);
 
@@ -139,7 +142,7 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
 
   const statsRes = await fetch(base + '/api/admin/stats', { headers: { cookie } });
   assert.equal(statsRes.status, 200);
-  assert.equal((await statsRes.json()).waitlist, 7);
+  assert.equal((await statsRes.json()).waitlist, 8);
 
   const delRes = await fetch(base + '/api/admin/waitlist/' + targetId, { method: 'DELETE', headers: { cookie } });
   assert.equal(delRes.status, 200);

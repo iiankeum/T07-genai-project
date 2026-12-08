@@ -110,7 +110,7 @@ export function register(router) {
       if (!label || label.length > 63) return false;
       if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)) return false;
     }
-    return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9]{2,59})$/.test(labels[labels.length - 1]);
+    return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,58}[A-Za-z0-9])$/.test(labels[labels.length - 1]);
   };
 
   router.post('/api/waitlist', async ({ req, ip }) => {

@@ -50,6 +50,7 @@ export default {
   async mount(el, ctx) {
     let disposed = false;
     let busy = false;
+    let statsReqSeq = 0;
     let waitlistReqSeq = 0;
     let trialsReqSeq = 0;
     let waitlistQuery = '';
@@ -144,9 +145,10 @@ export default {
     }
     async function loadStats() {
       const box = () => body.querySelector('[data-ref="stats"]');
+      const seq = ++statsReqSeq;
       try {
         const stats = await api.get('/api/admin/stats');
-        if (disposed || !box()) return;
+        if (disposed || seq !== statsReqSeq || !box()) return;
         const groups = statGroups(stats);
         render(box(), groups.length
           ? html`<p class="small muted admin-stat-head">${stats?.day ? `기준 날짜 ${stats.day}` : ''}
@@ -163,7 +165,7 @@ export default {
             <tbody>${visits.map((v) => html`<tr><td>${v.day}</td><td>${v.page === 'intro' ? '소개 페이지' : '데모'}</td><td>${v.src}</td><td>${v.count}</td></tr>`)}</tbody></table></div>`));
         }
       } catch (err) {
-        if (disposed || onUnauthorized(err) || !box()) return;
+        if (disposed || seq !== statsReqSeq || onUnauthorized(err) || !box()) return;
         render(box(), errorBox(err));
       }
     }
@@ -178,6 +180,10 @@ export default {
         const list = Array.isArray(data?.waitlist) ? data.waitlist : [];
         const total = Number.isFinite(data?.total) ? data.total : list.length;
         const filteredTotal = Number.isFinite(data?.filteredTotal) ? data.filteredTotal : total;
+        if (!list.length && waitlistOffset > 0 && filteredTotal > 0) {
+          waitlistOffset = Math.max(0, Math.floor((filteredTotal - 1) / WAITLIST_PAGE_SIZE) * WAITLIST_PAGE_SIZE);
+          return loadWaitlist();
+        }
         const counts = data?.counts || {};
         const tallyRow = (title, obj) => (obj && Object.keys(obj).length
           ? html`<div class="admin-tally"><strong>${title}</strong> ${Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, n]) => html`<span class="chip chip-ai">${k} ${n}</span> `)}</div>` : '');
@@ -266,7 +272,7 @@ export default {
               ${t.id ? html`<button type="button" class="btn" data-act="processTrial" data-id="${t.id}" data-processed="${t.processed ? 'false' : 'true'}">${t.processed ? '미처리로 되돌리기' : '처리됨으로 표시'}</button> <button type="button" class="btn btn-danger admin-trial-del" data-act="delTrial" data-id="${t.id}">이 신청 지우기(파기)</button>` : ''}</li>`)}</ul>`
           : html`<p class="muted">아직 체험 신청이 없습니다.</p>`);
       } catch (err) {
-        if (disposed || onUnauthorized(err) || !box()) return;
+        if (disposed || seq !== trialsReqSeq || onUnauthorized(err) || !box()) return;
         render(box(), errorBox(err));
       }
     }

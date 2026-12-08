@@ -125,7 +125,7 @@ const DICT = {
     'howto.s4.desc': '팀 단위 주문 카드·대시보드·AI 에이전트가 필요하면 이메일만 남겨 우선 오픈 초대를 받으세요.',
     'final.title': '팀 클라우드 웹 오픈 소식을<br>가장 먼저 받아보세요.',
     'final.sub': '이메일만 등록해 두시면 클라우드 웹 워크스페이스 초대 링크를 순차 발송해 드립니다. 기다리는 동안 아차 라이트(.exe · .dmg)는 지금 바로 쓰실 수 있습니다.',
-    'final.note': '아차 라이트 v0.2.1 즉시 다운로드 · Windows 10/11(.exe) · Apple Silicon macOS(.dmg)',
+    'final.note': 'Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다.',
     'footer.copy': '자동차 부품·정비 실무 전화 주문 AI 워크스페이스',
     'footer.privacy': '개인정보 처리방침',
     'footer.trial': '무료 체험 신청',
@@ -248,7 +248,7 @@ const DICT = {
     'howto.s4.desc': 'Leave your email for team order cards, SLA dashboard, and AI agent cloud access.',
     'final.title': 'Be first in line for<br>Ahcha Cloud Web.',
     'final.sub': 'Join the waiting list with just your email. While you wait, download Ahcha Lite (.exe · .dmg) and start transcribing today.',
-    'final.note': 'Ahcha Lite v0.2.1 ready now · Windows 10/11 (.exe) · Apple Silicon macOS (.dmg)',
+    'final.note': 'Offline Windows 10/11 (.exe) and Apple Silicon macOS (.dmg) builds download an 814MB local model once on first launch.',
     'footer.copy': 'AI Phone-Order Workspace for Auto Parts & Repair Operations',
     'footer.privacy': 'Privacy Policy',
     'footer.trial': 'Request Pilot',
@@ -371,7 +371,7 @@ const DICT = {
     'howto.s4.desc': 'チーム向け注文カード・ダッシュボード・AIエージェントをご希望の方はメール登録で優先招待をお届けします。',
     'final.title': 'チーム向けクラウドWebの公開を<br>いち早くお届けします。',
     'final.sub': 'メールアドレスをご登録いただくと順次ご招待いたします。お待ちの間、アチャライト(.exe・.dmg)は今すぐ無料でご利用いただけます。',
-    'final.note': 'アチャライト v0.2.1 公開中 · Windows 10/11(.exe) · Apple Silicon macOS(.dmg)',
+    'final.note': 'Windows 10/11(.exe)・Apple Silicon macOS(.dmg)オフライン版は初回起動時に814MBの音声モデルを1回取得します。',
     'footer.copy': '自動車部品・整備現場のための AI 電話注文ワークスペース',
     'footer.privacy': 'プライバシーポリシー',
     'footer.trial': '導入相談・トライアル',
@@ -523,7 +523,7 @@ const DICT = {
       if (!label || label.length > 63) return false;
       if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)) return false;
     }
-    return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9]{2,59})$/.test(labels[labels.length - 1]);
+    return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,58}[A-Za-z0-9])$/.test(labels[labels.length - 1]);
   };
   const waitlistForms = $$('[data-waitlist-form]');
   const waitlistControls = waitlistForms.map((f) => ({
