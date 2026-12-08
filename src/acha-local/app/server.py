@@ -71,8 +71,9 @@ class App:
     def __init__(self):
         for d in (GLOSS_DIR, NOTES_DIR, UPLOAD_DIR):
             d.mkdir(parents=True, exist_ok=True)
-        # engine: "nvidia"(엔비디아 서버로 받아쓰기 · 기본 · 2026-12-07) / "local"(이 PC 로)
-        self.settings = {"engine": "nvidia", "nvidiaKey": "", "model": "large-v3-turbo", "device": "auto",
+        # engine: "local"(이 PC 로 받아쓰기 · 기본 · 2026-12-08) / "nvidia"(엔비디아 서버로 · 시험용)
+        # 실제 통화는 약관상 엔비디아 무료 키로 보낼 수 없어서, 고르지 않으면 이 PC 로 받아쓴다(PR #140 리뷰).
+        self.settings = {"engine": "local", "nvidiaKey": "", "model": "large-v3-turbo", "device": "auto",
                          "language": "ko", "glossary": "", "context": "", "keywords": ""}
         try:
             self.settings.update(json.loads(SETTINGS.read_text(encoding="utf-8")))
@@ -107,7 +108,7 @@ class App:
     def mode(self) -> str:
         if eng.LITE:   # 아차(라이트)는 엔비디아 서버로만 받아쓴다
             return "nvidia"
-        return "local" if self.settings.get("engine") == "local" else "nvidia"
+        return "nvidia" if self.settings.get("engine") == "nvidia" else "local"
 
     def nvidia_key(self) -> str:
         return self.nvidia_key_source()[0]
@@ -549,7 +550,7 @@ class Handler(BaseHTTPRequestHandler):
                 if k in body:
                     a.settings[k] = str(body[k])
             if "engine" in body:
-                a.settings["engine"] = "local" if body["engine"] == "local" else "nvidia"
+                a.settings["engine"] = "nvidia" if body["engine"] == "nvidia" else "local"
             if "nvidiaKey" in body:
                 key = str(body["nvidiaKey"]).strip()
                 if key and not re.fullmatch(r"nvapi-[A-Za-z0-9_\-]{20,200}", key):
