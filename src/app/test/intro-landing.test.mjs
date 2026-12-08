@@ -78,11 +78,16 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
   const bot = await post({ email: 'bot@spam.test', consent: true, website: 'https://spam.invalid' });
   assert.equal(bot.status, 200);
 
-  const rows = globalDb().prepare('SELECT id, email, lang, source FROM waitlist').all();
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].email, 'waituser@shop.test');
-  assert.equal(rows[0].lang, 'ko');
-  assert.equal(rows[0].source, 'hero');
+  // Valid Punycode IDN TLD (.한국) must be accepted.
+  const idnOk = await post({ email: 'idn@example.xn--3e0b707e', consent: true, lang: 'ko', source: 'hero' }, '198.51.100.89');
+  assert.equal(idnOk.status, 200);
+
+  const rows = globalDb().prepare('SELECT id, email, lang, source FROM waitlist ORDER BY email ASC').all();
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].email, 'idn@example.xn--3e0b707e');
+  assert.equal(rows[1].email, 'waituser@shop.test');
+  assert.equal(rows[1].lang, 'ko');
+  assert.equal(rows[1].source, 'hero');
 
   // Exhaust waitlist rate limit (5/hr) on a dedicated IP and confirm /api/trial is unaffected.
   const sharedIp = '198.51.100.91';
@@ -113,9 +118,16 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
   const listRes = await fetch(base + '/api/admin/waitlist', { headers: { cookie } });
   assert.equal(listRes.status, 200);
   const listData = await listRes.json();
-  assert.equal(listData.total, 6);
+  assert.equal(listData.total, 7);
   const targetId = listData.waitlist.find((w) => w.email === 'waituser@shop.test')?.id;
   assert.ok(targetId);
+
+  // Admin email search and pagination find records directly from full DB.
+  const searchRes = await fetch(base + '/api/admin/waitlist?q=xn--3e0b707e&limit=10&offset=0', { headers: { cookie } });
+  assert.equal(searchRes.status, 200);
+  const searchData = await searchRes.json();
+  assert.equal(searchData.filteredTotal, 1);
+  assert.equal(searchData.waitlist[0].email, 'idn@example.xn--3e0b707e');
 
   const patchRes = await fetch(base + '/api/admin/waitlist/' + targetId, {
     method: 'PATCH',
@@ -127,18 +139,18 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
 
   const statsRes = await fetch(base + '/api/admin/stats', { headers: { cookie } });
   assert.equal(statsRes.status, 200);
-  assert.equal((await statsRes.json()).waitlist, 6);
+  assert.equal((await statsRes.json()).waitlist, 7);
 
   const delRes = await fetch(base + '/api/admin/waitlist/' + targetId, { method: 'DELETE', headers: { cookie } });
   assert.equal(delRes.status, 200);
 
-  // Capacity anti-enumeration: when full (5,000 rows), existing and new emails return identical 503.
+  // Capacity anti-enumeration + full-table counts beyond 1,000 rows + bulk purge.
   const d = globalDb();
   d.exec('BEGIN');
   const ins = d.prepare('INSERT OR IGNORE INTO waitlist(id, email, lang, source, consent_at, ip_hash, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)');
   const now = new Date().toISOString();
   for (let i = 0; i < 5000; i += 1) {
-    ins.run(`cap_${i}`, `cap${i}@example.test`, 'ko', 'seed', now, 'hash', now);
+    ins.run(`cap_${i}`, `cap${i}@example.test`, i === 0 ? 'ja' : 'ko', 'seed', now, 'hash', now);
   }
   d.exec('COMMIT');
   try {
@@ -147,8 +159,27 @@ test('POST /api/waitlist stores in SQLite waitlist table, rejects malformed doma
     assert.equal(capExisting.status, 503);
     assert.equal(capNew.status, 503);
     assert.deepEqual(await capExisting.json(), await capNew.json());
+
+    // Full-table counts include older rows beyond LIMIT 1000 and search finds oldest entry.
+    const pagedRes = await fetch(base + '/api/admin/waitlist?q=cap0@example.test&limit=10&offset=0', { headers: { cookie } });
+    assert.equal(pagedRes.status, 200);
+    const pagedData = await pagedRes.json();
+    assert.equal(pagedData.counts.byLang.ja, 1);
+    assert.equal(pagedData.waitlist.some((w) => w.email === 'cap0@example.test'), true);
   } finally {
-    d.prepare("DELETE FROM waitlist WHERE id LIKE 'cap_%'").run();
+    const badPurge = await fetch(base + '/api/admin/waitlist/purge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ confirm: 'wrong' }),
+    });
+    assert.equal(badPurge.status, 400);
+    const okPurge = await fetch(base + '/api/admin/waitlist/purge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ confirm: '전체파기' }),
+    });
+    assert.equal(okPurge.status, 200);
+    assert.equal(d.prepare('SELECT COUNT(*) AS n FROM waitlist').get().n, 0);
   }
 });
 

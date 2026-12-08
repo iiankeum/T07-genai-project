@@ -50,6 +50,11 @@ export default {
   async mount(el, ctx) {
     let disposed = false;
     let busy = false;
+    let waitlistReqSeq = 0;
+    let trialsReqSeq = 0;
+    let waitlistQuery = '';
+    let waitlistOffset = 0;
+    const WAITLIST_PAGE_SIZE = 100;
 
     render(el, html`<div class="page page-narrow admin-page">
       <div class="page-head"><div>
@@ -114,6 +119,10 @@ export default {
         <section class="card" aria-labelledby="adWaitlistTitle">
           <h2 id="adWaitlistTitle">클라우드 웹 Waiting List 대기자</h2>
           <p class="small muted">개인정보(이메일)입니다. 화면을 다른 사람에게 보여 주거나 찍어 두지 마세요.</p>
+          <form class="row-between" style="gap:8px;margin-bottom:12px" data-ref="waitlistSearch">
+            <input class="input" type="search" name="q" maxlength="254" placeholder="이메일 검색 (전체 DB 조회)" value="${waitlistQuery}">
+            <button type="submit" class="btn">검색</button>
+          </form>
           <div data-ref="waitlist"><p class="loading">불러오는 중…</p></div>
         </section>
         <section class="card" aria-labelledby="adTrialTitle">
@@ -160,16 +169,23 @@ export default {
     }
     async function loadWaitlist() {
       const box = () => body.querySelector('[data-ref="waitlist"]');
+      const seq = ++waitlistReqSeq;
       try {
-        const data = await api.get('/api/admin/waitlist');
+        const qs = new URLSearchParams({ limit: String(WAITLIST_PAGE_SIZE), offset: String(waitlistOffset) });
+        if (waitlistQuery) qs.set('q', waitlistQuery);
+        const data = await api.get('/api/admin/waitlist?' + qs.toString());
+        if (disposed || seq !== waitlistReqSeq || !box()) return;
         const list = Array.isArray(data?.waitlist) ? data.waitlist : [];
+        const total = Number.isFinite(data?.total) ? data.total : list.length;
+        const filteredTotal = Number.isFinite(data?.filteredTotal) ? data.filteredTotal : total;
         const counts = data?.counts || {};
         const tallyRow = (title, obj) => (obj && Object.keys(obj).length
           ? html`<div class="admin-tally"><strong>${title}</strong> ${Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, n]) => html`<span class="chip chip-ai">${k} ${n}</span> `)}</div>` : '');
-        if (disposed || !box()) return;
+        const hasPrev = waitlistOffset > 0;
+        const hasNext = waitlistOffset + list.length < filteredTotal;
         render(box(), list.length
           ? html`<div class="admin-tallies">${tallyRow('언어', counts.byLang)}${tallyRow('위치', counts.bySource)}${tallyRow('날짜', counts.byDay)}</div>
-            <p class="small">모두 ${Number.isFinite(data?.total) ? data.total : list.length}명 · 새것부터</p>
+            <p class="small">전체 ${total}명${waitlistQuery ? ` · 검색 결과 ${filteredTotal}명` : ''} (${waitlistOffset + 1}–${waitlistOffset + list.length}번째 · 새것부터)</p>
             <ul class="list list-wrap admin-trials">${list.map((w) => html`<li class="list-item admin-trial">
               <div class="row-between"><strong class="admin-trial-name">${w.email}</strong><span class="small muted">${when(w.createdAt)}</span></div>
               <dl class="admin-dl">
@@ -177,10 +193,14 @@ export default {
                 <div><dt>언어 · 위치</dt><dd>${w.lang || 'ko'} · ${w.source || 'landing'}</dd></div>
                 ${w.consentAt ? html`<div><dt>동의 시각</dt><dd>${when(w.consentAt)}</dd></div>` : ''}
               </dl>
-              ${w.id ? html`<button type="button" class="btn" data-act="processWaitlist" data-id="${w.id}" data-processed="${w.processed ? 'false' : 'true'}">${w.processed ? '대기 중으로 되돌리기' : '처리됨으로 표시'}</button> <button type="button" class="btn btn-danger admin-trial-del" data-act="delWaitlist" data-id="${w.id}">이 대기자 지우기(파기)</button>` : ''}</li>`)}</ul>`
-          : html`<p class="muted">아직 Waiting List 대기자가 없습니다.</p>`);
+              ${w.id ? html`<button type="button" class="btn" data-act="processWaitlist" data-id="${w.id}" data-processed="${w.processed ? 'false' : 'true'}">${w.processed ? '대기 중으로 되돌리기' : '처리됨으로 표시'}</button> <button type="button" class="btn btn-danger admin-trial-del" data-act="delWaitlist" data-id="${w.id}">이 대기자 지우기(파기)</button>` : ''}</li>`)}</ul>
+            ${(hasPrev || hasNext) ? html`<div class="row-between" style="margin-top:12px">
+              <button type="button" class="btn" data-act="waitlistPrev" ${hasPrev ? '' : 'disabled'}>이전</button>
+              <button type="button" class="btn" data-act="waitlistNext" ${hasNext ? '' : 'disabled'}>다음</button>
+            </div>` : ''}`
+          : html`<p class="muted">${waitlistQuery ? '검색된 대기자가 없습니다.' : '아직 Waiting List 대기자가 없습니다.'}</p>`);
       } catch (err) {
-        if (disposed || onUnauthorized(err) || !box()) return;
+        if (disposed || seq !== waitlistReqSeq || onUnauthorized(err) || !box()) return;
         render(box(), errorBox(err));
       }
     }
@@ -217,13 +237,14 @@ export default {
     }
     async function loadTrials() {
       const box = () => body.querySelector('[data-ref="trials"]');
+      const seq = ++trialsReqSeq;
       try {
         const data = await api.get('/api/admin/trials');
         const list = normTrials(data);
         const counts = data?.counts || {};
         const tallyRow = (title, obj) => (obj && Object.keys(obj).length
           ? html`<div class="admin-tally"><strong>${title}</strong> ${Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, n]) => html`<span class="chip chip-ai">${k} ${n}</span> `)}</div>` : '');
-        if (disposed || !box()) return;
+        if (disposed || seq !== trialsReqSeq || !box()) return;
         render(box(), list.length
           ? html`<div class="admin-tallies">${tallyRow('들어온 길(src)', counts.bySource)}${tallyRow('업종', counts.byIndustry)}${tallyRow('날짜', counts.byDay)}
               ${Number.isFinite(counts.consentMarketing) ? html`<div class="admin-tally"><strong>홍보 연락 동의</strong> ${counts.consentMarketing}건</div>` : ''}</div>
@@ -316,7 +337,15 @@ export default {
     }
 
     // ── 이벤트 ──
-    const onSubmit = (e) => { if (e.target.matches('[data-ref="login"]')) { e.preventDefault(); login(e.target); } };
+    const onSubmit = (e) => {
+      if (e.target.matches('[data-ref="login"]')) { e.preventDefault(); login(e.target); }
+      else if (e.target.matches('[data-ref="waitlistSearch"]')) {
+        e.preventDefault();
+        waitlistQuery = String(e.target.elements.q?.value || '').trim();
+        waitlistOffset = 0;
+        loadWaitlist();
+      }
+    };
     const onInput = (e) => {
       if (e.target.matches('[data-ref="resetWord"]')) {
         const btn = body.querySelector('[data-act="reset"]');
@@ -334,6 +363,8 @@ export default {
       else if (act === 'processTrial') processTrial(b);
       else if (act === 'delWaitlist') deleteWaitlist(b.dataset.id);
       else if (act === 'processWaitlist') processWaitlist(b);
+      else if (act === 'waitlistPrev') { waitlistOffset = Math.max(0, waitlistOffset - WAITLIST_PAGE_SIZE); loadWaitlist(); }
+      else if (act === 'waitlistNext') { waitlistOffset += WAITLIST_PAGE_SIZE; loadWaitlist(); }
     };
     root.addEventListener('submit', onSubmit);
     root.addEventListener('input', onInput);
