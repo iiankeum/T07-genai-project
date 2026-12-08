@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>아차 — 아차 라이트 다운로드(.exe · .dmg) & 클라우드 웹 Waiting List</title>
-<meta name="description" content="자동차 부품 대리점·정비소 전화 주문을 원음 근거와 주문서로. 아차 라이트(Windows .exe · macOS .dmg)를 지금 무료 다운로드하고, 팀 클라우드 웹 Waiting List에 등록하세요.">
-<meta property="og:title" content="아차 — 아차 라이트 무료 다운로드(.exe · .dmg) & 웹 Waiting List">
-<meta property="og:description" content="내 PC에서 바로 쓰는 아차 라이트(v0.2.1) 다운로드와 팀 클라우드 웹 워크스페이스 대기자 신청.">
+<title>아차 — 전화 주문을 주문서와 원음 근거로</title>
+<meta name="description" content="자동차 부품 대리점·정비소 주문 전화를 10초 만에 주문서와 원음 근거로 정리하세요. 클라우드 웹 Waiting List 등록 및 Windows(.exe)·macOS(.dmg) PC 앱 무료 다운로드.">
+<meta property="og:title" content="아차 — 걸려온 주문 전화, 놓치지 않고 주문서와 원음 근거로">
+<meta property="og:description" content="앞범퍼·뒷범퍼 분쟁부터 밀린 콜백, 현장 은어까지. 클라우드 웹 Waiting List와 오프라인 PC 앱(.exe·.dmg)으로 시작하세요.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://t07.3-39-67-126.sslip.io/intro/og.png">
 <meta property="og:image:width" content="1200">
@@ -29,9 +29,9 @@
     </a>
 
     <nav class="nav-links" aria-label="Primary">
-      <a href="#download-lite" data-i18n="nav.download">아차 라이트</a>
       <a href="#pitch-video" data-i18n="nav.video">피칭 영상</a>
       <a href="#features" data-i18n="nav.features">핵심 기능</a>
+      <a href="#how-to-use" data-i18n="nav.howto">사용 방법</a>
       <a href="#waitlist" data-i18n="nav.waitlist">Waiting List</a>
     </nav>
 
@@ -42,61 +42,25 @@
         <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">JA</button>
       </div>
       <a class="btn btn-ghost btn-sm nav-login-btn" href="/login" data-auth-secondary data-i18n="cta.login">로그인</a>
-      <a class="btn btn-primary btn-sm" href="#download-lite" data-nav-primary data-i18n="cta.downloadShort">무료 다운로드</a>
+      <a class="btn btn-primary btn-sm" href="#heroWaitlistBox" data-nav-primary data-i18n="nav.waitlist">Waiting List</a>
     </div>
   </div>
 </header>
 
 <main id="main">
-  <!-- HERO: AHCHA LITE DOWNLOADS + WAITING LIST -->
+  <!-- HERO + WAITING LIST + COMPACT DOWNLOADS + PITCH VIDEO -->
   <section class="hero">
     <div class="container">
       <div class="hero-inner">
         <span class="eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span data-i18n="hero.eyebrow">아차 데스크톱 &amp; 라이트 v0.2.1 · Windows (.exe) · macOS (.dmg)</span>
+          <span data-i18n="hero.eyebrow">자동차 부품 · 정비 실무 AI 전화 주문 워크스페이스</span>
         </span>
-        <h1 data-i18n="hero.title">PC 앱으로 지금 바로.<br>클라우드 웹은 Waiting&nbsp;List로.</h1>
-        <p class="hero-sub" data-i18n="hero.sub">실제 통화 녹음을 외부 전송 없이 내 PC에서 바로 받아쓰는 오프라인 설치본과 17MB 시연용 아차 라이트를 무료로 다운로드하세요. 팀 클라우드 웹은 이메일을 남겨주시면 순차 초대해 드립니다.</p>
-
-        <!-- HERO DIRECT DOWNLOAD BUTTONS (.exe & .dmg) -->
-        <div class="hero-downloads" aria-label="아차 데스크톱 및 아차 라이트 다운로드">
-          <a class="dl-btn dl-btn-win" data-os-card="win" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download>
-            <span class="dl-ico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5 10.8 2.3v8.9H2V3.5zm9.9-1.3L22 .8v10.4H11.9V2.2zM2 12.2h8.8v9L2 20v-7.8zm9.9 0H22v10.9l-10.1-1.4v-9.5z"/></svg>
-            </span>
-            <span class="dl-text">
-              <span class="dl-top">
-                <strong data-i18n="dl.winFullTitle">Windows 다운로드 (.exe)</strong>
-                <span class="os-rec-badge" data-os-badge="win" hidden data-i18n="dl.recommended">내 PC 추천</span>
-              </span>
-              <span class="dl-meta tnum" data-i18n="dl.winFullMeta">오프라인 v0.2.1 · 71MB · 첫 실행 814MB 모델 1회 다운로드</span>
-            </span>
-          </a>
-
-          <a class="dl-btn dl-btn-mac" data-os-card="mac" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-0.2.1-macOS-arm64.dmg" download>
-            <span class="dl-ico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-1 2.96 1.07.08 2.15-.52 2.82-1.33z"/></svg>
-            </span>
-            <span class="dl-text">
-              <span class="dl-top">
-                <strong data-i18n="dl.macTitle">macOS 다운로드 (.dmg)</strong>
-                <span class="os-rec-badge" data-os-badge="mac" hidden data-i18n="dl.recommended">내 PC 추천</span>
-              </span>
-              <span class="dl-meta tnum" data-i18n="dl.macMeta">Apple Silicon(M1–M4) 전용 · 84MB · 첫 실행 814MB 모델 1회 다운로드</span>
-            </span>
-          </a>
-        </div>
-
-        <div class="hero-alt-links">
-          <a href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLite-Setup-0.2.1.exe" download data-i18n="dl.winLiteLink">아차 라이트 경량판 (17MB · .exe · NVIDIA API 키 필요 · 시연용)</a>
-          <span class="dot-sep" aria-hidden="true">·</span>
-          <a href="#download-lite" data-i18n="dl.compareLink">버전 비교 &amp; 설치 안내</a>
-          <span class="dot-sep" aria-hidden="true">·</span>
-          <a href="#pitch-video" data-i18n="cta.watchPitch">▶ 30초 피칭 영상 보기</a>
-          <span class="dot-sep hero-mobile-login-sep" aria-hidden="true">·</span>
+        <h1 data-i18n="hero.title">걸려온 주문 전화,<br>놓치지 않고 주문서와 원음 근거로.</h1>
+        <p class="hero-sub" data-i18n="hero.sub">앞범퍼·뒷범퍼 오주문 분쟁부터 밀린 콜백, 현장 은어까지. 녹음만 올리면 AI가 주문 카드와 타임스탬프 원음 근거를 즉시 정리합니다.</p>
+        <p class="hero-mobile-login-bar">
           <a class="hero-mobile-login" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
-        </div>
+        </p>
 
         <!-- HERO INLINE WAITING LIST FORM -->
         <div class="waitlist-card" id="heroWaitlistBox">
@@ -124,108 +88,50 @@
           </form>
         </div>
 
+        <!-- COMPACT DESKTOP DOWNLOAD STRIP (.exe & .dmg) -->
+        <div class="dl-compact-wrap" id="download-lite" aria-label="PC 앱 다운로드">
+          <div class="dl-compact-row">
+            <span class="dl-compact-label" data-i18n="dl.compactLabel">PC 앱 바로 받기 (v0.2.1)</span>
+            <a class="dl-chip" data-os-card="win" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3.5 10.8 2.3v8.9H2V3.5zm9.9-1.3L22 .8v10.4H11.9V2.2zM2 12.2h8.8v9L2 20v-7.8zm9.9 0H22v10.9l-10.1-1.4v-9.5z"/></svg>
+              <span data-i18n="dl.winFullShort">Windows (.exe)</span>
+              <span class="os-rec-badge" data-os-badge="win" hidden data-i18n="dl.recommended">추천</span>
+            </a>
+            <a class="dl-chip" data-os-card="mac" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-0.2.1-macOS-arm64.dmg" download>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-1 2.96 1.07.08 2.15-.52 2.82-1.33z"/></svg>
+              <span data-i18n="dl.macShort">macOS (.dmg)</span>
+              <span class="os-rec-badge" data-os-badge="mac" hidden data-i18n="dl.recommended">추천</span>
+            </a>
+            <a class="dl-chip dl-chip-muted" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLite-Setup-0.2.1.exe" download>
+              <span data-i18n="dl.winLiteShort">아차 라이트 (.exe · 17MB)</span>
+            </a>
+          </div>
+          <p class="dl-compact-note">
+            <span data-i18n="dl.compactNote">오프라인 앱(.exe · Apple Silicon .dmg)은 첫 실행 시 814MB 모델 1회 다운로드 · 아차 라이트(17MB)는 음성이 외부 NVIDIA API로 전송되므로 가짜 녹음·시연 전용(실제 고객 통화 금지)</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <a href="https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1" target="_blank" rel="noopener" data-i18n="lite.releaseNotes">v0.2.1 릴리스 노트</a>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <a href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a>
+          </p>
+          <details class="dl-install-details">
+            <summary data-i18n="dl.installGuide">Windows · macOS 첫 실행 설치 안내</summary>
+            <p data-i18n="dl.installNote">설치 참고: Windows에서 「PC 보호」 창이 뜨면 ‘추가 정보 → 실행’을 눌러주세요. macOS 테스트본(Apple Silicon 전용)은 Apple 첫 실행 안내(시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기)에 따라 실행할 수 있습니다.</p>
+          </details>
+        </div>
+
+        <div class="hero-alt-links">
+          <a href="#pitch-video" data-i18n="cta.watchPitch">▶ 30초 피칭 영상 보기</a>
+        </div>
+
         <div class="trust-strip">
-          <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.lite">아차 라이트 회원가입 없이 즉시 다운로드</span></span>
+          <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.lite">PC 앱 회원가입 없이 무료 다운로드</span></span>
           <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.glossary">155개 자동차 부품 기본 단어장 기본 탑재</span></span>
           <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.multilang">한국어 · English · 日本語 지원</span></span>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- DEDICATED AHCHA LITE DESKTOP DOWNLOAD SHOWCASE -->
-  <section class="sec lite-showcase-sec" id="download-lite">
-    <div class="container">
-      <div class="lite-showcase">
-        <div class="lite-showcase-head">
-          <div>
-            <span class="lite-badge">AHCHA LITE &amp; LOCAL · v0.2.1</span>
-            <h2 data-i18n="lite.title">내 PC에서 바로 쓰는 아차 라이트,<br>Windows(.exe) · macOS(.dmg) 바로 받기</h2>
-            <p data-i18n="lite.sub">오프라인 풀버전은 첫 실행 시 814MB 로컬 음성 모델을 1회 내려받은 뒤 외부 전송 없이 동작하며, 17MB 아차 라이트는 사용자 NVIDIA API 키로 시연·테스트할 수 있습니다.</p>
-          </div>
-          <div class="lite-release-links">
-            <a class="btn btn-dark-outline btn-sm" href="https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1" target="_blank" rel="noopener" data-i18n="lite.releaseNotes">v0.2.1 릴리스 노트</a>
-            <a class="btn btn-dark-outline btn-sm" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a>
-          </div>
-        </div>
-
-        <div class="lite-grid">
-          <article class="lite-card lite-card-featured" data-os-tile="win">
-            <div class="lite-card-top">
-              <span class="lite-os-pill">Windows 10 · 11 (Offline)</span>
-              <span class="lite-size tnum">71MB · .exe</span>
-            </div>
-            <h3 data-i18n="lite.c1.title">아차 로컬 풀버전 (실제 통화 권장)</h3>
-            <p data-i18n="lite.c1.desc">실제 고객 통화 녹음을 외부로 보내지 않고 내 PC에서 100% 오프라인으로 받아씁니다. 첫 실행 시 814MB 음성 모델을 1회 자동 다운로드합니다(관리자 권한 불필요).</p>
-            <code class="lite-file-code">AchaLocal-Setup-0.2.1.exe</code>
-            <a class="btn btn-primary btn-lg lite-dl-cta" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download>
-              <span data-i18n="lite.c1.btn">Windows 오프라인 (.exe) 받기</span>
-            </a>
-          </article>
-
-          <article class="lite-card lite-card-featured" data-os-tile="mac">
-            <div class="lite-card-top">
-              <span class="lite-os-pill">macOS Apple Silicon (M1–M4)</span>
-              <span class="lite-size tnum">84MB · .dmg</span>
-            </div>
-            <h3 data-i18n="lite.c2.title">아차 macOS 오프라인 설치 이미지</h3>
-            <p data-i18n="lite.c2.desc">Apple Silicon Mac(M1~M4) 전용 오프라인 디스크 이미지입니다(Intel Mac 미지원). 첫 실행 시 814MB 모델을 1회 내려받은 뒤 155개 단어장과 오프라인으로 동작합니다.</p>
-            <code class="lite-file-code">AchaLocal-0.2.1-macOS-arm64.dmg</code>
-            <a class="btn btn-white btn-lg lite-dl-cta" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-0.2.1-macOS-arm64.dmg" download>
-              <span data-i18n="lite.c2.btn">macOS 설치본 (.dmg) 받기</span>
-            </a>
-          </article>
-
-          <article class="lite-card">
-            <div class="lite-card-top">
-              <span class="lite-os-pill">Windows Lite (Demo · API)</span>
-              <span class="lite-size tnum">17MB · .exe</span>
-            </div>
-            <h3 data-i18n="lite.c3.title">아차 라이트 경량판 (시연·테스트용)</h3>
-            <p data-i18n="lite.c3.desc">내장 모델 없이 17MB로 가볍게 설치해 사용자 NVIDIA API 키로 받아쓰는 시연용 버전입니다. 음성이 외부로 전송되므로 가짜 녹음·테스트에만 사용하세요.</p>
-            <code class="lite-file-code">AchaLite-Setup-0.2.1.exe</code>
-            <a class="btn btn-dark-outline btn-lg lite-dl-cta" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLite-Setup-0.2.1.exe" download>
-              <span data-i18n="lite.c3.btn">Windows 라이트 (.exe) 받기</span>
-            </a>
-          </article>
-        </div>
-
-        <div class="lite-highlights">
-          <div class="lite-hl-item">
-            <strong data-i18n="lite.h1.t">155개 자동차 기본 단어장</strong>
-            <span data-i18n="lite.h1.d">쇼바·미미·앗세이 등 현장말과 표준 부품명 기본 탑재</span>
-          </div>
-          <div class="lite-hl-item">
-            <strong data-i18n="lite.h2.t">녹음 여러 개 한 번에 처리</strong>
-            <span data-i18n="lite.h2.d">쌓인 통화 파일을 순서대로 일괄 받아쓰기 및 낱말 후보 탐색</span>
-          </div>
-          <div class="lite-hl-item">
-            <strong data-i18n="lite.h3.t">단어 클릭 즉시 원음 재생</strong>
-            <span data-i18n="lite.h3.d">의심되는 단어를 누르면 그 발화 시점부터 바로 재청취</span>
-          </div>
-          <div class="lite-hl-item">
-            <strong data-i18n="lite.h4.t">구형 PC · 814MB 경량 모델</strong>
-            <span data-i18n="lite.h4.d">그래픽카드 없는 PC에서도 빠르게 동작하는 경량화 모델 지원</span>
-          </div>
-        </div>
-
-        <p class="lite-install-note" data-i18n="lite.installNote">
-          설치 참고: Windows에서 「PC 보호」 창이 뜨면 ‘추가 정보 → 실행’을 눌러주세요. macOS 테스트본은 Apple 첫 실행 안내(시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기)에 따라 실행할 수 있습니다.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- FEATURED PITCH VIDEO -->
-  <section class="sec" id="pitch-video">
-    <div class="container">
-      <div class="sec-head center">
-        <span class="sec-kicker" data-i18n="video.kicker">30-SECOND PRODUCT FILM</span>
-        <h2 data-i18n="video.heading">30초 만에 보는 아차 워크스페이스</h2>
-        <p data-i18n="video.subheading">분쟁 증거 10초 탐색, A-B 구간 반복, 운영 현황 대시보드, AI 확인 문자 초안까지 한눈에 확인하세요.</p>
-      </div>
-
-      <div class="video-section">
+      <!-- FEATURED PITCH VIDEO -->
+      <div class="video-section" id="pitch-video">
         <div class="video-shell">
           <div class="video-stage">
             <video id="pitchVideo" controls playsinline preload="metadata" poster="/intro/pitch-poster.jpg">
@@ -444,8 +350,8 @@
 </footer>
 
 <div class="mobile-sticky" aria-label="Quick Actions">
-  <a class="btn btn-outline btn-sm" href="#download-lite" data-i18n="cta.downloadShort">무료 다운로드</a>
-  <a class="btn btn-primary btn-sm" href="#waitlist" data-i18n="nav.waitlist">Waiting List</a>
+  <a class="btn btn-outline btn-sm" href="/login" data-auth-secondary data-i18n="cta.login">로그인</a>
+  <a class="btn btn-primary btn-sm" href="#heroWaitlistBox" data-i18n="nav.waitlist">Waiting List</a>
 </div>
 </body>
 </html>
