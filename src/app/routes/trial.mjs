@@ -93,4 +93,51 @@ export function register(router) {
   };
   router.post('/api/trial', handler);
   router.post('/api/trial-signup', handler);
+
+  // 웹 워크스페이스 Waiting List(대기자 이메일 신청) — 최소 항목(이메일 + 동의), 중복 방지(열거 방지), 개인정보 로그 미노출
+  router.post('/api/waitlist', async ({ req, ip }) => {
+    const body = await readJson(req, 8 * 1024);
+    if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true };
+    if (body.consent !== true && body.consentPrivacy !== true) {
+      throw new HttpError(400, 'consent_required', '안내 수신을 위한 이메일 수집에 동의해 주세요.');
+    }
+    const rawEmail = field(body.email, {
+      max: 254,
+      min: 5,
+      required: true,
+      missing: '이메일 주소를 입력해 주세요.',
+      tooLong: '이메일 주소가 너무 깁니다.',
+    });
+    if (!/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
+      throw new HttpError(400, 'bad_email', '올바른 이메일 주소 형식으로 입력해 주세요.');
+    }
+    const email = rawEmail.toLowerCase();
+    const lang = ['ko', 'en', 'ja'].includes(body.lang) ? body.lang : 'ko';
+    const rawSource = cleanText(body.source, 40);
+    const source = rawSource && /^[\p{L}\p{N} ._\-·+]+$/u.test(rawSource) ? rawSource : 'landing';
+
+    limit('trial', ip);
+    const d = globalDb();
+    const existing = d.prepare(
+      "SELECT id FROM trials WHERE LOWER(contact) = ? AND json_extract(extra, '$.form') = 'waitlist' LIMIT 1",
+    ).get(email);
+    if (existing) {
+      // 동일 이메일 재등록 시 중복 행을 만들지 않고 동일한 성공 응답을 반환(계정·대기자 열거 방지)
+      return { ok: true };
+    }
+    if (d.prepare('SELECT COUNT(*) AS n FROM trials').get().n >= MAX_TRIALS) {
+      throw new HttpError(503, 'trial_full', '지금은 대기자 신청을 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요.');
+    }
+    const now = nowIso();
+    const extra = {
+      email,
+      form: 'waitlist',
+      lang,
+      source,
+    };
+    d.prepare('INSERT INTO trials(id, created_at, name, org, contact, role, message, consent_at, ip_hash, extra) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(newId('wait'), now, 'Waiting List', null, email, null, null, now, ipHash(ip), JSON.stringify(extra));
+    console.log('[waitlist] 새 대기자 1건');
+    return { ok: true };
+  });
 }

@@ -64,7 +64,7 @@ function handleApi(route, ctx) {
     }
   }
   if (pattern === '/healthz' || pattern.startsWith('/api/auth/') ||
-      ['/api/trial', '/api/trial/policy', '/api/trial-signup'].includes(pattern)) return handler(ctx);
+      ['/api/trial', '/api/trial/policy', '/api/trial-signup', '/api/waitlist'].includes(pattern)) return handler(ctx);
   if (pattern === '/api/meta') {
     const access = browserAccess(req);
     return access ? withWorkspace(access, () => handler({ ...ctx, access })) : handler({ ...ctx, access: null });
