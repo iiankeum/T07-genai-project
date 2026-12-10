@@ -226,6 +226,7 @@ test('anonymous root request on live host serves main landing directly at / with
   assert.equal(res.status, 200);
   assert.match(res.body, /\/intro\/ahcha-pitch\.mp4/);
   assert.match(res.headers.vary || '', /cookie/i);
+  assert.match(res.body, /<link rel="canonical" href="https:\/\/t07\.3-39-67-126\.sslip\.io\/intro\/">/);
   const afterDemo = sumPage('demo');
   const afterIntro = sumPage('intro');
   assert.equal(Number.isFinite(afterIntro), true);
@@ -236,4 +237,39 @@ test('anonymous root request on live host serves main landing directly at / with
   assert.equal(signupRes.status, 200);
   const signupBody = await signupRes.text();
   assert.match(signupBody, /montage-workspace\.js/);
+});
+
+test('public intro aliases use one absolute SEO URL and the work app is noindex', async () => {
+  const canonical = 'https://t07.3-39-67-126.sslip.io/intro/';
+  const title = '아차(ACHA) | 자동차 부품 전화 주문 받아쓰기';
+  for (const url of ['/intro/', '/intro/index.html', '/intro/?src=share']) {
+    const res = await fetch(base + url);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.equal(body.match(/<title>(.*?)<\/title>/)?.[1], title);
+    assert.equal(body.match(/<meta property="og:title" content="([^"]+)">/)?.[1], title);
+    assert.equal(body.match(/<link rel="canonical" href="([^"]+)">/)?.[1], canonical);
+    assert.equal(body.match(/<meta property="og:url" content="([^"]+)">/)?.[1], canonical);
+    const description = body.match(/<meta name="description" content="([^"]+)">/)?.[1];
+    assert.match(description, /원음.*주문서 초안/);
+    assert.equal(body.match(/<meta property="og:description" content="([^"]+)">/)?.[1], description);
+    assert.doesNotMatch(body, /<meta name="robots" content="[^"]*noindex/);
+  }
+  const script = await (await fetch(base + '/intro/intro.js')).text();
+  assert.ok(script.includes(`pageTitle: '${title}'`));
+  for (const url of ['/', '/login', '/signup', '/workspace-tools.html']) {
+    const res = await fetch(base + url);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.match(body, /<meta name="robots" content="noindex">/);
+    assert.doesNotMatch(body, /<link rel="canonical"/);
+  }
+  const map = await fetch(base + '/sitemap.xml');
+  assert.equal(map.status, 200);
+  assert.match(map.headers.get('content-type'), /^application\/xml/);
+  assert.deepEqual([...(await map.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]), [canonical]);
+  const robots = await fetch(base + '/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers.get('content-type'), /^text\/plain/);
+  assert.match(await robots.text(), /Sitemap: https:\/\/t07\.3-39-67-126\.sslip\.io\/sitemap\.xml/);
 });

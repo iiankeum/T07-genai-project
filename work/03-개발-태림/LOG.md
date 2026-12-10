@@ -1,3 +1,15 @@
+## 2026-12-10 22:02 KST · 아차 공개 소개 검색·공유 정보 정리
+
+> AI 초안 · 돌린 사람: 신*림 · Antigravity CLI 검토 및 ChatGPT Dot 반영 · 2026-12-10
+
+- 돌린 사람 · 도구 · 작업방: 신*림(taejs) · Antigravity CLI·ChatGPT Dot · 인인협 공개 소개 SEO.
+- 한 일: 자동차 부품 주문 전화의 받아쓰기·원음 근거·주문서 초안을 제목과 설명에 담았다. 공개 소개의 대표 주소를 `/intro/`로 통일하고 사이트맵에는 그 주소만 넣었다. 로그인·가입·업무 화면은 앱 셸에서 검색 제외로 표시했다.
+- 왜: 같은 소개가 여러 경로에 있고, 검색과 공유 화면의 문구에서 핵심 사용법이 잘 드러나지 않았다.
+- 어떻게: AGY의 메타 검토를 바탕으로 수정하고 비로그인 루트·소개 주소·앱 셸 응답을 테스트했다. Google 검색 센터의 [제목 안내](https://developers.google.com/search/docs/appearance/title-link)와 [사이트맵 안내](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)를 참고했다. 대상 회귀 10개 및 전체 테스트 352개 통과.
+- 결과물: [소개](../../src/app/public/intro/index.html) · [사이트맵](../../src/app/public/sitemap.xml) · [HTTP 검증](../../src/app/test/intro-landing.test.mjs).
+- AI가 판단한 것 · 사람이 확인할 것: 공개 라우팅·가입·대기 등록 동작은 변경하지 않았다. 검색 노출·순위는 검증하지 않았다.
+- 다음 할 일: PR 검토 후 실제 배포 시 대표 URL·사이트맵·OG를 다시 확인한다.
+
 ## 2026-12-09 01:05 KST · 아차(ACHA) X(`@achaopensource`) 다국어 바이브코더 홍보·아웃리치 킷 정리
 
 > AI 초안 · 돌린 사람: 신*림 · Antigravity · 2026-12-09

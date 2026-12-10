@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://t07.3-39-67-126.sslip.io/sitemap.xml

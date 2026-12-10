@@ -8,7 +8,7 @@ const CONFIG = {
 
 const DICT = {
   ko: {
-    pageTitle: '아차 — 전화 주문을 주문서와 원음 근거로',
+    pageTitle: '아차(ACHA) | 자동차 부품 전화 주문 받아쓰기',
     skip: '본문으로 건너뛰기',
     'nav.video': '피칭 영상',
     'nav.features': '핵심 기능',
@@ -106,7 +106,7 @@ const DICT = {
     'footer.trial': '무료 체험 신청',
   },
   en: {
-    pageTitle: 'Ahcha — Phone Orders with Timestamped Audio Proof',
+    pageTitle: 'ACHA | Auto Parts Phone Order Transcription',
     skip: 'Skip to main content',
     'nav.video': 'Pitch Video',
     'nav.features': 'Features',
@@ -204,7 +204,7 @@ const DICT = {
     'footer.trial': 'Request Pilot',
   },
   ja: {
-    pageTitle: 'アチャ(Ahcha) — 注文電話をそのまま注文書と音声根拠へ',
+    pageTitle: 'アチャ（ACHA）｜自動車部品の電話注文を文字起こし',
     skip: '本文へスキップ',
     'nav.video': 'ピッチ動画',
     'nav.features': '主な機能',
