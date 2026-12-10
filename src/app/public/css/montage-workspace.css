@@ -442,7 +442,9 @@
 
     /* 3. RIGHT AGENT PANEL (352px Pure White — Always Available Cursor-Style Agent) */
     .agent-pane {
-      width: 352px;
+      width: var(--agent-pane-width, 352px); /* 왼쪽 가장자리를 끌어 바꾼 너비(js/montage-agent-resize.js) — 없으면 기본 352px */
+      max-width: max(352px, calc(100vw - 644px)); /* 넓혀 둔 채 창을 줄여도 가운데 화면 420px 은 남긴다(기본 너비는 그대로) */
+      position: relative;
       flex-shrink: 0;
       background: var(--bg-normal);
       border-left: 1px solid var(--line-alternative);
@@ -1262,7 +1264,7 @@
     }
 
     @media (max-width: 1240px) {
-      .agent-pane { width: 316px; }
+      .agent-pane { width: var(--agent-pane-width, 316px); max-width: max(316px, calc(100vw - 624px)); }
       .lnb { width: 204px; }
       .center-canvas { padding: 24px 24px 48px; }
       .board-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1277,7 +1279,14 @@
 .agent-copy {margin-top:8px}
 .msg-ai-text,.msg-user {white-space:pre-wrap;overflow-wrap:anywhere}
 .transcript-item.is-current {background:var(--primary-tint)}
+/* 채팅창 너비 손잡이: 왼쪽 가장자리 7px. 넓은 화면에서만 쓴다(좁은 화면은 서랍이라 감춘다). */
+.agent-resize {position:absolute;left:0;top:0;bottom:0;width:7px;cursor:col-resize;z-index:6;touch-action:none}
+.agent-resize::after {content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent;transition:background .12s}
+.agent-resize:hover::after,.agent-resize:focus-visible::after,body.agent-resizing .agent-resize::after {background:var(--primary-normal)}
+.agent-resize:focus-visible {outline:none}
+body.agent-resizing {cursor:col-resize;user-select:none}
 @media (max-width:920px) {
+  .agent-resize {display:none}
   .mobile-header {display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 14px;background:white;border-bottom:1px solid var(--line-alternative)}
   .mobile-header button {background:white;border:1px solid var(--line-neutral);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px}
   .app-3pane {height:calc(100dvh - 48px);min-width:0}

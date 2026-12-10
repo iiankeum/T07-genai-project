@@ -20,7 +20,8 @@ const { buildRouter, createApp } = await import('../server.mjs');
 const { db, withWorkspace, nowIso } = await import('../lib/db.mjs');
 const { browserAccess } = await import('../lib/auth.mjs');
 const { setPartsExpertFetchForTest } = await import('../lib/parts-expert.mjs');
-const { findVin, maskVin, questionWithoutVin } = await import('../public/js/montage-agent-parts.js');
+const { findVin, maskVin, questionWithoutVin, promptWithPicked } = await import('../public/js/montage-agent-parts.js');
+const { clampAgentWidth, AGENT_MIN, AGENT_MAX } = await import('../public/js/montage-agent-resize.js');
 
 const SERVICE = 'https://parts-expert.example.test';
 const KEY = 'test-parts-expert-key-' + 'k'.repeat(24);
@@ -252,4 +253,22 @@ test('화면 도우미: 글에서 차대번호를 찾고, 가려서 보여 주�
   assert.equal(questionWithoutVin('차대번호는 ' + VIN + ' 워터펌프 찾아줘'), '워터펌프 찾아줘');
   assert.equal(questionWithoutVin(VIN + ' 입니다.'), '');
   assert.equal(questionWithoutVin('차대번호: ' + VIN), '');
+});
+
+test('화면 도우미: 골라 둔 보기는 보내기 단추로도 나간다(고른 것 앞 · 적은 글 뒤)', () => {
+  assert.equal(promptWithPicked(['좌측(운전석 쪽)'], ''), '좌측(운전석 쪽)');
+  assert.equal(promptWithPicked(['앞', '뒤'], '  둘 다요 '), '앞, 뒤 둘 다요');
+  assert.equal(promptWithPicked([], ' 워터펌프 '), '워터펌프');
+  assert.equal(promptWithPicked([], '   '), '', '고른 것도 글도 없으면 보내지 않는다');
+  assert.equal(promptWithPicked(null, ''), '');
+});
+
+test('채팅창 너비: 너무 좁거나 넓지 않게, 가운데 화면이 남게 고른다', () => {
+  assert.equal(clampAgentWidth(100, 1600, 224), AGENT_MIN);
+  assert.equal(clampAgentWidth(480, 1600, 224), 480);
+  assert.equal(clampAgentWidth(5000, 2400, 224), AGENT_MAX);
+  assert.equal(clampAgentWidth(700, 1280, 224), 1280 - 224 - 420, '가운데 화면 420px 은 남긴다');
+  assert.equal(clampAgentWidth(700, 900, 224), AGENT_MIN, '화면이 좁으면 가장 좁은 너비');
+  assert.equal(clampAgentWidth('abc', 1600, 224), null);
+  assert.equal(clampAgentWidth(null, 1600, 224), null);
 });
