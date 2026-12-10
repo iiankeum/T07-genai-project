@@ -1,4 +1,5 @@
 import { workspaceDestination } from './montage-agent-nav.js';
+import { createPartsExpert } from './montage-agent-parts.js';
 
 // 각 화면에서 시작한 대화, 초안, 후속 작업은 그 화면의 통화에 고정한다.
 export function setupAgent({ api, meta, openCall, notify, navigate, refreshCounts }) {
@@ -8,6 +9,7 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
   const conversations = new Map();
   const writable = ['admin', 'reception'].includes(meta.access?.role);
   const dotEnabled = Boolean(meta.dotChatEnabled);
+  const partsEnabled = Boolean(meta.partsExpertEnabled); // 허용된 로그인 계정에만 켜진다
   let agentMode = 'workspace';
   let dotConversationId = null;
   const dotTimers = new Set();
@@ -19,8 +21,13 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
     dotTimers.clear();
   });
 
-  // Dot 대화 MCP가 연결되어 있으면 헤더 아래 모드 전환 바를 표시한다.
-  if (dotEnabled) {
+  const placeholderFor = (mode) => mode === 'dot'
+    ? 'Dot 대화 MCP에 질문을 남기세요 (대기열 10분 간격 응답)'
+    : mode === 'parts' ? parts.placeholder()
+    : '통화 내용, 할일 정리, 문자 초안을 요청하세요';
+
+  // Dot 대화 MCP · 부품 전문가 가운데 하나라도 연결되어 있으면 헤더 아래 모드 전환 바를 표시한다.
+  if (dotEnabled || partsEnabled) {
     const header = document.querySelector('.agent-header');
     if (header && !document.getElementById('agentModeBar')) {
       const bar = document.createElement('div');
@@ -35,14 +42,14 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
         b.onclick = () => {
           agentMode = mode;
           bar.querySelectorAll('.agent-mode-btn').forEach((n) => n.classList.toggle('active', n.dataset.agentMode === mode));
-          input.placeholder = mode === 'dot'
-            ? 'Dot 대화 MCP에 질문을 남기세요 (대기열 10분 간격 응답)'
-            : '통화 내용, 할일 정리, 문자 초안을 요청하세요';
+          if (mode === 'parts') parts.enter(current);
           render();
         };
         return b;
       };
-      bar.append(mkModeBtn('workspace', '워크스페이스 AI'), mkModeBtn('dot', 'Dot 대화 MCP'));
+      bar.append(mkModeBtn('workspace', '워크스페이스 AI'));
+      if (dotEnabled) bar.append(mkModeBtn('dot', 'Dot 대화 MCP'));
+      if (partsEnabled) bar.append(mkModeBtn('parts', '부품 전문가'));
       header.after(bar);
     }
   }
@@ -59,6 +66,8 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
     node.onclick = action;
     return node;
   }
+  // 부품 전문가(차대번호 → 순정 품번 · 도면 위치). 찾는 일은 바깥 서비스가 하고 이 화면은 답만 그린다.
+  const parts = createPartsExpert({ api, notify, element, button, redraw: (c) => { if (c === current) render(); } });
   async function messageDraft(callId, kind, title) {
     const draft = await api.get('/api/assistant/callback', { callId, kind });
     return {
@@ -125,14 +134,16 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
         }
         node.append(card);
       }
+      if (m.partsAnswer) parts.renderAnswer(node, m, c);
       stream.append(node);
     }
-    if (c.busy) stream.append(element('div','msg-ai-text','답변을 준비하고 있습니다…'));
-    for (const prompt of c.prompts) {
-      const chip = button(prompt, () => send(prompt));
-      chip.disabled = c.busy;
+    if (c.busy) stream.append(element('div','msg-ai-text', c.busyText || '답변을 준비하고 있습니다…'));
+    const partsMode = agentMode === 'parts' && partsEnabled;
+    for (const chip of partsMode ? parts.chips(c) : c.prompts.map(prompt => button(prompt, () => send(prompt)))) {
+      chip.disabled = chip.disabled || c.busy;
       chips.append(chip);
     }
+    input.placeholder = placeholderFor(agentMode);
     form.querySelector('button').disabled = c.busy;
     stream.scrollTop = stream.scrollHeight;
   }
@@ -248,6 +259,7 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
   async function send(prompt) {
     const c = current;
     if (!c || c.busy || !prompt) return;
+    if (agentMode === 'parts' && partsEnabled) return parts.send(c, prompt);
     if (agentMode === 'dot' && dotEnabled) {
       c.messages.push({ user: true, text: prompt });
       c.busy = true;

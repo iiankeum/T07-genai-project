@@ -45,6 +45,15 @@ Playwright Chromium이 준비된 개발 환경에서 `npm run test:workflow-e2e`
 
 실제 화면 모듈과 가짜 fixture/mock API만 사용한다. 실제 고객 자료·모델 추론·기기 연결·운영 서버 저장은 검증하지 않는다. GitHub Actions는 결과를 `artifacts/e2e/`의 기능별 폴더에 모아 기존 증거 artifact로 보관한다. 로컬 기본 결과 위치와 변경용 환경변수는 각 테스트 파일 첫 부분에 있다. 원격 CI 실행 여부는 해당 커밋의 실행 결과로 별도 확인한다.
 
+## 부품 전문가 채팅 모드 (선택)
+
+채팅창의 세 번째 모드 「부품 전문가」는 차대번호로 순정 품번과 도면 위치를 찾아 주는 바깥 상담 서비스에 대화만 넘기고 받는다. 찾는 방법(품번 장부 · 도면 조회 · AI 지시문)은 이 저장소에 없다. 여기에는 연결 코드(`lib/parts-expert.mjs` · `routes/parts-expert.mjs`)와 화면(`public/js/montage-agent-parts.js`)만 있다.
+
+- 서버 환경변수 `PARTS_EXPERT_URL` · `PARTS_EXPERT_KEY` · `PARTS_EXPERT_ACCOUNTS` 가 모두 있을 때만 켜진다. 주소와 열쇠는 서버에만 두고 저장소 · 문서 · 화면에 적지 않는다.
+- `PARTS_EXPERT_ACCOUNTS` 에 적은 로그인 계정(이메일 또는 사용자 id, 쉼표로 나눔)에만 단추가 보인다. 다른 계정과 데모 접속에는 `/api/assistant/parts/…` 가 없는 주소(404)다. 계정을 먼저 만든 뒤 그 이메일을 넣는다(직접 가입은 이메일 주인 확인을 하지 않는다).
+- 차대번호 · 질문 · 답 · 도면 그림은 DB 와 로그에 남기지 않는다. 통화 화면에서 물으면 그 통화 주문카드의 차종 · 품목만 질문 앞에 붙여 보낸다(거래처 · 전화번호는 보내지 않는다).
+- 시험: `node --import ./tools/no-paid-ai.mjs --test test/parts-expert.test.mjs` — 가짜 fetch 를 쓰며 바깥 서비스에 붙지 않는다.
+
 ## 주요 경로
 
 | 경로 | 역할 |

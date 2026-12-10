@@ -1,0 +1,245 @@
+// 부품 전문가 채팅(껍데기 화면): 차대번호 받기 → 묻기 → 부품 카드 · 도면 위 자리 표시.
+// 찾는 일은 전부 바깥 서비스가 한다. 화면은 서버(/api/assistant/parts/…)가 넘겨준 답만 그린다.
+// 차대번호 · 답 · 도면 그림은 이 탭의 메모리에만 있고, 브라우저 저장소에 넣지 않는다.
+
+const VIN_IN = /(?<![A-Za-z0-9])[A-HJ-NPR-Za-hj-npr-z0-9]{17}(?![A-Za-z0-9])/;
+const START_TRIES = 8; // 차 확인이 줄을 서 있으면 서버가 「기다림」으로 답한다 — 이만큼 다시 묻는다
+
+/** 글에서 차대번호(17자리)를 찾는다. 없으면 null. */
+export function findVin(text) {
+  const found = String(text || '').match(VIN_IN);
+  return found ? found[0].toUpperCase() : null;
+}
+/** 화면에 다시 보여 줄 때는 가운데를 가린다(화면 공유 · 녹화에 그대로 남지 않게). */
+export function maskVin(vin) {
+  return vin.slice(0, 3) + '******' + vin.slice(9);
+}
+/** 차대번호를 뺀 나머지 말(같이 적은 질문). 번호만 적었으면 ''. */
+export function questionWithoutVin(text) {
+  const rest = String(text || '').replace(VIN_IN, ' ').replace(/차대\s*번호\s*(는|가|은|:)?/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(입니다|이에요|예요|이요|요|이야|임)?[.,:;!?~\s]*$/.test(rest)) return ''; // 「…입니다.」처럼 번호만 알려 준 말
+  return rest.replace(/[.,:;!?~\s]/g, '').length >= 2 ? rest : '';
+}
+
+export function createPartsExpert({ api, notify, element, button, redraw }) {
+  let room = null;      // { sid, car } — 화면을 옮겨도 같은 차로 이어 묻는다
+  let followUp = null;  // 마지막 답의 보기 단추 · 이어 찾을 부품 { choices, multi, next, picked }
+  const images = new Set();
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  window.addEventListener('pagehide', () => {
+    for (const url of images) URL.revokeObjectURL(url);
+    images.clear();
+  });
+
+  async function openRoom(vin) {
+    for (let i = 0; i < START_TRIES; i++) {
+      const started = await api.post('/api/assistant/parts/start', { vin });
+      if (started.state === 'ready') return { sid: started.sid, car: started.car };
+      await sleep(1500);
+    }
+    throw new Error('차를 확인하는 데 시간이 걸리고 있습니다. 잠시 뒤 차대번호를 다시 넣어 주세요.');
+  }
+
+  /** 한 차례 묻고 답을 기다린다. 기다리는 동안 저쪽이 지금 하는 일을 한 줄로 보여 준다. */
+  async function ask(c, payload) {
+    const sid = room.sid;
+    let done = false;
+    void (async () => {
+      while (!done) {
+        await sleep(2500);
+        if (done) return;
+        try {
+          const { steps } = await api.get('/api/assistant/parts/progress', { sid });
+          const last = steps[steps.length - 1];
+          if (last && !done) { c.busyText = last; redraw(c); }
+        } catch { /* 진행 표시는 없어도 된다 */ }
+      }
+    })();
+    try {
+      return await api.post('/api/assistant/parts/send', { sid, ...payload });
+    } finally {
+      done = true;
+    }
+  }
+
+  async function send(c, prompt, { auto = false } = {}) {
+    if (!c || c.busy || !prompt) return;
+    const vin = auto ? null : findVin(prompt);
+    c.messages.push({ user: true, text: vin ? prompt.replace(VIN_IN, maskVin(vin)) : prompt });
+    c.busy = true;
+    c.busyText = '';
+    followUp = null;
+    redraw(c);
+    try {
+      let question = prompt;
+      if (vin) {
+        room = null;
+        c.busyText = '차대번호로 차를 확인하고 있습니다…';
+        redraw(c);
+        room = await openRoom(vin);
+        question = questionWithoutVin(prompt) || c.partsWaiting || '';
+        c.partsWaiting = '';
+        c.messages.push({ text: (room.car ? room.car + ' 차량을 확인했습니다.' : '차를 확인했습니다.') + (question ? '' : ' 어떤 부품을 찾을까요?') });
+        if (!question) return;
+        c.busyText = '';
+        redraw(c);
+      } else if (!room) {
+        c.partsWaiting = prompt;
+        c.messages.push({ text: '차대번호 17자리를 먼저 넣어 주세요. 그 차 한 대에 맞는 순정 품번과 도면 위치를 찾아 드립니다.' });
+        return;
+      }
+      const answer = await ask(c, auto ? { auto: true } : { message: question, callId: c.callId });
+      const notes = [
+        answer.handoff && '이 건은 부품 담당자의 확인이 필요합니다.',
+        answer.fluids.length && '오일류(' + answer.fluids.join(', ') + ')는 차량 설명서 기준 규격으로 따로 확인해 주세요.',
+      ].filter(Boolean);
+      c.messages.push({ text: [answer.message, ...notes].join('\n'), partsAnswer: { sid: room.sid, parts: answer.parts } });
+      followUp = { choices: answer.choices, multi: answer.multi && answer.choices.length > 1, next: answer.next, picked: [] };
+    } catch (error) {
+      if (error?.code === 'parts_room_gone') room = null;
+      c.messages.push({ text: error?.message || '부품 전문가에게 묻지 못했습니다. 잠시 뒤 다시 해 주세요.' });
+    } finally {
+      c.busy = false;
+      c.busyText = '';
+      redraw(c);
+    }
+  }
+
+  async function loadFigure(c, sid, part) {
+    part.loading = true;
+    redraw(c);
+    try {
+      const query = '?sid=' + encodeURIComponent(sid) + '&no=' + encodeURIComponent(part.no);
+      const [place, picture] = await Promise.all([
+        api.get('/api/assistant/parts/figure' + query),
+        fetch(api.url('/api/assistant/parts/figure.png' + query), { credentials: 'same-origin' }),
+      ]);
+      if (!picture.ok) throw new Error('이 부품의 도면을 열 수 없습니다.');
+      part.imageUrl = URL.createObjectURL(await picture.blob());
+      images.add(part.imageUrl);
+      part.place = place;
+    } catch (error) {
+      part.figureError = error?.code === 'parts_room_gone' ? '상담이 닫혀 도면을 열 수 없습니다. 차대번호를 다시 넣어 주세요.' : '이 부품의 도면을 열 수 없습니다.';
+    } finally {
+      part.loading = false;
+      redraw(c);
+    }
+  }
+
+  function figureFrame(part, tag = 'button') {
+    const frame = element(tag, 'parts-fig-frame');
+    if (tag === 'button') { frame.type = 'button'; frame.title = '크게 보기'; }
+    const img = element('img', 'parts-fig-img');
+    img.alt = part.no + ' 도면';
+    img.src = part.imageUrl;
+    frame.append(img);
+    for (const mark of part.place.marks) {
+      const box = element('span', 'parts-fig-mark');
+      box.style.left = mark.x + '%';
+      box.style.top = mark.y + '%';
+      box.style.width = mark.w + '%';
+      box.style.height = mark.h + '%';
+      frame.append(box);
+    }
+    return frame;
+  }
+
+  function openLarge(part) {
+    const overlay = element('div', 'parts-fig-overlay');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-label', part.no + ' 도면 크게 보기');
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    overlay.onclick = close;
+    overlay.append(figureFrame(part, 'div'));
+    document.addEventListener('keydown', onKey);
+    document.body.append(overlay);
+  }
+
+  /** 답에 딸린 부품 카드(품번 · 품명 · 참고 가격 · 메모)와 도면을 메시지 아래에 붙인다. */
+  function renderAnswer(node, message, c) {
+    const { sid, parts } = message.partsAnswer;
+    for (const part of parts) {
+      const card = element('div', 'ai-action-card');
+      card.append(element('div', 'ai-action-head', part.no + (part.name ? ' · ' + part.name : '')));
+      const lines = [part.price ? '참고 가격 ' + part.price.toLocaleString('ko-KR') + '원' : '', part.note].filter(Boolean).join('\n');
+      if (lines) card.append(element('div', 'ai-action-body', lines));
+      const foot = element('div', 'ai-action-foot');
+      foot.append(button('품번 복사', async () => {
+        try { await navigator.clipboard.writeText(part.no); notify('품번을 복사했습니다.'); }
+        catch { notify('품번을 선택해 복사해 주세요.'); }
+      }, 'wds-btn wds-btn-outlined wds-btn-sm'));
+      if (part.figure) {
+        const toggle = button(part.loading ? '도면 여는 중…' : part.open ? '도면 닫기' : '도면에서 위치 보기', () => {
+          part.open = !part.open;
+          if (part.open && !part.place && !part.figureError) void loadFigure(c, sid, part);
+          else redraw(c);
+        }, 'wds-btn wds-btn-primary wds-btn-sm');
+        toggle.disabled = Boolean(part.loading);
+        foot.append(toggle);
+      }
+      card.append(foot);
+      if (part.open && part.figureError) card.append(element('div', 'parts-fig-note', part.figureError));
+      if (part.open && part.place && part.imageUrl) {
+        const frame = figureFrame(part);
+        frame.onclick = () => openLarge(part);
+        const wrap = element('div', 'parts-fig');
+        wrap.append(frame);
+        if (!part.place.marks.length) wrap.append(element('div', 'parts-fig-note', '이 도면에서는 자리 표시를 찾지 못했습니다.'));
+        card.append(wrap);
+      }
+      node.append(card);
+    }
+  }
+
+  /** 입력창 아래 단추: 마지막 답의 보기 · 이어 찾기 · 통화 화면의 바로 묻기 · 차 바꾸기. */
+  function chips(c) {
+    const out = [];
+    const f = room ? followUp : null;
+    if (f?.choices.length && f.multi) {
+      for (const choice of f.choices) {
+        const chip = button(choice, () => {
+          f.picked = f.picked.includes(choice) ? f.picked.filter((x) => x !== choice) : [...f.picked, choice];
+          redraw(c);
+        });
+        chip.classList.toggle('active', f.picked.includes(choice));
+        chip.setAttribute('aria-pressed', String(f.picked.includes(choice)));
+        out.push(chip);
+      }
+      const go = button('고른 것으로 찾기', () => send(c, f.picked.join(', ')));
+      go.disabled = !f.picked.length;
+      out.push(go);
+    } else if (f?.choices.length) {
+      for (const choice of f.choices) out.push(button(choice, () => send(c, choice)));
+    } else if (f?.next.length) {
+      out.push(button('이어서 찾기: ' + f.next.join(', '), () => send(c, '이어서 찾기: ' + f.next.join(', '), { auto: true })));
+    } else if (c.callId) {
+      out.push(button('이 통화에서 주문한 부품 번호와 도면 찾기', () => send(c, '이 통화에서 주문한 부품 번호와 도면을 찾아 주세요')));
+    }
+    if (room) {
+      out.push(button('다른 차대번호로', () => {
+        room = null;
+        followUp = null;
+        c.messages.push({ text: '새 차대번호 17자리를 넣어 주세요.' });
+        redraw(c);
+      }));
+    }
+    return out;
+  }
+
+  return {
+    send,
+    chips,
+    renderAnswer,
+    placeholder: () => (room ? (room.car ? room.car + ' · ' : '') + '찾을 부품을 말씀해 주세요 (예: 워터펌프)' : '차대번호 17자리를 넣어 주세요'),
+    /** 이 모드로 처음 들어온 화면에 한 번만 안내를 남긴다. */
+    enter(c) {
+      if (!c || c.partsHint) return;
+      c.partsHint = true;
+      c.messages.push({ text: room
+        ? (room.car || '확인한 차') + ' 차량으로 이어서 찾습니다. 찾을 부품을 말씀해 주세요.'
+        : '부품 전문가입니다. 차대번호 17자리를 넣으면 그 차 한 대에 맞는 순정 품번과 도면 위치를 찾아 드립니다.' });
+    },
+  };
+}
