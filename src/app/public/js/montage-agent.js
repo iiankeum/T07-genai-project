@@ -1,5 +1,6 @@
 import { workspaceDestination } from './montage-agent-nav.js';
-import { createPartsExpert } from './montage-agent-parts.js';
+import { createPartsExpert, promptWithPicked } from './montage-agent-parts.js';
+import { setupAgentResize } from './montage-agent-resize.js';
 
 // 각 화면에서 시작한 대화, 초안, 후속 작업은 그 화면의 통화에 고정한다.
 export function setupAgent({ api, meta, openCall, notify, navigate, refreshCounts }) {
@@ -66,6 +67,7 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
     node.onclick = action;
     return node;
   }
+  setupAgentResize(); // 채팅창 왼쪽 가장자리를 끌어 너비를 바꾼다(넓은 화면)
   // 부품 전문가(차대번호 → 순정 품번 · 도면 위치). 찾는 일은 바깥 서비스가 하고 이 화면은 답만 그린다.
   const parts = createPartsExpert({ api, notify, element, button, redraw: (c) => { if (c === current) render(); } });
   async function messageDraft(callId, kind, title) {
@@ -337,7 +339,9 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
   form.onsubmit = event => {
     event.preventDefault();
     if (!current || current.busy) return;
-    const prompt = input.value.trim();
+    // 부품 전문가의 「여러 개 고르기」: 보기를 골라 둔 채 보내기(단추 · Enter)를 누르면 고른 것을 보낸다. 글을 같이 적었으면 뒤에 붙인다.
+    const picked = agentMode === 'parts' && partsEnabled ? parts.picked() : [];
+    const prompt = promptWithPicked(picked, input.value);
     if (prompt) { input.value = ''; void send(prompt); }
   };
   input.maxLength = 300;

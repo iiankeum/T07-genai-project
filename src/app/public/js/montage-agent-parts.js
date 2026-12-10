@@ -21,6 +21,12 @@ export function questionWithoutVin(text) {
   return rest.replace(/[.,:;!?~\s]/g, '').length >= 2 ? rest : '';
 }
 
+/** 골라 둔 보기와 입력칸의 글을 한 번에 보낼 말로 — 고른 것이 앞, 적은 글이 뒤. 둘 다 없으면 ''. */
+export function promptWithPicked(picked, text) {
+  const chosen = (Array.isArray(picked) ? picked : []).map((x) => String(x || '').trim()).filter(Boolean);
+  return [chosen.join(', '), String(text || '').trim()].filter(Boolean).join(' ');
+}
+
 export function createPartsExpert({ api, notify, element, button, redraw }) {
   let room = null;      // { sid, car } — 화면을 옮겨도 같은 차로 이어 묻는다
   let followUp = null;  // 마지막 답의 보기 단추 · 이어 찾을 부품 { choices, multi, next, picked }
@@ -232,7 +238,13 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
     send,
     chips,
     renderAnswer,
-    placeholder: () => (room ? (room.car ? room.car + ' · ' : '') + '찾을 부품을 말씀해 주세요 (예: 워터펌프)' : '차대번호 17자리를 넣어 주세요'),
+    /** 여러 개 고르기에서 골라 둔 보기 — 보내기 단추 · Enter 로도 보낼 수 있게 채팅창이 읽어 간다. */
+    picked: () => (room && followUp?.multi ? followUp.picked.slice() : []),
+    placeholder: () => {
+      const n = room && followUp?.multi ? followUp.picked.length : 0;
+      if (n) return '고른 ' + n + '개 보내기: Enter 또는 보내기 단추 (덧붙일 말을 적어도 됩니다)';
+      return room ? (room.car ? room.car + ' · ' : '') + '찾을 부품을 말씀해 주세요 (예: 워터펌프)' : '차대번호 17자리를 넣어 주세요';
+    },
     /** 이 모드로 처음 들어온 화면에 한 번만 안내를 남긴다. */
     enter(c) {
       if (!c || c.partsHint) return;
