@@ -28,14 +28,14 @@ seg(){ local o=$1 i=$2 ss=$3 d=$4 ov=$5 ot=$6 vol=$7
   python3 -I make_bgm2.py b.wav $d >/dev/null
   local A; if hasa "$i"; then A="[0:a]atrim=$ss:$(python3 -c "print($ss+$d)"),asetpts=PTS-STARTPTS,volume=$vol,aresample=44100,aformat=channel_layouts=stereo[fa];[fa][bg]amix=inputs=2:duration=first:normalize=0"; else A="[bg]anull"; fi
   if [ "$ov" = "-" ]; then
-    ffmpeg -v error -y -i "$i" -i b.wav -filter_complex "[0:v]trim=$ss:$(python3 -c "print($ss+$d)"),setpts=PTS-STARTPTS,$V,format=yuv420p[v];[1:a]volume=0.18[bg];$A,afade=t=out:st=$(python3 -c "print($d-0.2)"):d=0.2[a]" -map "[v]" -map "[a]" -t $d $ENC "$o"
+    ffmpeg -v error -y -i "$i" -i b.wav -filter_complex "[0:v]trim=$ss:$(python3 -c "print($ss+$d)"),setpts=PTS-STARTPTS,$V,format=yuv420p[v];[1:a]volume=0[bg];$A,afade=t=out:st=$(python3 -c "print($d-0.2)"):d=0.2[a]" -map "[v]" -map "[a]" -t $d $ENC "$o"
   else
-    ffmpeg -v error -y -i "$i" -i b.wav -loop 1 -t $d -i "$ov" -filter_complex "[0:v]trim=$ss:$(python3 -c "print($ss+$d)"),setpts=PTS-STARTPTS,$V[b];[2:v]format=rgba,fade=t=in:st=$ot:d=0.2:alpha=1[o];[b][o]overlay=0:0:enable='gte(t,$ot)',format=yuv420p[v];[1:a]volume=0.18[bg];$A,afade=t=out:st=$(python3 -c "print($d-0.2)"):d=0.2[a]" -map "[v]" -map "[a]" -t $d $ENC "$o"
+    ffmpeg -v error -y -i "$i" -i b.wav -loop 1 -t $d -i "$ov" -filter_complex "[0:v]trim=$ss:$(python3 -c "print($ss+$d)"),setpts=PTS-STARTPTS,$V[b];[2:v]format=rgba,fade=t=in:st=$ot:d=0.2:alpha=1[o];[b][o]overlay=0:0:enable='gte(t,$ot)',format=yuv420p[v];[1:a]volume=0[bg];$A,afade=t=out:st=$(python3 -c "print($d-0.2)"):d=0.2[a]" -map "[v]" -map "[a]" -t $d $ENC "$o"
   fi; }
 # ① 사장님 「아차」: 첫 자막 0 ~ 3.2초, 끝 자막 + 아차…! 58% 부터
 D1=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$C1"); T=$(python3 -c "print(min($D1,8.0)-0.05)"); S2=$(python3 -c "print(round($T*0.58,2))")
 python3 -I make_bgm2.py b1.wav $T >/dev/null
-ffmpeg -v error -y -i "$C1" -i o1.png -i o2.png -i b1.wav -filter_complex "[0:v]$V[b];[b][1:v]overlay=0:0:enable='between(t,0,3.2)'[x];[x][2:v]overlay=0:0:enable='gte(t,$S2)',format=yuv420p[v];[0:a]volume=0.6,aresample=44100,aformat=channel_layouts=stereo[a0];[3:a]volume=0.2[bg];[a0][bg]amix=inputs=2:duration=first:normalize=0,afade=t=out:st=$(python3 -c "print($T-0.3)"):d=0.3[a]" -map "[v]" -map "[a]" -t $T $ENC s1.mp4
+ffmpeg -v error -y -i "$C1" -i o1.png -i o2.png -i b1.wav -filter_complex "[0:v]$V[b];[b][1:v]overlay=0:0:enable='between(t,0,3.2)'[x];[x][2:v]overlay=0:0:enable='gte(t,$S2)',format=yuv420p[v];[0:a]volume=0.6,aresample=44100,aformat=channel_layouts=stereo[a0];[3:a]volume=0[bg];[a0][bg]amix=inputs=2:duration=first:normalize=0,afade=t=out:st=$(python3 -c "print($T-0.3)"):d=0.3[a]" -map "[v]" -map "[a]" -t $T $ENC s1.mp4
 # ② 하늘에서 쾅 착지(고정 등장 영상, 착지 3.15초): 착지 전 1.4배 → 쿵 · 번쩍 · 흔들림 → 「아차맨 등장!」 쾅
 L="$K/achaman/entry-land.mp4"; IMP=3.15; IP=2.25; PE=5.3; HD=$(python3 -c "print(round($IP+$PE-$IMP,3))")
 python3 -I make_bgm2.py b2.wav $HD >/dev/null
@@ -50,7 +50,7 @@ eq=brightness=0.55:enable='between(t,$IP,$IP+0.08)'[bg];\
 anoisesrc=d=$IP:c=pink:a=0.6,highpass=f=600,lowpass=f=6000,afade=t=in:st=0:d=$IP,volume=0.5[wh];\
 sine=f=48:d=0.7,afade=t=out:st=0.05:d=0.65,volume=2.6,adelay=2250|2250[th];\
 anoisesrc=d=0.3:c=brown:a=0.9,lowpass=f=400,afade=t=out:st=0:d=0.3,adelay=2250|2250[cr];\
-[2:a]volume=0.2[bm];[wh][th][cr][bm][fa]amix=inputs=5:duration=longest:normalize=0,aformat=channel_layouts=stereo,aresample=44100,atrim=0:$HD,afade=t=out:st=$(python3 -c "print($HD-0.2)"):d=0.2[a]" \
+[2:a]volume=0[bm];[wh][th][cr][bm][fa]amix=inputs=5:duration=longest:normalize=0,aformat=channel_layouts=stereo,aresample=44100,atrim=0:$HD,afade=t=out:st=$(python3 -c "print($HD-0.2)"):d=0.2[a]" \
   -map "[v]" -map "[a]" -t $HD $ENC s2.mp4
 # ③ 문 박차고 들어옴(4초) — 사장님 말 0.8초 부터
 seg s3.mp4 "$C3" 0.2 4.0 o4.png 0.8 0.4
@@ -58,7 +58,12 @@ seg s3.mp4 "$C3" 0.2 4.0 o4.png 0.8 0.4
 seg s4.mp4 "$C4" 0 6.5 o5.png 0.6 0.4
 # ⑤ 엄지척 · 날아감(6.5초) — 위 자막 + 사장님 말 0.4초 부터
 seg s5.mp4 "$C5" 0 6.5 o6.png 0.4 0.4
-ffmpeg -v error -y -i s1.mp4 -i s2.mp4 -i s3.mp4 -i s4.mp4 -i s5.mp4 -i "$K/official/end.mp4" -filter_complex "[0:v][0:a][1:v][1:a][2:v][2:a][3:v][3:a][4:v][4:a][5:v][5:a]concat=n=6:v=1:a=1[v][a0];[a0]loudnorm=I=-16:TP=-1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 192k -ar 44100 -movflags +faststart "$OUT/$ID-yt.mp4"
+# 배경음악은 컷마다 새로 깔지 않고(12/11 금*현 「bgm 이 중간에 다시 시작하는 느낌」) 컷 1 ~ 5 전체에 하나로 깐다
+ffmpeg -v error -y -i s1.mp4 -i s2.mp4 -i s3.mp4 -i s4.mp4 -i s5.mp4 -filter_complex "[0:v][0:a][1:v][1:a][2:v][2:a][3:v][3:a][4:v][4:a]concat=n=5:v=1:a=1[v][a]" -map "[v]" -map "[a]" $ENC body0.mp4
+BD=$(ffprobe -v error -show_entries format=duration -of csv=p=0 body0.mp4)
+python3 -I make_bgm2.py bgm.wav $BD >/dev/null
+ffmpeg -v error -y -i body0.mp4 -i bgm.wav -filter_complex "[1:a]volume=0.2,afade=t=out:st=$(python3 -c "print($BD-0.6)"):d=0.6[bg];[0:a][bg]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -ar 44100 -ac 2 body.mp4
+ffmpeg -v error -y -i body.mp4 -i "$K/official/end.mp4" -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a0];[a0]loudnorm=I=-16:TP=-1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 192k -ar 44100 -movflags +faststart "$OUT/$ID-yt.mp4"
 cp "$OUT/$ID-yt.mp4" "$OUT/$ID-solve-insta.mp4"
 echo "$ID: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$ID-yt.mp4")s"
 rm -rf "$W"
