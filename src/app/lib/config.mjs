@@ -35,6 +35,7 @@ const SECRETS = {
   ADMIN_PASSCODE: str(env.ADMIN_PASSCODE),
   GOOGLE_OAUTH_CLIENT_SECRET: str(env.GOOGLE_OAUTH_CLIENT_SECRET),
   DOT_CHAT_MCP_KEY: str(env.DOT_CHAT_MCP_KEY),
+  PARTS_EXPERT_KEY: str(env.PARTS_EXPERT_KEY),
   AWS_ACCESS_KEY_ID: str(env.AWS_ACCESS_KEY_ID),
   AWS_SECRET_ACCESS_KEY: str(env.AWS_SECRET_ACCESS_KEY),
 };
@@ -78,6 +79,9 @@ export const config = Object.freeze({
   publicBaseUrl: str(env.PUBLIC_BASE_URL, '').replace(/\/+$/, ''),
   googleOauthClientId: str(env.GOOGLE_OAUTH_CLIENT_ID),
   dotChatMcpUrl: str(env.DOT_CHAT_MCP_URL, 'https://tae-dot-chat-mcp.butterybeam16.chatgpt.site/mcp'),
+  // 부품 전문가(바깥 상담 서비스) 연결 — 주소 · 쓸 수 있는 계정. 기본값을 두지 않는다(환경변수가 없으면 꺼져 있다).
+  partsExpertUrl: str(env.PARTS_EXPERT_URL),
+  partsExpertAccounts: str(env.PARTS_EXPERT_ACCOUNTS),
   s3Bucket: str(env.S3_BUCKET),
   awsRegion: str(env.AWS_REGION, 'ap-northeast-2'),
   commit: readCommit(),

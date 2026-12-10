@@ -5,6 +5,7 @@ import { sendJson } from '../lib/http.mjs';
 import { aiStatus } from '../lib/ai.mjs';
 import { accountDb, directSignupEnabled, mailAvailable } from '../lib/auth.mjs';
 import { dotChatEnabled } from '../lib/dot-chat-mcp.mjs';
+import { partsExpertAllowed } from '../lib/parts-expert.mjs';
 
 export function workerStatus() {
   const d = db();
@@ -47,6 +48,7 @@ export function register(router) {
     directSignupAvailable: directSignupEnabled(),
     signupAvailable: mailAvailable() || directSignupEnabled(),
     dotChatEnabled: dotChatEnabled(),
+    partsExpertEnabled: partsExpertAllowed(access), // 허용 목록의 로그인 계정에만 true(데모 접속은 늘 false)
     fakeDataNotice: access?.demo ? '가짜 통화 데모입니다. 화면의 거래처, 차번호, 전화번호, 품번은 모두 지어낸 것입니다.' : null,
     ...(access ? aiStatus() : { aiEnabled: false, model: null }),
     worker: access ? workerStatus() : { online: false, queue: { waiting: 0, working: 0 } },
