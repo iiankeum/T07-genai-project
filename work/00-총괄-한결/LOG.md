@@ -3,6 +3,23 @@
 새 기록을 맨 위에 쓴다. 형식은 [work/README.md](../README.md) 참고.
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
+
+## 2026-12-10 22:19 KST · 12/8 이후 팀원이 올린 것 읽고 댓글 9개
+- 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「복합 기능 연계 개발 검토」 방 · 읽기 전용 에이전트 2개
+- 한 일: 12/8 저녁 댓글 뒤로 올라온 것을 읽고, 배*결이 댓글 9개를 달았다.
+  - 김*희 질문 답: [#145](https://github.com/iiankeum/T07-genai-project/pull/145#issuecomment-7587344137)(12/7 코드는 처음 열 때 「서버」 기본값까지 저장해 v0.2.1 로 올려도 서버로 받아씀 — 팀 시험용 설치본을 깐 PC 만 해당 · 다음 버전에서 고침) · [#146](https://github.com/iiankeum/T07-genai-project/pull/146#issuecomment-7587344601)(고객 분석 고친 것 확인 · README 줄과 시연 순서가 남음).
+  - 신*림 PR: [#147](https://github.com/iiankeum/T07-genai-project/pull/147#issuecomment-7587345049)(「라이트 (.exe · .dmg)」 문구 · 처리방침과 대기 명단) · [#149](https://github.com/iiankeum/T07-genai-project/pull/149#issuecomment-7587345549)(숨기기로 한 메뉴 · 수업 프로젝트 문구 · 옛 미리보기 그림 · 실제 통화 안내 약해짐) · [#150](https://github.com/iiankeum/T07-genai-project/pull/150#issuecomment-7587346042)(검은망고 수락 — 누가 답했고 팀이 언제 정했는지 없음 · 카드 문구가 12/2 방향과 다름).
+  - 커밋 4곳: 금*현 [88ee0de](https://github.com/iiankeum/T07-genai-project/commit/88ee0deca224ff174160a781826bcba496903151#commitcomment-214502657)(아차맨 쇼츠 · 「무료 체험 신청」 문구 · 기준 사진 승인 기록) · [d8f3ac3](https://github.com/iiankeum/T07-genai-project/commit/d8f3ac39b88f4f081cb3d7ce3b6312125cc126b2#commitcomment-214502662)(지표 · 계속 시청 26% → 15%), 김*희 [91dce4b](https://github.com/iiankeum/T07-genai-project/commit/91dce4b62cf683f2eae9f1e0f9f3a783bf7f52fb#commitcomment-214502665) · [41f18f5](https://github.com/iiankeum/T07-genai-project/commit/41f18f5f7e0901a0f55bd51b80788cd2c0214a36#commitcomment-214502669)(12/9 회의록 없음).
+- 왜: 배*결 요청(12/10) — 「댓글 또 달 거 없는지 조사해 봐」 · 초안을 보고 「이대로 달아 줘」.
+- 어떻게: GitHub API 로 12/8 17:52 KST 이후 PR · 이슈 · 커밋 · 댓글을 모았다. 에이전트 2개가 신*림 PR(#147 ~ #150 · main 6c5a9aa)과 마케팅 커밋 21개를 읽었다. 다운로드 링크는 릴리스 파일 HEAD 로 크기를 대조했다(teamkey 파일로 가는 링크 없음). #145 는 `src/acha-local/app/server.py` 의 첫 실행 저장을 직접 읽어 확인했다.
+- 결과물: 댓글 9개(PR 5 · 커밋 4) · 이 기록
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - #145 · #146 답에 약속이 있다 — 다음 버전에서 12/7 기본값으로 저장된 「서버」를 「이 PC」로 돌리기, README 「차량 · 부품 · 개수를 뽑고」 줄 고치기.
+  - 12/7 에 신*림 PR 에 단 댓글 22개와 #133 에는 아직 답이 없다. #124 는 열린 채다.
+  - 검은망고는 12/9 에 카드가 공개됐다. [외부 연락 기록](자료/외부-연락-기록.md)은 아직 「답장 안 함」이다.
+  - #151(부품 전문가)도 차종 · 품목을 바깥 서비스로 보내는데 「외부 AI 사용 안 함」 확인과 앱 안내가 없다(#135 에 짚은 것과 같은 점).
+- 다음 할 일: 위 약속 두 가지 · 외부 연락 기록 맞추기 · #151 에 외부 전송 확인 넣기 · 12/9 회의록.
+
 ## 2026-12-10 17:39 KST · 채팅창 「부품 전문가」 연결 — 하루 정리(PR #151 · #152 · 데모 서버 반영)
 - 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code · 데스크톱 앱 「부품 전문가 AI 아차 채팅창 연동 구현」 방 · 에이전트 0개
 - 한 일:
