@@ -76,6 +76,7 @@ macOS에서는 `.venv/bin/python callnote_agent.py check`로 연결을 확인한
 - 재부팅 때 자동으로 켜는 설정은 아직 만들지 않았다(대표님이 정한다).
 - **그래픽카드 없이 · 엔비디아 서버로**(2026-12-11): `worker --engine nvidia`. 받아쓰기를 build.nvidia.com 의 whisper-large-v3 에 맡긴다(아차(로컬)의 「엔비디아 서버」와 같은 방식 · 무음에서 20초 이하로 잘라 6개씩 함께). 키는 저장소 밖 비밀 폴더의 `nvidia.env`(`NVIDIA_API_KEY=…`)에 둔다. 체험 키는 시험 · 평가용이라 **가짜 녹음만** 보낸다. 단어장 힌트는 엔비디아 서버가 받지 않는다. 가짜 부품 주문 82.6초 → 4.4초.
   - 설치는 `requirements.txt` 만(그래픽카드용 `requirements-gpu.txt` 는 필요 없음).
+  - **데모 서버에서 늘 켜 두기**: `server/callnote-worker.service` · `server/setup-worker.sh`. 일꾼이 데모 서버 안에서 돈다(무거운 모델 없이 · 메모리 250MB 한도). 집 PC 를 꺼도 받아쓰기가 된다. faster-whisper 가 없는 곳에서는 토막 끝 쪽의 가장 조용한 자리에서 자른다.
 
 ## 안전 약속
 

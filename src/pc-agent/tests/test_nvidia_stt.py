@@ -19,7 +19,7 @@ def test_transcribe_keeps_time_order_and_skips_empty():
 
     tr = nvidia_stt.NvidiaTranscriber("nvapi-test", recognize=fake)
     out = tr.transcribe(audio, "단어장 힌트는 버린다", "ko")
-    assert len(calls) == 3
+    assert len(calls) >= 3
     assert out["durationSec"] == 45.0
     assert all(s["text"] for s in out["segments"])
     assert sorted(s["text"] for s in out["segments"]) == ["둘째", "셋째"]   # 빈 토막은 빠진다
@@ -37,3 +37,14 @@ def test_load_key_missing_stops(tmp_path, monkeypatch):
     monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
     with pytest.raises(SystemExit):
         nvidia_stt.load_key(tmp_path)
+
+
+def test_quiet_cuts_picks_the_silent_gap_and_covers_everything():
+    sr = nvidia_stt.SAMPLE_RATE
+    audio = np.full(sr * 50, 0.3, dtype=np.float32)   # 50초 내내 소리
+    audio[int(sr * 15.0):int(sr * 15.5)] = 0.0          # 15초에 숨 쉬는 자리
+    cuts = nvidia_stt.quiet_cuts(audio, 20.0)
+    assert cuts[0][0] == 0 and cuts[-1][1] == len(audio)
+    assert all(b - a <= 20 * sr for a, b in cuts)
+    assert all(cuts[i][1] == cuts[i + 1][0] for i in range(len(cuts) - 1))
+    assert 15.0 * sr <= cuts[0][1] <= 15.5 * sr

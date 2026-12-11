@@ -1,0 +1,27 @@
+# 아차 데모 서버의 받아쓰기 일꾼 — 엔비디아 서버(whisper-large-v3)로 받아쓴다(2026-12-11).
+# 서버 /etc/systemd/system/callnote-worker.service (저장소 사본은 기록용 · 설치는 setup-worker.sh)
+# 집 PC 가 꺼져도 데모 서버만 켜져 있으면 받아쓰기가 된다. 무거운 모델은 서버에 없다(소리를 잘라 엔비디아로 보내기만).
+[Unit]
+Description=callnote transcription worker (NVIDIA API)
+After=network-online.target callnote-app.service
+Wants=network-online.target
+
+[Service]
+User=callnote-worker
+Group=callnote-worker
+EnvironmentFile=/etc/callnote/worker.env
+Environment=CALLNOTE_AGENT_HOME=/var/lib/callnote-worker
+Environment=CALLNOTE_SECRETS_DIR=/var/lib/callnote-worker/none
+WorkingDirectory=/var/lib/callnote-worker
+ExecStart=/opt/callnote-worker/venv/bin/python -X utf8 /srv/callnote/current/src/pc-agent/callnote_agent.py worker --engine nvidia --name server-nvidia
+Restart=always
+RestartSec=10
+MemoryMax=250M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/callnote-worker
+
+[Install]
+WantedBy=multi-user.target
