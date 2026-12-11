@@ -1,3 +1,4 @@
 faster-whisper>=1.2,<2
 numpy
 anthropic>=2.8,<3   # 실제 녹음 모드(real_mode.py)에서만
+nvidia-riva-client>=2.17,<3   # --engine nvidia 일 때만

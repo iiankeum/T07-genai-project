@@ -74,6 +74,8 @@ macOS에서는 `.venv/bin/python callnote_agent.py check`로 연결을 확인한
 - 기록: `%LOCALAPPDATA%\callnote-agent\agent.log`, 폴더 감시 상태 `watch-<폴더 해시>.json`(어느 파일을 언제 올렸는지).
 - 자주 쓰는 선택: `--skip-existing`(처음 켤 때 이미 있던 파일은 올리지 않음) · `--recursive`(하위 폴더까지) · `--device cpu` · `--model large-v3-turbo`.
 - 재부팅 때 자동으로 켜는 설정은 아직 만들지 않았다(대표님이 정한다).
+- **그래픽카드 없이 · 엔비디아 서버로**(2026-12-11): `worker --engine nvidia`. 받아쓰기를 build.nvidia.com 의 whisper-large-v3 에 맡긴다(아차(로컬)의 「엔비디아 서버」와 같은 방식 · 무음에서 20초 이하로 잘라 6개씩 함께). 키는 저장소 밖 비밀 폴더의 `nvidia.env`(`NVIDIA_API_KEY=…`)에 둔다. 체험 키는 시험 · 평가용이라 **가짜 녹음만** 보낸다. 단어장 힌트는 엔비디아 서버가 받지 않는다. 가짜 부품 주문 82.6초 → 4.4초.
+  - 설치는 `requirements.txt` 만(그래픽카드용 `requirements-gpu.txt` 는 필요 없음).
 
 ## 안전 약속
 
@@ -168,6 +170,7 @@ python -m unittest discover -s src/pc-agent/tests -v
 | `eval_real_mode.py` | 가짜 통화로 실제 모드 평가(가짜 데이터 전용) |
 | `bench_stt.py` | 음성 인식 모델 비교 |
 | `tests/test_agent.py` | 위 시험 |
+| `nvidia_stt.py` | `--engine nvidia` — 엔비디아 서버 받아쓰기 |
 | `requirements.txt` · `requirements-gpu.txt` | 설치 목록 |
 
 ### 선택: 녹음 종료 후 오프라인 화자 분리
