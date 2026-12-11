@@ -137,6 +137,7 @@ AI 에게는 초안과 되풀이하는 일을 맡기고, 무엇을 할지 정하
 | 11/30 | 현업자 12명 현장 시험 — 의견 3가지(낱말 눌러 듣기 · 여러 개 올리기 · 기본 자동차 단어장)를 이슈로 | [현장 시험 결과](work/00-총괄-한결/현장-시험/2026-11-30.md) · [#86](https://github.com/iiankeum/T07-genai-project/issues/86) · [#87](https://github.com/iiankeum/T07-genai-project/issues/87) · [#88](https://github.com/iiankeum/T07-genai-project/issues/88) · 같은 날 #88 기본 자동차 단어장을 넣음([PR #90](https://github.com/iiankeum/T07-genai-project/pull/90)) · #87 녹음 여러 개 한 번에 올리기 · #86 낱말 눌러 듣기 → [설치 파일 v0.2.0](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) |
 | 12/02 ~ 12/03 | 교수님 피드백(좁은 사용자 · 좁은 영역)으로 범위 좁히기 — 받아쓰기에 집중 · 차량 · 부품 · 개수만 뽑기 · 낡은 PC 용 설정 · 모델 1.6GB → 814MB | [12/2 회의록](docs/meetings/2026-12-02.md) · [12/3 제품 피드백](docs/meetings/2026-12-03-제품-피드백.md) |
 | 12/05 ~ 12/07 | 웹 아차에 회원가입 · Google 로그인 · 30초 피칭 영상 소개 페이지 · 아차(라이트) · 스레드와 X 로 알리기 시작 | [개발 일지](work/03-개발-태림/LOG.md) · [홍보 기록](docs/promotion/README.md) |
+| 12/09 ~ 12/10 | 방향 전환 — 받아쓰기만으로는 차별성이 약해, 현장 인터뷰 의견(손님이 부품 이름을 정확히 모름 · 현장에서 도면 찾기 어려움)을 받아 채팅창에 「부품 전문가」(차대번호 → 순정 품번 · 도면 위치)를 붙임 · 핵심 코드는 비공개 저장소, 여기엔 연결만 | [12/9 회의록](docs/meetings/2026-12-09.md) · [부품 전문가 연결](work/00-총괄-한결/자료/부품전문가-연결.md) · [#151](https://github.com/iiankeum/T07-genai-project/pull/151) · [#152](https://github.com/iiankeum/T07-genai-project/pull/152) |
 
 역할별 작업 기록: [총괄](work/00-총괄-한결/LOG.md) ([날짜별](work/00-총괄-한결/날짜별/README.md)) · [기획](work/01-기획-남희/LOG.md) · [마케팅](work/02-마케팅-강현/LOG.md) · [개발](work/03-개발-태림/LOG.md)
 
