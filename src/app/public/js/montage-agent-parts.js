@@ -28,7 +28,7 @@ export function promptWithPicked(picked, text) {
 }
 
 export function createPartsExpert({ api, notify, element, button, redraw }) {
-  let room = null;      // { sid, car } — 화면을 옮겨도 같은 차로 이어 묻는다
+  let room = null;      // { sid, car, callId } — 화면을 옮겨도 같은 차로 이어 묻는다(callId: 차대번호를 넣은 통화)
   let followUp = null;  // 마지막 답의 보기 단추 · 이어 찾을 부품 { choices, multi, next, picked }
   const images = new Set();
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -83,7 +83,8 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
         room = null;
         c.busyText = '차대번호로 차를 확인하고 있습니다…';
         redraw(c);
-        room = await openRoom(vin);
+        room = { ...(await openRoom(vin)), callId: c.callId || null };
+        c.partsCarNoted = room.sid;
         question = questionWithoutVin(prompt) || c.partsWaiting || '';
         c.partsWaiting = '';
         c.messages.push({ text: (room.car ? room.car + ' 차량을 확인했습니다.' : '차를 확인했습니다.') + (question ? '' : ' 어떤 부품을 찾을까요?') });
@@ -95,6 +96,7 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
         c.messages.push({ text: '차대번호 17자리를 먼저 넣어 주세요. 그 차 한 대에 맞는 순정 품번과 도면 위치를 찾아 드립니다.' });
         return;
       }
+      noteOtherCallCar(c);
       const answer = await ask(c, auto ? { auto: true } : { message: question, callId: c.callId });
       const notes = [
         answer.handoff && '이 건은 부품 담당자의 확인이 필요합니다.',
@@ -199,6 +201,14 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
     }
   }
 
+  /** 다른 통화에서 넣은 차대번호로 찾을 때, 이 화면에서 한 번 어느 차인지 알린다(앞 손님 차로 품번이 나오는 것을 막으려고). */
+  function noteOtherCallCar(c) {
+    if (!room || !c.callId || room.callId === c.callId || c.partsCarNoted === room.sid) return false;
+    c.partsCarNoted = room.sid;
+    c.messages.push({ text: '앞 통화에서 확인한 ' + (room.car || '차') + ' 차량으로 찾습니다. 이 통화 손님 차가 다르면 「다른 차대번호로」를 누르고 새 차대번호를 넣어 주세요.' });
+    return true;
+  }
+
   /** 입력창 아래 단추: 마지막 답의 보기 · 이어 찾기 · 통화 화면의 바로 묻기 · 차 바꾸기. */
   function chips(c) {
     const out = [];
@@ -247,8 +257,13 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
     },
     /** 이 모드로 처음 들어온 화면에 한 번만 안내를 남긴다. */
     enter(c) {
-      if (!c || c.partsHint) return;
+      if (!c) return;
+      if (c.partsHint) {
+        if (noteOtherCallCar(c)) redraw(c);
+        return;
+      }
       c.partsHint = true;
+      if (noteOtherCallCar(c)) return;
       c.messages.push({ text: room
         ? (room.car || '확인한 차') + ' 차량으로 이어서 찾습니다. 찾을 부품을 말씀해 주세요.'
         : '부품 전문가입니다. 차대번호 17자리를 넣으면 그 차 한 대에 맞는 순정 품번과 도면 위치를 찾아 드립니다.' });
