@@ -20,7 +20,7 @@ const { buildRouter, createApp } = await import('../server.mjs');
 const { db, withWorkspace, nowIso } = await import('../lib/db.mjs');
 const { browserAccess } = await import('../lib/auth.mjs');
 const { setPartsExpertFetchForTest } = await import('../lib/parts-expert.mjs');
-const { findVin, maskVin, questionWithoutVin, promptWithPicked } = await import('../public/js/montage-agent-parts.js');
+const { findVin, maskVin, questionWithoutVin, promptWithPicked, createPartsExpert } = await import('../public/js/montage-agent-parts.js');
 const { clampAgentWidth, AGENT_MIN, AGENT_MAX } = await import('../public/js/montage-agent-resize.js');
 
 const SERVICE = 'https://parts-expert.example.test';
@@ -261,6 +261,29 @@ test('화면 도우미: 골라 둔 보기는 보내기 단추로도 나간다(�
   assert.equal(promptWithPicked([], ' 워터펌프 '), '워터펌프');
   assert.equal(promptWithPicked([], '   '), '', '고른 것도 글도 없으면 보내지 않는다');
   assert.equal(promptWithPicked(null, ''), '');
+});
+
+test('화면 도우미: 다른 통화로 넘어가면 앞 통화에서 넣은 차로 찾는다고 한 번 알린다', async () => {
+  globalThis.window ??= { addEventListener() {} };
+  const asked = [];
+  const api = {
+    post: async (url, body) => url.endsWith('/start')
+      ? { state: 'ready', sid: 's1', car: '시험차' }
+      : (asked.push(body), { message: '답', parts: [] }),
+    get: async () => ({ steps: [] }),
+  };
+  const parts = createPartsExpert({ api, notify() {}, element() {}, button() {}, redraw() {} });
+  const callA = { callId: 'A', messages: [] };
+  const callB = { callId: 'B', messages: [] };
+  await parts.send(callA, VIN + ' 워터펌프');
+  assert.ok(!callA.messages.some((m) => /앞 통화/.test(m.text || '')), '차대번호를 넣은 통화에서는 알리지 않는다');
+  parts.enter(callB);
+  const notes = () => callB.messages.filter((m) => /앞 통화에서 확인한 시험차/.test(m.text || '')).length;
+  assert.equal(notes(), 1, '다른 통화 화면에 들어오면 어느 차인지 알린다');
+  await parts.send(callB, '산소센서');
+  parts.enter(callB);
+  assert.equal(notes(), 1, '같은 통화에서는 한 번만');
+  assert.equal(asked.at(-1).callId, 'B');
 });
 
 test('채팅창 너비: 너무 좁거나 넓지 않게, 가운데 화면이 남게 고른다', () => {
