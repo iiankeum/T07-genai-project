@@ -646,6 +646,8 @@ def main(argv=None) -> int:
     ap.add_argument("--name", default=default_name(), help="일꾼 · 보낸 PC 이름(영문 · 숫자 · - · _)")
     ap.add_argument("--model", default="large-v3", help="Whisper 모델(기본 large-v3)")
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
+    ap.add_argument("--engine", default="whisper", choices=["whisper", "nvidia"],
+                    help="whisper: 이 PC 에서 받아쓰기(기본) · nvidia: 엔비디아 서버로 받아쓰기(그래픽카드 없어도 됨 · 가짜 녹음 전용)")
     ap.add_argument("--recursive", action="store_true", help="하위 폴더까지 감시")
     ap.add_argument("--interval", type=float, default=5.0, help="폴더 확인 간격(초)")
     ap.add_argument("--skip-existing", action="store_true", help="처음 볼 때 이미 있던 파일은 올리지 않는다")
@@ -694,8 +696,13 @@ def main(argv=None) -> int:
     worker = None
     try:
         if args.mode in ("worker", "run"):
-            worker = Worker(api, cfg.worker_token, args.name,
-                            lambda: WhisperTranscriber(args.model, args.device), stop)
+            if args.engine == "nvidia":
+                from nvidia_stt import NvidiaTranscriber, load_key
+                key = load_key(SECRETS_DIR)
+                factory = lambda: NvidiaTranscriber(key)  # noqa: E731
+            else:
+                factory = lambda: WhisperTranscriber(args.model, args.device)  # noqa: E731
+            worker = Worker(api, cfg.worker_token, args.name, factory, stop)
             worker.run()
         else:
             while not stop.is_set():
