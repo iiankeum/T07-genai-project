@@ -2,7 +2,7 @@
 
 - 서버 모델: whisper-large-v3 (build.nvidia.com · gRPC · grpc.nvcf.nvidia.com:443). 아차(로컬)의
   glossary_stt/cloud.py 와 같은 방식이다.
-- 통째로 보내면 글 일부를 빠뜨려서 무음에서 20초 이하로 잘라 여러 개를 함께 보낸다.
+- 통째로 보내면 글 일부를 빠뜨려서 무음에서 20초 이하로 잘라 여러 개를 함께 보낸다(faster-whisper 가 없으면 가장 조용한 자리에서).
 - 서버는 initial_prompt(단어장 힌트)를 받지 않는다. 그대로 버린다.
 - 키는 저장소 밖 비밀 폴더의 nvidia.env(NVIDIA_API_KEY) 또는 같은 이름의 환경변수에서 읽고, 이 객체 안에만 둔다.
 - 체험 키 약관: 시험 · 평가용. 개인정보가 든 실제 통화는 보내지 않는다(데모 서버는 가짜 녹음만 받는다).
@@ -59,7 +59,7 @@ def split(audio, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]]:
         sp = []
     kept = sum(s["end"] - s["start"] for s in sp)
     if not sp or (n > 5 * SAMPLE_RATE and kept < 0.3 * n):
-        return [(i, min(n, i + step)) for i in range(0, n, step)]
+        return quiet_cuts(audio, max_s)
     chunks: list[list[int]] = []
     for s in sp:
         if chunks and s["end"] - chunks[-1][0] <= step:
@@ -67,6 +67,33 @@ def split(audio, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]]:
         else:
             chunks.append([s["start"], s["end"]])
     return [(a, b) for a, b in chunks]
+
+
+def quiet_cuts(audio, max_s: float = CHUNK_MAX_S) -> list[tuple[int, int]]:
+    """VAD 없이(서버처럼 faster-whisper 를 안 깐 곳) 자를 때: 토막 끝 쪽(max_s 의 60~100%)에서 가장 조용한 0.2초에서 자른다.
+
+    일정 길이로 자르면 낱말 한가운데가 잘려 그 낱말을 잃기 쉬워서, 말 사이 숨 쉬는 자리를 고른다.
+    """
+    import numpy as np
+    n = len(audio)
+    step = int(max_s * SAMPLE_RATE)
+    win = int(0.2 * SAMPLE_RATE)
+    out: list[tuple[int, int]] = []
+    a = 0
+    while n - a > step:
+        lo, hi = a + int(step * 0.6), a + step
+        seg = np.asarray(audio[lo:hi], dtype=np.float32)
+        k = len(seg) // win
+        if k < 1:
+            cut = hi
+        else:
+            energy = (seg[:k * win].reshape(k, win) ** 2).mean(axis=1)
+            cut = lo + int(energy.argmin()) * win + win // 2
+        out.append((a, cut))
+        a = cut
+    if n > a:
+        out.append((a, n))
+    return out
 
 
 def to_wav(chunk) -> bytes:
