@@ -5,6 +5,7 @@
 # 사용: bash build-ep.sh <id> <출력 폴더> <컷1.mp4> <컷3.mp4> <컷4.mp4> <컷5.mp4> \
 #        "<컷1 첫 자막>" "<컷1 끝 자막>" "<컷3 사장님 말>" "<컷4 아차맨 대사>" "<컷5 사장님 말>" "<컷5 위 자막>"
 #   자막 · 말은 <br> 로 줄바꿈. 컷3 ~ 5 는 그 편 그림(사장님 + 아차맨 한 화면)을 Flow 로 뽑은 것.
+#   POS4="top:150px" 처럼 주면 컷4 아차맨 말풍선 자리를 바꾼다(기본 bottom:260px — 아래에 강아지 · 물건이 있으면 위로).
 set -e
 K="$(cd "$(dirname "$0")" && pwd)"; ID=$1; OUT=$(realpath "$2")
 C1=$(realpath "$3"); C3=$(realpath "$4"); C4=$(realpath "$5"); C5=$(realpath "$6")
@@ -14,9 +15,9 @@ B='left:60px;right:60px;text-align:center;font-size:62px;line-height:1.3'
 { cat "$K/ov-head.html"
   echo "<div class=\"slide\"><div class=\"cap\" style=\"top:200px\">$T1</div></div>"
   echo "<div class=\"slide\"><div class=\"cap\" style=\"top:200px\">$T2</div><div class=\"big\" style=\"top:1330px\">아차…!</div></div>"
-  echo "<div class=\"slide\"><div class=\"big\" style=\"top:150px;font-size:170px;filter:drop-shadow(10px 10px 0 #3a5f79)\">아차맨 등장!</div></div>"
+  echo "<div class=\"slide\"><div class=\"big\" style=\"top:150px;font-size:${LANDSZ:-170}px;letter-spacing:-4px;white-space:nowrap;filter:drop-shadow(10px 10px 0 #3a5f79)\">${LAND:-아<span style='display:inline-block;width:240px;height:28px;margin:0 16px;border-radius:14px;background:currentColor;vertical-align:middle'></span>차!}</div></div>"
   echo "<div class=\"slide\"><div class=\"who\" style=\"$B;bottom:260px\">$L3</div></div>"
-  echo "<div class=\"slide\"><div class=\"who\" style=\"$B;bottom:260px;background:#ffe9a8\">🦸 $L4</div></div>"
+  echo "<div class=\"slide\"><div class=\"who\" style=\"$B;${POS4:-bottom:260px};background:#ffe9a8\">🦸 $L4</div></div>"
   echo "<div class=\"slide\"><div class=\"cap\" style=\"top:190px;font-size:70px\">$T5</div><div class=\"who\" style=\"$B;bottom:260px\">$L5</div></div>"
   echo "</body></html>"; } > ov.html
 cp ov.html "$OUT/ov-$ID.html"; node rt.js ov.html .
@@ -36,7 +37,7 @@ seg(){ local o=$1 i=$2 ss=$3 d=$4 ov=$5 ot=$6 vol=$7
 D1=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$C1"); T=$(python3 -c "print(min($D1,8.0)-0.05)"); S2=$(python3 -c "print(round($T*0.58,2))")
 python3 -I make_bgm2.py b1.wav $T >/dev/null
 ffmpeg -v error -y -i "$C1" -i o1.png -i o2.png -i b1.wav -filter_complex "[0:v]$V[b];[b][1:v]overlay=0:0:enable='between(t,0,3.2)'[x];[x][2:v]overlay=0:0:enable='gte(t,$S2)',format=yuv420p[v];[0:a]volume=0.6,aresample=44100,aformat=channel_layouts=stereo[a0];[3:a]volume=0[bg];[a0][bg]amix=inputs=2:duration=first:normalize=0,afade=t=out:st=$(python3 -c "print($T-0.3)"):d=0.3[a]" -map "[v]" -map "[a]" -t $T $ENC s1.mp4
-# ② 하늘에서 쾅 착지(고정 등장 영상, 착지 3.15초): 착지 전 1.4배 → 쿵 · 번쩍 · 흔들림 → 「아차맨 등장!」 쾅
+# ② 하늘에서 쾅 착지(고정 등장 영상, 착지 3.15초): 착지 전 1.4배 → 쿵 · 번쩍 · 흔들림 → 「아━━차!」(가운데 굵은 막대) 쾅(12/13 금*현 「아차맨 등장은 촌스러워」 — LAND="…" 로 바꿀 수 있음)
 L="$K/achaman/entry-land.mp4"; IMP=3.15; IP=2.25; PE=5.3; HD=$(python3 -c "print(round($IP+$PE-$IMP,3))")
 python3 -I make_bgm2.py b2.wav $HD >/dev/null
 ffmpeg -v error -y -i "$L" -loop 1 -t $HD -i o3.png -i b2.wav -filter_complex "\

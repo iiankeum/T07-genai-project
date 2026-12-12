@@ -13,8 +13,8 @@ W=$(mktemp -d); cd "$W"; cp "$K"/rt.js "$K"/make_bgm2.py .
 { cat "$K/ov-head.html"
   echo "<div class=\"slide\"><div class=\"cap\" style=\"top:200px\">$C1</div></div>"
   echo "<div class=\"slide\"><div class=\"cap\" style=\"top:200px\">$C2</div><div class=\"big\" style=\"top:1330px\">$BIG</div></div>"
-  echo "<div class=\"slide\"><div class=\"big\" style=\"top:150px;font-size:170px;filter:drop-shadow(10px 10px 0 #3a5f79)\">아차맨 등장!</div><div class=\"who\" style=\"left:60px;right:60px;bottom:230px;text-align:center;font-size:66px;line-height:1.3\">$LINE</div></div>"
-  echo "<div class=\"slide\"><div class=\"big\" style=\"top:150px;font-size:170px;filter:drop-shadow(10px 10px 0 #3a5f79)\">아차맨 등장!</div></div>"
+  echo "<div class=\"slide\"><div class=\"big\" style=\"top:150px;font-size:${LANDSZ:-170}px;letter-spacing:-4px;white-space:nowrap;filter:drop-shadow(10px 10px 0 #3a5f79)\">${LAND:-아<span style='display:inline-block;width:240px;height:28px;margin:0 16px;border-radius:14px;background:currentColor;vertical-align:middle'></span>차!}</div><div class=\"who\" style=\"left:60px;right:60px;bottom:230px;text-align:center;font-size:66px;line-height:1.3\">$LINE</div></div>"
+  echo "<div class=\"slide\"><div class=\"big\" style=\"top:150px;font-size:${LANDSZ:-170}px;letter-spacing:-4px;white-space:nowrap;filter:drop-shadow(10px 10px 0 #3a5f79)\">${LAND:-아<span style='display:inline-block;width:240px;height:28px;margin:0 16px;border-radius:14px;background:currentColor;vertical-align:middle'></span>차!}</div></div>"
   echo "<div class=\"slide\"><div class=\"who\" style=\"left:60px;right:60px;bottom:230px;text-align:center;font-size:66px;line-height:1.3\">$LINE</div></div>"
   echo "</body></html>"; } > ov.html
 cp ov.html "$OUT/ov-$ID.html"
