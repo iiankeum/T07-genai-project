@@ -1840,6 +1840,11 @@ body.auth-mode .center-canvas {
 .home-hero > :not(.voice-wave) { position:relative; }
 .home-hero h1 { font-size:30px; line-height:1.25; font-weight:600; letter-spacing:-.035em; }
 .home-hero .page-desc { max-width:30ch; color:var(--label-neutral); word-break:keep-all; }
-.home-hero .voice-wave { position:absolute; inset:16px 190px 16px auto; width:min(34%, 290px); opacity:.85; overflow:hidden; }
-@media (max-width:1180px) { .home-hero .voice-wave { opacity:.16; inset:16px 20px; width:auto; } }
+/* 글 · 파형 · 단추가 자리를 나눠 갖는다. 좁으면 파형은 뒤에 옅게 깔린다. */
+.home-hero { flex-wrap:nowrap; }
+.home-hero > :not(.voice-wave) { flex:none; }
+.home-hero .voice-wave { order:1; flex:0 1 270px; min-width:0; height:104px; margin:0 auto; opacity:.85; overflow:hidden; }
+.home-hero > button { order:2; max-width:210px; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:1420px) { .home-hero .voice-wave { position:absolute; inset:16px 20px; height:auto; margin:0; opacity:.13; } }
+@media (max-width:620px) { .home-hero { flex-wrap:wrap; } .home-hero > :not(.voice-wave) { flex:0 1 auto; } }
 ::placeholder { color: #7f90a8; opacity: 1; }
