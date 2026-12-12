@@ -63,7 +63,7 @@ function handleApi(route, ctx) {
       throw new HttpError(409, 'actor_changed', '다른 화면에서 로그인 계정이 바뀌었습니다. 입력 내용을 확인하고 새로고침한 뒤 다시 시도해 주세요.');
     }
   }
-  if (pattern === '/healthz' || pattern.startsWith('/api/auth/') ||
+  if (pattern === '/healthz' || pattern === '/api/status' || pattern.startsWith('/api/auth/') ||
       ['/api/trial', '/api/trial/policy', '/api/trial-signup', '/api/waitlist'].includes(pattern)) return handler(ctx);
   if (pattern === '/api/meta') {
     const access = browserAccess(req);

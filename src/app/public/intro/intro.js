@@ -104,6 +104,7 @@ const DICT = {
     'footer.copy': '자동차 부품·정비 실무 전화 주문 AI 워크스페이스',
     'footer.privacy': '개인정보 처리방침',
     'footer.trial': '무료 체험 신청',
+    'footer.status': '서비스 상태',
   },
   en: {
     pageTitle: 'Ahcha — Phone Orders with Timestamped Audio Proof',
@@ -202,6 +203,7 @@ const DICT = {
     'footer.copy': 'AI Phone-Order Workspace for Auto Parts & Repair Operations',
     'footer.privacy': 'Privacy Policy',
     'footer.trial': 'Request Pilot',
+    'footer.status': 'Service Status',
   },
   ja: {
     pageTitle: 'アチャ(Ahcha) — 注文電話をそのまま注文書と音声根拠へ',
@@ -300,6 +302,7 @@ const DICT = {
     'footer.copy': '自動車部品・整備現場のための AI 電話注文ワークスペース',
     'footer.privacy': 'プライバシーポリシー',
     'footer.trial': '導入相談・トライアル',
+    'footer.status': 'サービス稼働状況',
   },
 };
 

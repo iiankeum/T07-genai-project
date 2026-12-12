@@ -1,0 +1,65 @@
+/* 상태 페이지. 글꼴 · 머리 · 기본 색은 소개 페이지(/intro/intro.css)를 그대로 쓴다. */
+:root { --ok: #009c51; --slow: #d97706; --down: #d03b3b; --none: #d5d9e0; }
+h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; line-height: 1.35; }
+.sub { margin: 4px 0 16px; color: var(--ink-muted); font-size: 14.5px; }
+
+.overall { background: #0054d1; color: #fff; padding: 44px 0 36px; }
+.overall[data-state="slow"] { background: #9a4d00; }
+.overall[data-state="down"] { background: #a82626; }
+.overall[data-state="unknown"], .overall[data-state="wait"] { background: #4a505b; }
+.overall-line { display: flex; align-items: center; gap: 20px; }
+.overall h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); line-height: 1.15; letter-spacing: -0.03em; }
+.overall p { margin: 8px 0 0; font-size: 16.5px; }
+.overall .checked { margin-top: 22px; font-size: 14px; color: rgba(255, 255, 255, 0.86); font-variant-numeric: tabular-nums; }
+.mark { flex: none; width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #0054d1; display: grid; place-items: center; }
+.overall[data-state="slow"] .mark { color: #9a4d00; }
+.overall[data-state="down"] .mark { color: #a82626; }
+.overall[data-state="unknown"] .mark, .overall[data-state="wait"] .mark { color: #4a505b; }
+.mark svg { width: 34px; height: 34px; }
+
+.body { padding-top: 36px; padding-bottom: 56px; }
+.rows, .key { list-style: none; margin: 0; padding: 0; }
+.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1.1fr); gap: 8px 24px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.rows > li > * { min-width: 0; }
+.name { font-weight: 700; font-size: 16.5px; }
+.what { color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
+.state { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.state svg { width: 18px; height: 18px; flex: none; }
+.state[data-state="ok"] svg { color: var(--ok); }
+.state[data-state="slow"] svg { color: var(--slow); }
+.state[data-state="down"] svg { color: var(--down); }
+.state[data-state="unknown"] svg, .state[data-state="off"] svg { color: var(--ink-subtle); }
+.ms { display: block; color: var(--ink-muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cells { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; }
+.cells i { height: 30px; border-radius: 3px; }
+[data-cell="ok"] { background: var(--ok); }
+[data-cell="slow"] { background: var(--slow); }
+[data-cell="down"] { background: var(--down); }
+[data-cell="none"] { background: var(--none); }
+.cells i:hover, .bars i:hover { filter: brightness(0.85); }
+.cells-text { margin-top: 5px; color: var(--ink-muted); font-size: 13.5px; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-muted); }
+.key li { display: flex; align-items: center; gap: 7px; }
+.key i { width: 12px; height: 12px; border-radius: 3px; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; margin-top: 48px; }
+.meter { display: grid; grid-template-columns: 76px minmax(0, 1fr) 50px; align-items: center; gap: 14px; padding: 9px 0; font-size: 15px; }
+.meter b { text-align: right; font-variant-numeric: tabular-nums; }
+.track { height: 12px; border-radius: 4px; background: rgba(0, 102, 255, 0.14); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--primary); }
+.track i[data-high] { background: var(--slow); }
+.chart { position: relative; }
+.bars { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 112px; align-items: end; border-bottom: 1px solid var(--line); }
+.bars span { height: 100%; display: flex; align-items: end; }
+.bars i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--primary); }
+.axis { display: flex; justify-content: space-between; padding-top: 6px; color: var(--ink-muted); font-size: 13px; }
+.note { margin: 44px 0 0; color: var(--ink-muted); font-size: 14px; max-width: 70ch; }
+.tip { position: fixed; z-index: 60; pointer-events: none; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 8px; font-size: 13px; line-height: 1.45; max-width: 240px; white-space: pre-line; }
+
+@media (max-width: 760px) {
+  .rows > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .rows > li > .history { grid-column: 1 / -1; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .overall { padding: 32px 0 28px; }
+  .mark { width: 52px; height: 52px; }
+}

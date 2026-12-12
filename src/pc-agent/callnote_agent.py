@@ -54,6 +54,7 @@ MIME = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024        # 서버 ingest 제한과 같게(10MB)
 MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024      # 5분 16k mono WAV ≈ 9.6MB, 넉넉히
 HEARTBEAT_SEC = 20
+PROBE_SEC = 600              # 바깥 받아쓰기 서버(엔비디아)가 살아 있는지 확인하는 간격
 KST = dt.timezone(dt.timedelta(hours=9))
 
 # Whisper 가 소리 없는 꼬리에서 지어내는 문장(통째로 이 모양이면 버린다)
@@ -362,6 +363,7 @@ class Worker:
         self.current_job: str | None = None
         self.done = 0
         self._last_hb_state = None
+        self.probe: dict | None = None  # 마지막 바깥 받아쓰기 서버 확인 {ok, ms, at} — 신호에 실어 보낸다
 
     # 살아 있음 알리기 — 받아쓰는 동안에도 20초마다 따로 보낸다
     def _heartbeat_loop(self):
@@ -369,11 +371,18 @@ class Worker:
             self.heartbeat()
             self.stop.wait(HEARTBEAT_SEC)
 
+    def _probe_loop(self):
+        while not self.stop.is_set():
+            self.probe = self.tr.probe()
+            self.stop.wait(PROBE_SEC)
+
     def heartbeat(self):
         try:
-            r = self.api.post_json("/api/worker/heartbeat", self.token, {
-                "worker": self.name, "engine": self.tr.engine if self.tr else "loading",
-                "gpu": self.tr.gpu if self.tr else "", "version": VERSION}, timeout=15)
+            info = {"worker": self.name, "engine": self.tr.engine if self.tr else "loading",
+                    "gpu": self.tr.gpu if self.tr else "", "version": VERSION}
+            if self.probe:
+                info["nvidia"] = self.probe
+            r = self.api.post_json("/api/worker/heartbeat", self.token, info, timeout=15)
             state = "ok" if r.status == 200 else f"HTTP {r.status}"
         except Exception as e:  # noqa: BLE001
             state = f"연결 안 됨({type(e).__name__})"
@@ -386,6 +395,8 @@ class Worker:
         self.tr = self.factory()
         log(f"준비 끝: {self.tr.engine} · {self.tr.gpu} · 이름 {self.name}", "일꾼")
         threading.Thread(target=self._heartbeat_loop, name="heartbeat", daemon=True).start()
+        if hasattr(self.tr, "probe"):
+            threading.Thread(target=self._probe_loop, name="probe", daemon=True).start()
         backoff = 5.0
         while not self.stop.is_set():
             try:

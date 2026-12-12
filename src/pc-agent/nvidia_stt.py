@@ -15,6 +15,7 @@ import threading
 import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 SAMPLE_RATE = 16000
@@ -152,6 +153,18 @@ class NvidiaTranscriber:
                 time.sleep(delay)
                 delay *= 2
         raise NvidiaError("엔비디아 서버에 닿지 못했다")
+
+    def probe(self) -> dict:
+        """상태 페이지용: 소리 없는 1초를 실제로 보내 엔비디아 서버가 대답하는지 · 얼마나 걸리는지 본다."""
+        import numpy as np
+        at = datetime.now(timezone.utc).isoformat()
+        started = time.monotonic()
+        try:
+            self._recognize(to_wav(np.zeros(SAMPLE_RATE, dtype=np.float32)), "ko")
+            ok = True
+        except Exception:  # noqa: BLE001 — 어떤 까닭이든 「지금 안 됨」
+            ok = False
+        return {"ok": ok, "ms": round((time.monotonic() - started) * 1000), "at": at}
 
     def transcribe(self, audio, initial_prompt: str | None, language: str = "ko") -> dict:
         from callnote_agent import clean_segments

@@ -39,6 +39,7 @@
 {"worker": "gpu-pc-1", "engine": "faster-whisper large-v3", "gpu": "RTX 5060 Ti 16GB", "version": "0.1.0"}
 ```
 - `worker`: 일꾼 이름(영문 · 숫자 · `-` · `_`, 40자 이하). 여러 대를 돌리면 이름을 다르게.
+- `nvidia`(없어도 됨): 엔비디아 일꾼이 10분마다 해 본 확인 `{"ok": true, "ms": 640, "at": "<ISO 시각>"}`. 공개 상태 페이지(`/status/` · `GET /api/status`)에 쓴다. 같은 `at` 는 한 번만 센다.
 
 응답 `200`
 ```json

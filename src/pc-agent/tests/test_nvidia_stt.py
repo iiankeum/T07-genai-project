@@ -48,3 +48,14 @@ def test_quiet_cuts_picks_the_silent_gap_and_covers_everything():
     assert all(b - a <= 20 * sr for a, b in cuts)
     assert all(cuts[i][1] == cuts[i + 1][0] for i in range(len(cuts) - 1))
     assert 15.0 * sr <= cuts[0][1] <= 15.5 * sr
+
+
+def test_probe_reports_success_and_failure_without_leaking_the_reason():
+    ok = nvidia_stt.NvidiaTranscriber("nvapi-test", recognize=lambda wav, lang: "").probe()
+    assert ok["ok"] is True and ok["ms"] >= 0 and ok["at"]
+
+    def broken(wav, lang):
+        raise nvidia_stt.NvidiaError("비밀 까닭")
+
+    bad = nvidia_stt.NvidiaTranscriber("nvapi-test", recognize=broken).probe()
+    assert bad["ok"] is False and "비밀" not in str(bad)
