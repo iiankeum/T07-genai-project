@@ -14,6 +14,7 @@ import {
   acceptRecording, findCallBySha, retryIfFailed, normalizePhone, parseRecordedAt,
 } from '../lib/jobs.mjs';
 import { workerStatus } from './system.mjs';
+import { recordWorkerProbe } from '../lib/status.mjs';
 
 const WORKER_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const RESULT_BODY_LIMIT = 4 * 1024 * 1024;
@@ -141,6 +142,7 @@ export function register(router) {
     const body = await readJson(req);
     const name = workerName(body.worker);
     touchWorker(name, body);
+    if (requestAccess()?.demo) recordWorkerProbe(body.nvidia); // 공개 상태 페이지는 데모 일꾼 것만 본다
     return { ok: true, serverTime: nowIso(), queue: queueStats() };
   });
 

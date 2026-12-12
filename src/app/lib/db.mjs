@@ -171,6 +171,17 @@ CREATE TABLE IF NOT EXISTS usage(
   PRIMARY KEY(day, kind)
 );
 
+-- 상태 페이지(/status/): 확인 결과를 시간 · 항목별로 모은다(서비스 전체 DB 에서만 쓴다)
+CREATE TABLE IF NOT EXISTS status_hours(
+  hour TEXT NOT NULL,
+  key TEXT NOT NULL,
+  ok INTEGER NOT NULL DEFAULT 0,
+  bad INTEGER NOT NULL DEFAULT 0,
+  timed INTEGER NOT NULL DEFAULT 0,     -- 걸린 시간을 잰 횟수
+  ms_sum INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(hour, key)
+);
+
 CREATE TABLE IF NOT EXISTS meta(
   key TEXT PRIMARY KEY,
   value TEXT

@@ -88,6 +88,13 @@ const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000
 const texts = (v, max, each) => (Array.isArray(v) ? v.map((x) => text(x, each)).filter(Boolean).slice(0, max) : []);
 const percent = (v) => (Number.isFinite(Number(v)) ? Math.min(100, Math.max(0, Number(v))) : 0);
 
+/** 상태 페이지용: 바깥 서비스가 대답하는지만 본다(열쇠 · 상담 없이). */
+export async function partsExpertPing(timeoutMs) {
+  const res = await (testFetch || fetch)(serviceUrl() + '/robots.txt', { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+  await res.body?.cancel();
+  return res.status < 500;
+}
+
 /** 차대번호로 상담을 연다. → { state:'ready', sid, car } 또는 { state:'wait' }(차를 확인하는 중 — 같은 요청을 다시 보낸다) */
 export async function partsStart(vin) {
   const res = await call('POST', '/api/partner/start', { vin }, START_TIMEOUT_MS);
