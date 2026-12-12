@@ -1,5 +1,6 @@
 /* 소개 페이지의 움직임. 첫 화면 무대는 그래픽카드를 쓸 수 있을 때만(html.stage). 나머지는 html.motion 일 때만 숨기고 움직인다(스크립트가 없거나 움직임 줄이기면 그냥 읽히는 글). */
 main { overflow-x: clip; }
+@supports not (overflow-x: clip) { body { overflow-x: hidden; } } /* 옛 사파리: 옆으로 밀리지 않게(고정 무대는 그대로 붙는다) */
 
 /* ── 첫 화면: 파형 → 말 → 주문서 ── */
 .story { position: relative; background: #0a1626; }
@@ -34,7 +35,7 @@ main { overflow-x: clip; }
 .sheet-said time { margin-left: auto; color: #a9bfd6; font-size: 14px; }
 
 .stage .story { height: 420vh; }
-.stage .story-pin { position: sticky; top: 64px; height: calc(100svh - 64px); min-height: 520px; padding: 0; overflow: hidden; }
+.stage .story-pin { position: sticky; top: 64px; height: calc(100vh - 64px); height: calc(100svh - 64px); min-height: 520px; padding: 0; overflow: hidden; }
 .stage #storyCanvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage .scene { position: absolute; inset: 0; max-width: none; margin: 0; padding: 18px 24px; justify-content: center; will-change: opacity, transform; }
 .stage .scene:not(.scene-a) { opacity: 0; visibility: hidden; }
@@ -42,10 +43,13 @@ main { overflow-x: clip; }
 .stage .wave-slot .hero-wave { display: none; }
 .stage .wave-slot { width: min(1180px, 94vw); }
 .stage .scene-c { padding: 0 max(24px, calc((100vw - 1080px) / 2)); align-content: center; }
-.stage .scene-a h1 { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
-.stage .scene-a .scene-sub { animation: rise .9s .12s cubic-bezier(.2, .7, .2, 1) both; }
-.stage .scene-a .dl-compact-wrap { animation: rise .9s .24s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+/* 첫 화면 글자는 기다리지 않고 바로 보인다. 움직임은 점이 모여드는 것으로 시작한다 */
+
+/* 처음 그릴 때의 멈춤을 미리 치르는 겹침(intro-motion.js warm). 0.4% 만 보여 눈에는 안 보인다 */
+.warm { position: fixed; inset: 0; z-index: 2147483647; overflow: hidden; opacity: .004; pointer-events: none; contain: strict; }
+.warm > div { position: absolute; left: 0; width: 100%; }
+.warm .feat::after { opacity: 1; }
+.warm .scene { opacity: 1 !important; visibility: visible !important; height: 100vh; }
 
 /* 화면 밖에서는 멈춘다 */
 .is-off *, .is-off *::before, .is-off *::after { animation-play-state: paused !important; }
@@ -99,7 +103,7 @@ main { overflow-x: clip; }
 .rail:focus-visible { outline: 3px solid #a9d8ff; outline-offset: -3px; }
 .rail.is-drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
 .feat { position: relative; flex: 0 0 min(370px, 84vw); scroll-snap-align: start; display: flex; flex-direction: column; border: 1px solid #26364d; border-radius: 24px; overflow: hidden; background: #0c1728; }
-.feat::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(260px at var(--mx, 50%) var(--my, 0), rgba(169, 216, 255, .16), transparent 70%); }
+.feat::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(260px at var(--mx, 50%) var(--my, 0), rgba(169, 216, 255, .16), transparent 70%); }
 .feat:hover::after { opacity: 1; }
 .feat-pic { height: 218px; display: grid; place-items: center; padding: 22px; background: radial-gradient(120% 110% at 50% 0, #1c4a75 0, #10273f 62%, #0c1728 100%); font-size: 14.5px; }
 .feat:nth-child(3) .feat-pic { background: radial-gradient(120% 110% at 50% 0, #5b2b26 0, #24161d 62%, #0c1728 100%); }
@@ -167,7 +171,7 @@ main { overflow-x: clip; }
   .step-card::before { top: 6px; left: -34px; }
 }
 @media (max-width: 680px) {
-  .stage .story-pin { top: 60px; height: calc(100svh - 60px - 72px); }
+  .stage .story-pin { top: 60px; height: calc(100vh - 60px - 72px); height: calc(100svh - 60px - 72px); }
   .stage .scene { padding: 10px 16px; }
   .stage .wave-slot { height: clamp(80px, 17vh, 140px); margin: 14px 0; }
   .stage .word-slot { height: 120px; }

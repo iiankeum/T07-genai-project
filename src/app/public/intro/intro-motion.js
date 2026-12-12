@@ -60,7 +60,7 @@ void main() {
   }
 }`;
 
-function story() {
+function story(warmed) {
   const section = $('#story'), canvas = $('#storyCanvas');
   // 그래픽카드를 못 쓰는 기기에서는 무대를 만들지 않는다 — 움직임 줄이기와 같은, 그냥 읽히는 글로 남는다
   const gl = canvas?.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
@@ -127,7 +127,7 @@ function story() {
     const s = box(slotWord), text = slotWord.textContent.trim();
     const off = document.createElement('canvas'); off.width = Math.max(1, Math.round(s.w)); off.height = Math.max(1, Math.round(s.h));
     const o = off.getContext('2d', { willReadFrequently: true });
-    const font = (n) => `800 ${n}px Pretendard, "Noto Sans JP", sans-serif`;
+    const font = (n) => `800 ${n}px "Pretendard Intro", Pretendard, "Noto Sans JP", sans-serif`;
     let size = s.h * .8;
     o.font = font(size);
     size = Math.min(size, size * (s.w * .98) / o.measureText(text).width);
@@ -188,12 +188,53 @@ function story() {
   });
   const sized = new ResizeObserver(relayout), lang = new MutationObserver(relayout);
   // 머리줄 뒤에 살짝 걸친 동안은 보이지 않으니 그리지 않는다
-  const watch = new IntersectionObserver(([e]) => { live = e.isIntersecting; if (live && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, { rootMargin: '-66px 0px 0px 0px' });
+  let go = false; // 준비(warm)가 끝나야 움직이기 시작한다
+  const run = () => { if (go && live && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const watch = new IntersectionObserver(([e]) => { live = e.isIntersecting; run(); }, { rootMargin: '-66px 0px 0px 0px' });
   layout();
   sized.observe(pin); lang.observe(root, { attributes: true, attributeFilter: ['lang'] }); watch.observe(section);
   document.fonts?.ready.then(relayout);
-  document.fonts?.load('800 80px Pretendard', slotWord.textContent).then(relayout).catch(() => {});
-  raf = requestAnimationFrame(frame);
+  document.fonts?.load('800 80px "Pretendard Intro"', slotWord.textContent).then(relayout).catch(() => {});
+  // 글꼴이 늦게 와서 점 자리를 다시 잡느라 걸리지 않도록, 글꼴을 조금(최대 1.5초) 기다렸다가 움직인다
+  const fonts = Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]);
+  Promise.all([warmed, fonts]).then(() => requestAnimationFrame(() => { go = true; run(); }));
+}
+
+/* ── 처음 그릴 때의 멈춤을 첫 화면이 멈춰 있는 동안 치른다 ───────── */
+// 크롬은 새 꾸밈(번짐 · 그림자 · 사진 · 그라데이션)을 처음 그릴 때 그래픽카드용 그리는 법을 새로 만드느라 0.05~0.2초 멈춘다.
+// 그대로 두면 처음 온 사람이 스크롤할 때마다 화면이 걸린다. 그래서 첫 화면 글자를 먼저 띄운 뒤(움직이는 것이 없을 때),
+// 아래 구역을 실제 크기로 거의 투명하게(0.4%) 화면 위에 겹쳐 한 번 그리고 걷는다. 그다음에 점 움직임을 시작한다.
+// 만든 그리는 법은 브라우저가 기억하므로 두 번째 방문부터는 준비할 것이 없다. 화면 읽기 프로그램 · 탭 이동에는 보이지 않는다.
+const WARM_KEY = 'intro-warm', WARM_VER = '1'; // 꾸밈을 크게 바꾸면 숫자를 올린다(한 번 더 준비하게)
+function warm() {
+  let seen = false;
+  try { seen = localStorage.getItem(WARM_KEY) === WARM_VER; } catch {}
+  if (seen) return Promise.resolve(); // 이 브라우저는 이미 준비해 두었다
+  return new Promise((ready) => {
+    let host = null, n = 0;
+    const finish = () => { host?.remove(); host = null; try { localStorage.setItem(WARM_KEY, WARM_VER); } catch {} ready(); };
+    const done = () => (++n < 3 ? requestAnimationFrame(done) : finish());
+    // 첫 화면이 한 번 그려진 다음 장면에 얹는다
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      // 첫 화면 무대의 뒷 장면(말 · 주문서)도 처음엔 숨어 있으니 같이 그린다
+      const parts = [...(root.classList.contains('stage') ? $$('#story .scene:not(.scene-a)') : []), ...$$('main > section:not(.story), body > footer')];
+      const vh = Math.max(320, innerHeight);
+      host = document.createElement('div');
+      host.className = 'warm'; host.setAttribute('aria-hidden', 'true'); host.inert = true;
+      for (const el of parts) {
+        for (let y = 0, h = el.offsetHeight; y < h; y += vh) { // 화면 한 장씩 잘라 모두 화면 안에 겹친다
+          const c = el.cloneNode(true), slot = document.createElement('div');
+          for (const x of [c, ...$$('[id], [name]', c)]) { x.removeAttribute('id'); x.removeAttribute('name'); }
+          $$('[data-reveal]', c).forEach((x) => x.classList.add('is-in'));
+          $$('.step-card', c).forEach((x) => x.classList.add('is-on'));
+          slot.style.top = `${-y}px`;
+          slot.append(c); host.append(slot);
+        }
+      }
+      document.body.append(host);
+      requestAnimationFrame(done);
+    }));
+  });
 }
 
 /* 화면 밖에 있는 구역의 반복 움직임은 멈춘다 */
@@ -240,7 +281,8 @@ function steps() {
     cards.forEach((c, i) => c.classList.toggle('is-on', q > (i + .15) / cards.length));
   };
   new IntersectionObserver(([e]) => { on = e.isIntersecting; draw(); }, { rootMargin: '20% 0px' }).observe(list);
-  addEventListener('scroll', draw, { passive: true });
+  let queued = 0; // 스크롤 신호가 한 장면에 여러 번 와도 한 번만 그린다
+  addEventListener('scroll', () => { if (on) queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); }, { passive: true });
 }
 
 /* 기능 카드: 끌거나 화살표로 넘긴다 */
@@ -264,16 +306,24 @@ function carousel() {
 /* 마우스를 따라오는 빛 */
 function glow() {
   if (!matchMedia('(hover: hover)').matches) return;
-  $$('[data-glow]').forEach((el) => el.addEventListener('pointermove', (e) => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
-  }));
+  $$('[data-glow]').forEach((el) => {
+    let at = null, queued = 0; // 마우스 신호가 한 장면에 여러 번 와도 한 번만 칠한다
+    el.addEventListener('pointermove', (e) => {
+      at = e;
+      queued ||= requestAnimationFrame(() => {
+        queued = 0;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${at.clientX - r.left}px`); el.style.setProperty('--my', `${at.clientY - r.top}px`);
+      });
+    }, { passive: true });
+  });
 }
 
 /* ── 시작 ── */
+const warmed = warm(); // 움직임을 줄인 사람도 스크롤은 하므로 늘 한다
 if (!calm) {
   root.classList.add('motion');
-  story();
+  story(warmed);
   rest();
   reveals();
   counters();
