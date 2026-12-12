@@ -4,7 +4,7 @@ import { quotedPrice } from './quoted-price.mjs';
 // 주문 카드: AI 결과 검증(품번 · 차번호 · 거래처) · 근거 문장 → 시각 · 저장 · 고치기 · 상태 바꾸기 · 통화 제목.
 import { db, newId, nowIso, parseJson, tx } from './db.mjs';
 import { HttpError, cleanText } from './http.mjs';
-import { config } from './config.mjs';
+import { activeModel } from './ai.mjs';
 import { recordAudit, requestAccess } from './auth.mjs';
 import {
   DEFAULT_DOMAIN, domainFor, normalizePartNo, acceptsPartNo, textIssue, confirmationIssues, itemId, warningId, reviewKey,
@@ -434,7 +434,7 @@ export function buildCardFromAi(callRow, aiOut) {
     highlights,
     note,
     customer_by_phone: byPhone,
-    ai_model: cleanText(ai._model, 80) || config.model,
+    ai_model: cleanText(ai._model, 80) || activeModel(),
     ai_error: null,
     summary,
   };

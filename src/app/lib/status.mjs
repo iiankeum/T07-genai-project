@@ -3,7 +3,9 @@
 // 공개 응답에는 서버 주소 · 일꾼 이름 · 바깥 서비스 주소 · 오류 원문을 넣지 않는다.
 import os from 'node:os';
 import { statfsSync } from 'node:fs';
-import { config, secret, hasSecret } from './config.mjs';
+import { config, secret } from './config.mjs';
+import { externalAiConfigured } from './ai.mjs';
+import { nvidiaPing } from './ai-nvidia.mjs';
 import { globalDb, db, withWorkspace } from './db.mjs';
 import { demoAccess } from './auth.mjs';
 import { partsExpertConfigured, partsExpertPing } from './parts-expert.mjs';
@@ -14,7 +16,7 @@ const KEEP_HOURS = 24 * 30;
 const PROBE_TIMEOUT_MS = 10_000;
 // 이보다 오래된 확인 결과로는 「정상」이라고 말하지 않는다. 엔비디아는 일꾼이 10분마다 확인한다.
 const STALE_MS = { web: 4 * MINUTE, worker: 4 * MINUTE, nvidia: 25 * MINUTE, ai: 15 * MINUTE, parts: 15 * MINUTE };
-const SLOW_MS = { web: 1500, nvidia: 8000, ai: 5000, parts: 5000 };
+const SLOW_MS = { web: 1500, nvidia: 8000, ai: 10_000, parts: 5000 };
 export const STATUS_KEYS = Object.keys(STALE_MS);
 
 let last = null; // { key: { ok, ms, at } } — 서버를 다시 띄워도 이어지게 meta 에도 둔다
@@ -79,7 +81,7 @@ function instance() {
 }
 
 // ── 확인 ────────────────────────────────────────────────────────
-const aiConfigured = () => config.aiProvider === 'anthropic' && config.allowPaidAi && hasSecret('ANTHROPIC_API_KEY');
+const aiConfigured = externalAiConfigured;
 
 async function timed(key, run) {
   const started = performance.now();
@@ -96,8 +98,9 @@ const checkWeb = () => timed('web', async () => {
   return res.ok && (await res.json()).ok === true;
 });
 
-/** 모델 정보만 묻는다 — 글을 만들지 않아 돈이 들지 않는다. */
+/** 엔비디아는 한 글자를 실제로 받아 본다. Claude 는 모델 정보만 묻는다(돈이 들지 않는다). */
 const checkAi = () => timed('ai', async () => {
+  if (config.aiProvider === 'nvidia') return nvidiaPing(20_000);
   const res = await get('https://api.anthropic.com/v1/models/' + encodeURIComponent(config.model),
     { 'x-api-key': secret('ANTHROPIC_API_KEY'), 'anthropic-version': '2023-06-01' });
   await res.body?.cancel();

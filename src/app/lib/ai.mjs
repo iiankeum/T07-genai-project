@@ -7,6 +7,7 @@ import { takeDaily } from './security.mjs';
 import { FIXTURE_MODEL, fixtureJson } from './ai-fixture.mjs';
 import { AiError, retryAfterSeconds } from './ai-error.mjs';
 import { ollamaJson } from './ai-ollama.mjs';
+import { nvidiaJson } from './ai-nvidia.mjs';
 import { aiModeForWorkspace } from './auth.mjs';
 
 export { AiError, aiHttpError } from './ai-error.mjs';
@@ -24,16 +25,29 @@ export function aiEnabled() {
   return aiStatus().aiEnabled;
 }
 
+// 바깥으로 글을 보내는 제공자와 그 키. 둘 다 서버의 허용(ALLOW_PAID_AI)과 작업공간의 동의가 있어야 부른다.
+const EXTERNAL_KEYS = { anthropic: 'ANTHROPIC_API_KEY', nvidia: 'NVIDIA_API_KEY' };
+
+/** 서버에 바깥 AI 가 설정돼 있는지(작업공간 동의는 따로 본다) */
+export function externalAiConfigured() {
+  const key = EXTERNAL_KEYS[config.aiProvider];
+  return Boolean(key) && config.allowPaidAi && hasSecret(key);
+}
+
+/** 지금 설정에서 답을 만드는 모델 이름 */
+export function activeModel() {
+  return { fixture: FIXTURE_MODEL, ollama: config.ollamaModel, nvidia: config.nvidiaModel }[config.aiProvider] ?? config.model;
+}
+
 function paidAiEnabled() {
-  return config.aiProvider === 'anthropic' && config.allowPaidAi && hasSecret('ANTHROPIC_API_KEY')
-    && aiModeForWorkspace() === 'configured';
+  return externalAiConfigured() && aiModeForWorkspace() === 'configured';
 }
 
 export function aiStatus() {
   const aiProvider = config.aiProvider;
   if (!testClient && aiProvider === 'ollama') return { aiEnabled: true, aiProvider, model: config.ollamaModel };
   const aiEnabled = Boolean(testClient) || aiProvider === 'fixture' || paidAiEnabled();
-  const model = aiProvider === 'fixture' ? FIXTURE_MODEL : aiEnabled ? config.model : null;
+  const model = aiEnabled ? activeModel() : null;
   return { aiEnabled, aiProvider, model };
 }
 
@@ -168,6 +182,9 @@ async function callJson({ operation, input, maxTokens = 4000, ...request }) {
       if (!out.data) throw new AiError('fixture_unavailable');
     } else if (!testClient && config.aiProvider === 'ollama') {
       out = await ollamaJson({ ...request, maxTokens, model: config.ollamaModel });
+    } else if (!testClient && config.aiProvider === 'nvidia') {
+      if (!paidAiEnabled()) throw new AiError('no_key');
+      out = await nvidiaJson({ ...request, maxTokens });
     } else {
       out = await anthropicJson({ ...request, maxTokens });
     }

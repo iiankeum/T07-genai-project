@@ -21,6 +21,7 @@ npm run test:offline
 | `AI_PROVIDER=off` | 꺼짐. 서버의 기본 설정이다. |
 | `AI_PROVIDER=fixture` | 등록된 샘플 대화와 저장된 기록을 바탕으로 결정적인 테스트 응답을 돌려준다. |
 | `AI_PROVIDER=anthropic` | `ALLOW_PAID_AI=1`, `ANTHROPIC_API_KEY`, 작업공간의 전체 AI 허용이 있을 때만 Claude를 부른다. `CLAUDE_MODEL`로 모델을 고른다. |
+| `AI_PROVIDER=nvidia` | `ALLOW_PAID_AI=1`, `NVIDIA_API_KEY`, 작업공간의 전체 AI 허용이 있을 때만 엔비디아를 부른다. `NVIDIA_MODEL`이 안 되면 `NVIDIA_BACKUP_MODEL`로 한 번 더 부른다. 체험용 키이므로 가짜 통화에만 쓴다. |
 
 외부 모델 호출을 꺼 둔 작업공간은 서버에 키가 있어도 호출하지 않는다. 마스킹 설정에서도 마스킹 경로가 준비될 때까지 외부 전송을 막는다. 앱에 등록한 테스트 응답은 외부 모델 설정과 독립적으로 동작한다.
 
