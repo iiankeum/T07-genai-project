@@ -17,5 +17,5 @@ async function verifyBrowserModules(dir){
 }
 await verifyBrowserModules(output);
 let tokens=await readFile(path.join(app,'node_modules/@montage-ui/core/dist/theme.css'),'utf8');
-tokens=tokens.replace(':root {','.montage-scope {').replace("html[data-theme='dark'] {",".montage-scope[data-theme='dark'] {");
+tokens=tokens.replace(':root {','.montage-scope {').replace("html[data-theme='dark'] {",'.montage-scope {');
 await mkdir(output,{recursive:true});await writeFile(path.join(output,'tokens.css'),tokens+'\n'+await readFile(path.join(dir,'brand.css'),'utf8'));await writeFile(path.join(output,'MONTAGE-LICENSE.txt'),await readFile(path.join(app,'node_modules/@montage-ui/core/LICENSE.md')));

@@ -2,11 +2,11 @@
 
 /* 계정 설정을 링크 나열 대신 명확한 탐색/편집 영역으로 구분한다. */
 .settings-page { max-width:1180px; }
-.settings-page .account-panel { background:#fff; border:1px solid var(--line); border-radius:16px; }
-.settings-nav { padding:8px; background:#eef0f3; border-radius:12px; gap:4px; }
+.settings-page .account-panel { background:#0c1321; border:1px solid var(--line); border-radius:16px; }
+.settings-nav { padding:8px; background:#152032; border-radius:12px; gap:4px; }
 .settings-nav a { color:var(--muted); text-decoration:none; padding:10px 12px; border-radius:8px; font-size:.82rem; font-weight:500; }
-.settings-nav a:hover { color:var(--ink); background:#fff8; }
-.settings-nav a[aria-current="page"] { color:var(--brand-ink); background:#fff; text-decoration:none; font-weight:600; }
+.settings-nav a:hover { color:var(--ink); background:rgba(12, 19, 33, 0.533); }
+.settings-nav a[aria-current="page"] { color:var(--brand-ink); background:#0c1321; text-decoration:none; font-weight:600; }
 .settings-directory { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .settings-destination { display:grid; gap:8px; padding:20px; border:1px solid var(--line); border-radius:12px; color:var(--ink); text-decoration:none; min-height:100px; }
 .settings-destination:hover { border-color:var(--brand-line); background:var(--brand-wash); }
@@ -53,11 +53,11 @@
 
 /* Flat settings directory and thin subnavigation; form semantics remain unchanged. */
 .settings-page .settings-directory { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
-.settings-page .settings-destination { border:0; border-bottom:1px solid #e8ebef; border-radius:0; min-height:60px; padding:12px 0; }
-.settings-page .settings-destination:hover { background:#f8fafc; }
+.settings-page .settings-destination { border:0; border-bottom:1px solid #1f2b40; border-radius:0; min-height:60px; padding:12px 0; }
+.settings-page .settings-destination:hover { background:#101929; }
 .settings-page .settings-destination > span { font-size:14px; }
-.settings-page .settings-nav { background:#fff; padding:0; border-radius:0; border-bottom:1px solid #e8ebef; }
+.settings-page .settings-nav { background:#0c1321; padding:0; border-radius:0; border-bottom:1px solid #1f2b40; }
 .settings-page .settings-nav a { border-radius:0; border-bottom:2px solid transparent; }
-.settings-page .settings-nav a[aria-current="page"] { border-bottom-color:#285b92; }
+.settings-page .settings-nav a[aria-current="page"] { border-bottom-color:#a9d8ff; }
 .settings-page .account-panel { border:0; border-radius:0; box-shadow:none; padding-inline:0; }
 .settings-page .account-form { max-width:670px; }

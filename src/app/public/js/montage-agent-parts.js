@@ -27,6 +27,14 @@ export function promptWithPicked(picked, text) {
   return [chosen.join(', '), String(text || '').trim()].filter(Boolean).join(' ');
 }
 
+/** 답에서 손님에게 묻는 문장만 뽑는다(질문 카드의 제목). 묻는 문장이 없으면 ''. */
+export function questionIn(text) {
+  const lines = String(text || '').split(/\n+|(?<=[.!?])\s+/).map((x) => x.replace(/^[\s\-•*\d.)]+/, '').replace(/\*\*/g, '').trim());
+  const asked = lines.filter((x) => x.endsWith('?') && x.length >= 4);
+  const last = asked[asked.length - 1] || '';
+  return last.length <= 120 ? last : '';
+}
+
 export function createPartsExpert({ api, notify, element, button, redraw }) {
   let room = null;      // { sid, car, callId } — 화면을 옮겨도 같은 차로 이어 묻는다(callId: 차대번호를 넣은 통화)
   let followUp = null;  // 마지막 답의 보기 단추 · 이어 찾을 부품 { choices, multi, next, picked }
@@ -103,7 +111,7 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
         answer.fluids.length && '오일류(' + answer.fluids.join(', ') + ')는 차량 설명서 기준 규격으로 따로 확인해 주세요.',
       ].filter(Boolean);
       c.messages.push({ text: [answer.message, ...notes].join('\n'), partsAnswer: { sid: room.sid, parts: answer.parts } });
-      followUp = { choices: answer.choices, multi: answer.multi && answer.choices.length > 1, next: answer.next, picked: [] };
+      followUp = { choices: answer.choices, multi: answer.multi && answer.choices.length > 1, next: answer.next, picked: [], question: questionIn(answer.message), fresh: true };
     } catch (error) {
       if (error?.code === 'parts_room_gone') room = null;
       c.messages.push({ text: error?.message || '부품 전문가에게 묻지 못했습니다. 잠시 뒤 다시 해 주세요.' });
@@ -209,25 +217,47 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
     return true;
   }
 
-  /** 입력창 아래 단추: 마지막 답의 보기 · 이어 찾기 · 통화 화면의 바로 묻기 · 차 바꾸기. */
+  /** 부품 전문가가 되물은 것: 입력창 위로 떠오르는 질문 카드. 보기가 없으면 null. */
+  function questionCard(c) {
+    const f = room ? followUp : null;
+    if (!f?.choices.length || c.busy) return null;
+    const card = element('section', 'ask-card' + (f.fresh ? ' is-new' : ''));
+    f.fresh = false; // 떠오르는 움직임은 처음 한 번만(고를 때마다 다시 그린다)
+    card.setAttribute('aria-labelledby', 'askCardTitle');
+    const title = element('h3', 'ask-card-title', f.question || '어느 것인지 골라 주세요');
+    title.id = 'askCardTitle';
+    card.append(title, element('p', 'ask-card-hint', f.multi ? '해당하는 것을 모두 고른 뒤 아래 단추를 눌러 주세요.' : '하나를 누르면 바로 이어서 찾습니다.'));
+    const list = element('div', 'ask-card-list');
+    for (const choice of f.choices) {
+      const picked = f.picked.includes(choice);
+      const option = button('', () => {
+        if (!f.multi) return void send(c, choice);
+        f.picked = picked ? f.picked.filter((x) => x !== choice) : [...f.picked, choice];
+        redraw(c);
+        [...document.querySelectorAll('.ask-option')][f.choices.indexOf(choice)]?.focus();
+      }, 'ask-option' + (picked ? ' is-picked' : ''));
+      if (f.multi) option.setAttribute('aria-pressed', String(picked));
+      const mark = element('span', 'ask-option-mark' + (f.multi ? ' is-box' : ''));
+      mark.setAttribute('aria-hidden', 'true');
+      option.append(element('span', 'ask-option-text', choice), mark);
+      list.append(option);
+    }
+    card.append(list);
+    if (f.multi) {
+      const go = button(f.picked.length ? '고른 ' + f.picked.length + '개로 찾기' : '먼저 골라 주세요', () => send(c, f.picked.join(', ')), 'wds-btn wds-btn-primary ask-card-go');
+      go.disabled = !f.picked.length;
+      card.append(go);
+    }
+    card.append(element('p', 'ask-card-foot', '보기에 없으면 아래 칸에 직접 적어 주세요.'));
+    return card;
+  }
+
+  /** 입력창 위 단추: 이어 찾기 · 통화 화면의 바로 묻기 · 차 바꾸기. 되묻는 보기는 questionCard 가 그린다. */
   function chips(c) {
     const out = [];
     const f = room ? followUp : null;
-    if (f?.choices.length && f.multi) {
-      for (const choice of f.choices) {
-        const chip = button(choice, () => {
-          f.picked = f.picked.includes(choice) ? f.picked.filter((x) => x !== choice) : [...f.picked, choice];
-          redraw(c);
-        });
-        chip.classList.toggle('active', f.picked.includes(choice));
-        chip.setAttribute('aria-pressed', String(f.picked.includes(choice)));
-        out.push(chip);
-      }
-      const go = button('고른 것으로 찾기', () => send(c, f.picked.join(', ')));
-      go.disabled = !f.picked.length;
-      out.push(go);
-    } else if (f?.choices.length) {
-      for (const choice of f.choices) out.push(button(choice, () => send(c, choice)));
+    if (f?.choices.length) {
+      // 질문 카드가 떠 있다
     } else if (f?.next.length) {
       out.push(button('이어서 찾기: ' + f.next.join(', '), () => send(c, '이어서 찾기: ' + f.next.join(', '), { auto: true })));
     } else if (c.callId) {
@@ -247,6 +277,7 @@ export function createPartsExpert({ api, notify, element, button, redraw }) {
   return {
     send,
     chips,
+    questionCard,
     renderAnswer,
     /** 여러 개 고르기에서 골라 둔 보기 — 보내기 단추 · Enter 로도 보낼 수 있게 채팅창이 읽어 간다. */
     picked: () => (room && followUp?.multi ? followUp.picked.slice() : []),

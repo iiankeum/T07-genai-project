@@ -9,21 +9,21 @@
   font: inherit;
   min-height: 44px;
   color: inherit;
-  border: 1px solid var(--line, #d6d3e0);
+  border: 1px solid var(--line, #27364e);
   border-radius: .55rem;
-  background: var(--paper, #fff);
+  background: var(--paper, #0c1321);
   padding: .5rem .7rem;
 }
 .account-form button[type="submit"] { justify-self: start; min-height: 44px; }
 .account-form .account-check { display: flex; align-items: center; flex-wrap: wrap; min-height: 44px; font-weight: 400; }
 .account-form .account-check input { width: 1.1rem; height: 1.1rem; margin-inline-end: .35rem; }
-.account-form [aria-invalid="true"] { border-color: #a52239; }
+.account-form [aria-invalid="true"] { border-color: #7e303d; }
 .account-form .account-status { margin: 0; font-weight: 600; }
-.account-form .is-error { color: #a52239; }
+.account-form .is-error { color: #e891a0; }
 .account-links { display: flex; gap: .4rem 1rem; flex-wrap: wrap; align-items: center; }
 .account-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .account-stack { display: grid; gap: .8rem; }
 .account-stack p { margin: 0; }
-.workspace-row, .member-row, .invite-row { border: 1px solid var(--line, #d6d3e0); border-radius: .65rem; padding: 1rem; }
+.workspace-row, .member-row, .invite-row { border: 1px solid var(--line, #27364e); border-radius: .65rem; padding: 1rem; }
 .settings-nav { margin-block: .5rem 1rem; }
 .settings-nav [aria-current="page"] { font-weight: 700; text-decoration: underline; }

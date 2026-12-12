@@ -20,13 +20,13 @@
 .cc-parts { margin-top: 4px; font-size: 1rem; }
 .cc-car { color: var(--ink-2); }
 .cust-call .cc-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.cust-call .cc-ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 6px; padding: 8px 10px; background: #fffaf0; border: 1px solid var(--warn-line); border-radius: 10px; }
+.cust-call .cc-ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 6px; padding: 8px 10px; background: #121c2d; border: 1px solid var(--warn-line); border-radius: 10px; }
 .cc-ask-label { color: var(--warn); font-size: .9rem; font-weight: 800; }
 .cc-q { font-weight: 600; }
 .cc-meta { margin-top: 6px; color: var(--muted); font-size: .95rem; }
 
 /* Customer history as a ledger instead of stacked cards. */
-.customer-page .cust-metrics .metric { border:0; border-bottom:1px solid #e8ebef; border-radius:0; box-shadow:none; text-align:start; background:#fff; padding-inline:0; }
-.customer-page .cust-call { border:0; border-bottom:1px solid #e8ebef; border-radius:0; box-shadow:none; padding-inline:0; }
-.customer-page .cust-call:hover { background:#f6f9fc; }
-.customer-page .cust-call .cc-ask { border:0; border-radius:0; border-inline-start:2px solid #a97539; }
+.customer-page .cust-metrics .metric { border:0; border-bottom:1px solid #1f2b40; border-radius:0; box-shadow:none; text-align:start; background:#0c1321; padding-inline:0; }
+.customer-page .cust-call { border:0; border-bottom:1px solid #1f2b40; border-radius:0; box-shadow:none; padding-inline:0; }
+.customer-page .cust-call:hover { background:#111a2a; }
+.customer-page .cust-call .cc-ask { border:0; border-radius:0; border-inline-start:2px solid #7e5930; }

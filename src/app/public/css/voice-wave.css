@@ -1,0 +1,5 @@
+/* 아차의 음성 파형 — 홈과 소개 화면이 함께 쓴다 */
+.voice-wave { display: flex; align-items: center; justify-content: space-between; gap: 3px; pointer-events: none; }
+.voice-wave i { flex: none; width: 3px; border-radius: 3px; background: #a9d8ff; animation: voice-breathe 2.8s ease-in-out infinite; }
+@keyframes voice-breathe { 50% { transform: scaleY(.62); } }
+@media (prefers-reduced-motion: reduce) { .voice-wave i { animation: none; } }

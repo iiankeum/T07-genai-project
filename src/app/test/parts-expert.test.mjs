@@ -295,3 +295,11 @@ test('채팅창 너비: 너무 좁거나 넓지 않게, 가운데 화면이 남�
   assert.equal(clampAgentWidth('abc', 1600, 224), null);
   assert.equal(clampAgentWidth(null, 1600, 224), null);
 });
+
+test('화면 도우미: 질문 카드의 제목은 답에서 마지막으로 물은 문장이다', async () => {
+  const { questionIn } = await import('../public/js/montage-agent-parts.js');
+  assert.equal(questionIn('브레이크 패드는 앞과 뒤가 다릅니다.\n어느 쪽을 찾으시나요?'), '어느 쪽을 찾으시나요?');
+  assert.equal(questionIn('앞쪽인가요? 확인했습니다. **좌우** 중 어느 쪽인가요?'), '좌우 중 어느 쪽인가요?');
+  assert.equal(questionIn('아래에서 골라 주세요.'), '');
+  assert.equal(questionIn('가'.repeat(130) + '?'), '', '너무 긴 문장은 제목으로 쓰지 않는다');
+});

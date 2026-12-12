@@ -6,8 +6,8 @@
   "start_url": "/#/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f7f7f8",
-  "theme_color": "#0066ff",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
   "icons": [
     {
       "src": "/assets/ahcha-logo-original.jpeg",

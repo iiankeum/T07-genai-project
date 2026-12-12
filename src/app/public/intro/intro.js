@@ -752,3 +752,6 @@ const DICT = {
       });
   }
 })();
+
+// 첫 화면의 음성 파형(모양은 홈 화면과 같은 파일에서 온다)
+import('/js/voice-wave.js').then(({ voiceWave }) => { document.getElementById('heroWave').innerHTML = voiceWave(96); }).catch(() => {});

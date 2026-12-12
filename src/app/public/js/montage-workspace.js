@@ -187,7 +187,8 @@ async function draw() {
   const page = document.createElement('div');
   canvas.replaceChildren(page);
   $('view').focus({ preventScroll: true });
-  page.textContent = '불러오는 중…';
+  page.className = 'canvas-page';
+  render(page, html`<p class="canvas-loading" role="status"><span class="sound-wave" aria-hidden="true"></span>불러오는 중…</p>`);
   const label = {
     home: '오늘의 홈 · 할일',
     dashboard: '운영 현황',

@@ -1,3 +1,4 @@
+import { voiceWave } from './voice-wave.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safe = obj => Object.fromEntries(Object.entries(obj).map(([key,v])=>[key,typeof v==='string'?escape(v):v]));
 const kstDate = () => new Date(Date.now()+9*3600000).toISOString().slice(0,10);
@@ -47,7 +48,8 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
 
       return `
         <div class="canvas-inner">
-          <div class="page-header">
+          <div class="page-header home-hero">
+            <div class="voice-wave" aria-hidden="true">${voiceWave(44)}</div>
             <div>
               <h1 class="typo-title-2">오늘의 홈</h1>
               <p class="page-desc">${today.toLocaleDateString('ko-KR', {weekday:'long',year:'numeric',month:'long',day:'numeric'})} · 할일을 체크하고 미검토 통화를 바로 처리하세요</p>
