@@ -14,7 +14,7 @@
 .live-mic-icon svg { width: 22px; height: 22px; }
 .live-session-actions [data-act="pause"][aria-pressed="true"] { color: var(--brand-ink); border-color: var(--brand-line); background: var(--brand-soft); }
 .live-wave { display: flex; flex: none; align-items: center; justify-content: center; gap: 3px; width: 54px; height: 54px; border-radius: 14px; background: var(--brand-soft); }
-.live-wave i { display: block; width: 3px; height: 8px; border-radius: 3px; background: #69a5ff; }
+.live-wave i { display: block; width: 3px; height: 8px; border-radius: 3px; background: #a9d8ff; }
 .live-wave i:nth-child(2n) { height: 14px; }
 .live-wave i:nth-child(3n) { height: 20px; }
 .is-listening .live-wave i, .is-playing .live-wave i { background: var(--brand); animation: live-wave .6s ease-in-out infinite alternate; }
@@ -90,7 +90,7 @@
 .live-state { font-size:.94rem; font-weight:600; }
 .live-mode-note { font-size:.78rem; }
 .live-panel-head h2 { font-size:1.05rem; }
-.live-lines { background:#fafbfc; border-color:transparent; }
+.live-lines { background:#0f1827; border-color:transparent; }
 .live-line { font-size:.94rem; border:0; border-radius:8px; }
 .live-empty { font-size:.88rem; min-height:200px; }
 @media(max-width:719px) {
@@ -103,14 +103,14 @@
 }
 
 /* 받아쓰기 페이지의 기존 상태와 버튼을 문서형 표면 위에 놓는다. */
-body .view .page.live-page { max-width:900px; padding:44px clamp(20px,5vw,70px) 56px; --intake-rule:#e5e7eb; --intake-muted:#606670; }
+body .view .page.live-page { max-width:900px; padding:44px clamp(20px,5vw,70px) 56px; --intake-rule:#1a2538; --intake-muted:#a9d8ff; }
 .live-page .page-head { margin-bottom:24px; }
 .live-page .page-head h1 { margin:0; font-size:clamp(26px,3vw,32px); letter-spacing:-.045em; }
 .live-page .page-head .sub { margin-top:8px; color:var(--intake-muted); }
 .live-page .live-session,.live-page .live-grid > .card { background:transparent; border:0; border-radius:0; box-shadow:none; padding:0; }
 .live-page .live-session { border-block:1px solid var(--intake-rule); padding-block:12px; margin:0 0 25px; }
 .live-page .live-controls { gap:12px; }
-.live-page .live-wave { border-radius:6px; background:#f5f7f9; }
+.live-page .live-wave { border-radius:6px; background:#121c2d; }
 .live-page .live-session-actions .btn { border-radius:6px; }
 .live-page .live-grid { grid-template-columns:minmax(0,1fr); gap:20px; }
 .live-page .live-grid > .live-card { position:static; border-top:1px solid var(--intake-rule); padding-top:16px; }
@@ -118,7 +118,7 @@ body .view .page.live-page { max-width:900px; padding:44px clamp(20px,5vw,70px) 
 .live-page .live-panel-head h2 { font-weight:650; }
 .live-page .live-lines { border:0; border-block:1px solid var(--intake-rule); border-radius:0; background:transparent; padding:7px 0; min-height:190px; }
 .live-page .live-line { margin:0; padding:12px 8px; border-radius:0; border-bottom:1px solid var(--intake-rule); }
-.live-page .live-line:is(.is-source,.is-interim,.is-typing) { background:#f3f7fb; }
+.live-page .live-line:is(.is-source,.is-interim,.is-typing) { background:#121c2d; }
 .live-page .live-line.is-shop { margin-inline-start:0; }
 .live-page .live-empty { min-height:173px; }
 .live-page .live-fields { border:0; border-block:1px solid var(--intake-rule); border-radius:0; }

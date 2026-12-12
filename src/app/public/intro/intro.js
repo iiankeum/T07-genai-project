@@ -24,14 +24,11 @@ const DICT = {
     'hero.eyebrow': '자동차 부품 · 정비 실무 AI 전화 주문 워크스페이스',
     'hero.title': '걸려온 주문 전화,<br>놓치지 않고 주문서와 원음 근거로.',
     'hero.sub': '앞범퍼·뒷범퍼 오주문 분쟁부터 밀린 콜백, 현장 은어까지. 녹음만 올리면 AI가 주문 카드와 타임스탬프 원음 근거를 즉시 정리합니다.',
-    'dl.compactLabel': 'PC 앱 바로 받기 (v0.2.1)',
-    'dl.recommended': '추천',
+    'dl.win': 'Windows',
+    'dl.mac': 'macOS',
+    'dl.lite': '아차 라이트',
     'dl.winFullShort': 'Windows (.exe)',
     'dl.macShort': 'macOS (.dmg)',
-    'dl.winLiteShort': '아차 라이트 (.exe · 17MB)',
-    'dl.compactNote': '오프라인 앱(.exe · Apple Silicon .dmg)은 첫 실행 시 814MB 모델 1회 다운로드 · 아차 라이트(17MB)는 음성이 외부 NVIDIA API로 전송되므로 가짜 녹음·시연 전용(실제 고객 통화 금지)',
-    'dl.installGuide': 'Windows · macOS 첫 실행 설치 안내',
-    'dl.installNote': '설치 참고: Windows에서 「PC 보호」 창이 뜨면 ‘추가 정보 → 실행’을 눌러주세요. macOS 테스트본(Apple Silicon 전용)은 Apple 첫 실행 안내(시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기)에 따라 실행할 수 있습니다.',
     'lite.releaseNotes': 'v0.2.1 릴리스 노트',
     'wl.kicker': 'CLOUD WEB WAITING LIST',
     'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
@@ -135,7 +132,7 @@ const DICT = {
     'howto.s4.desc': '팀 단위 주문 카드·대시보드·AI 에이전트가 필요하면 이메일만 남겨 우선 오픈 초대를 받으세요.',
     'final.title': '팀 클라우드 웹 오픈 소식을<br>가장 먼저 받아보세요.',
     'final.sub': '이메일만 등록해 두시면 클라우드 웹 워크스페이스 초대 링크를 순차 발송해 드립니다. 기다리는 동안 아차 라이트(.exe · .dmg)는 지금 바로 쓰실 수 있습니다.',
-    'final.note': 'Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다.',
+    'final.note': 'Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다. 아차 라이트는 음성이 외부(NVIDIA)로 전송되므로 실제 고객 통화는 넣지 마세요.',
     'footer.copy': '자동차 부품·정비 실무 전화 주문 AI 워크스페이스',
     'footer.privacy': '개인정보 처리방침',
     'footer.trial': '무료 체험 신청',
@@ -158,14 +155,11 @@ const DICT = {
     'hero.eyebrow': 'AI Phone-Order Workspace for Auto Parts & Repair Shops',
     'hero.title': 'Every phone order captured<br>with timestamped audio proof.',
     'hero.sub': 'End front-vs-rear bumper disputes, missed callbacks, and shop-slang mistakes. Drop in call recordings and get structured order cards with exact audio evidence in seconds.',
-    'dl.compactLabel': 'Desktop App (v0.2.1)',
-    'dl.recommended': 'Best fit',
+    'dl.win': 'Windows',
+    'dl.mac': 'macOS',
+    'dl.lite': 'Ahcha Lite',
     'dl.winFullShort': 'Windows (.exe)',
     'dl.macShort': 'macOS (.dmg)',
-    'dl.winLiteShort': 'Ahcha Lite (.exe · 17MB)',
-    'dl.compactNote': 'Offline apps (.exe · Apple Silicon .dmg) download an 814MB model once on first launch · Ahcha Lite (17MB) sends audio externally via your NVIDIA API key — synthetic/demo recordings only (do not use real customer calls)',
-    'dl.installGuide': 'Windows & macOS first-run install guide',
-    'dl.installNote': 'Install note: On Windows SmartScreen, click "More info → Run anyway". On macOS Apple Silicon preview builds, try opening the app once, then go to System Settings → Privacy & Security → Open Anyway.',
     'lite.releaseNotes': 'v0.2.1 Release Notes',
     'wl.kicker': 'CLOUD WEB WAITING LIST',
     'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
@@ -269,7 +263,7 @@ const DICT = {
     'howto.s4.desc': 'Leave your email for team order cards, SLA dashboard, and AI agent cloud access.',
     'final.title': 'Be first in line for<br>Ahcha Cloud Web.',
     'final.sub': 'Join the waiting list with just your email. While you wait, download Ahcha Lite (.exe · .dmg) and start transcribing today.',
-    'final.note': 'Offline Windows 10/11 (.exe) and Apple Silicon macOS (.dmg) builds download an 814MB local model once on first launch.',
+    'final.note': 'Offline Windows 10/11 (.exe) and Apple Silicon macOS (.dmg) builds download an 814MB local model once on first launch. Ahcha Lite sends audio to an external service (NVIDIA), so do not use real customer calls.',
     'footer.copy': 'AI Phone-Order Workspace for Auto Parts & Repair Operations',
     'footer.privacy': 'Privacy Policy',
     'footer.trial': 'Request Pilot',
@@ -292,14 +286,11 @@ const DICT = {
     'hero.eyebrow': '自動車部品・整備現場のための AI 電話注文ワークスペース',
     'hero.title': 'かかってきた注文電話を、<br>注文書と音声根拠として即座に整理。',
     'hero.sub': '前後バンパーの誤発注トラブルから折り返し漏れ、現場用語まで。録音を入れるだけで注文カードと発言タイムスタンプが数秒で完成します。',
-    'dl.compactLabel': 'PCアプリ無料取得 (v0.2.1)',
-    'dl.recommended': '推奨',
+    'dl.win': 'Windows',
+    'dl.mac': 'macOS',
+    'dl.lite': 'アチャライト',
     'dl.winFullShort': 'Windows (.exe)',
     'dl.macShort': 'macOS (.dmg)',
-    'dl.winLiteShort': 'アチャライト (.exe · 17MB)',
-    'dl.compactNote': 'オフライン版(.exe・Apple Silicon .dmg)は初回814MBモデルを1回取得 · アチャライト(17MB)は音声が外部NVIDIA APIへ送信されるため合成音声・デモ専用（実通話不可）',
-    'dl.installGuide': 'Windows・macOS 初回起動インストール案内',
-    'dl.installNote': 'インストール案内: Windowsの保護画面が出た場合は「詳細情報 → 実行」を選択してください。macOSテスト版（Apple Silicon専用）は一度アプリを開いた後、「システム設定 → プライバシーとセキュリティ → このまま開く」から許可してください。',
     'lite.releaseNotes': 'v0.2.1 リリースノート',
     'wl.kicker': 'CLOUD WEB WAITING LIST',
     'wl.finalKicker': 'EARLY ACCESS WAITING LIST',
@@ -403,7 +394,7 @@ const DICT = {
     'howto.s4.desc': 'チーム向け注文カード・ダッシュボード・AIエージェントをご希望の方はメール登録で優先招待をお届けします。',
     'final.title': 'チーム向けクラウドWebの公開を<br>いち早くお届けします。',
     'final.sub': 'メールアドレスをご登録いただくと順次ご招待いたします。お待ちの間、アチャライト(.exe・.dmg)は今すぐ無料でご利用いただけます。',
-    'final.note': 'Windows 10/11(.exe)・Apple Silicon macOS(.dmg)オフライン版は初回起動時に814MBの音声モデルを1回取得します。',
+    'final.note': 'Windows 10/11(.exe)・Apple Silicon macOS(.dmg)オフライン版は初回起動時に814MBの音声モデルを1回取得します。 アチャライトは音声を外部（NVIDIA）へ送信するため、実際の顧客通話は使用しないでください。',
     'footer.copy': '自動車部品・整備現場のための AI 電話注文ワークスペース',
     'footer.privacy': 'プライバシーポリシー',
     'footer.trial': '導入相談・トライアル',
@@ -469,9 +460,6 @@ const DICT = {
     const os = await detectRecommendedOs();
     $$('[data-os-card]').forEach((el) => {
       el.classList.toggle('is-recommended', Boolean(os) && el.dataset.osCard === os);
-    });
-    $$('[data-os-badge]').forEach((el) => {
-      el.hidden = !os || el.dataset.osBadge !== os;
     });
     $$('[data-os-tile]').forEach((el) => {
       el.classList.toggle('is-recommended', Boolean(os) && el.dataset.osTile === os);
@@ -752,3 +740,6 @@ const DICT = {
       });
   }
 })();
+
+// 첫 화면의 음성 파형(모양은 홈 화면과 같은 파일에서 온다)
+import('/js/voice-wave.js').then(({ voiceWave }) => { document.getElementById('heroWave').innerHTML = voiceWave(96); }).catch(() => {});

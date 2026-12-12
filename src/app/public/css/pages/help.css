@@ -12,12 +12,12 @@
 .help-flow li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--brand-soft); border-radius: var(--radius-sm); }
 .help-flow li > span:last-child { display: flex; flex-direction: column; color: var(--ink-2); font-size: .92rem; }
 .help-flow strong { color: var(--ink); font-size: 1.02rem; }
-.hf-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; }
+.hf-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #07111f; font-weight: 800; }
 @media (min-width: 720px) { .help-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); } .help-flow li { flex-direction: column; } }
 
 /* 기능 표 */
 .help-table { font-size: .98rem; }
-.help-table th[scope="row"] { white-space: normal; background: #fff; font-size: 1rem; color: var(--ink); min-width: 150px; }
+.help-table th[scope="row"] { white-space: normal; background: #0c1321; font-size: 1rem; color: var(--ink); min-width: 150px; }
 .help-fid { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); font-size: .8rem; font-weight: 800; }
 .help-fname { font-weight: 700; }
 .help-where { width: 1%; white-space: nowrap; }
@@ -27,7 +27,7 @@
   .help-table-wrap { border: 0; background: transparent; overflow: visible; }
   .help-table thead { display: none; }
   .help-table, .help-table tbody, .help-table tr, .help-table th, .help-table td { display: block; width: auto; }
-  .help-table tr { margin: 0 0 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+  .help-table tr { margin: 0 0 10px; padding: 12px 14px; background: #0c1321; border: 1px solid var(--line); border-radius: var(--radius); }
   .help-table th[scope="row"], .help-table td { padding: 0; border: 0; min-width: 0; }
   .help-table .help-desc { margin: 6px 0 10px; }
   .help-table .help-where { order: 3; white-space: normal; }
@@ -52,8 +52,8 @@
 @media (max-width: 599px) { .help-links .btn { flex: 1 1 100%; } .help-big .btn { width: 100%; } }
 
 /* Help reads as a guide, not a dashboard. */
-.help-page .card { border:0; border-bottom:1px solid #e8ebef; border-radius:0; box-shadow:none; padding-inline:0; background:#fff; }
+.help-page .card { border:0; border-bottom:1px solid #1f2b40; border-radius:0; box-shadow:none; padding-inline:0; background:#0c1321; }
 .help-page .help-flow { gap:0; }
-.help-page .help-flow li { background:#fff; border-bottom:1px solid #e8ebef; border-radius:0; padding-inline:0; }
-.help-page .hf-n { background:#edf3f8; color:#285b92; }
+.help-page .help-flow li { background:#0c1321; border-bottom:1px solid #1f2b40; border-radius:0; padding-inline:0; }
+.help-page .hf-n { background:#141f31; color:#a9d8ff; }
 .help-page .help-table-wrap { border:0; border-radius:0; }

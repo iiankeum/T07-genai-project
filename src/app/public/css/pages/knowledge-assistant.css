@@ -10,8 +10,8 @@
 .ka-metric.card { margin: 0; padding: 13px 16px; }
 .ka-metric span { color: var(--muted); font-size: .86rem; font-weight: 650; }
 .ka-metric strong { font-size: 1.4rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.ka-dialog { width: min(100% - 24px, 610px); max-height: 90dvh; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 2.5vw, 24px); background: var(--paper); box-shadow: 0 20px 60px rgb(23 23 25 / 20%); }
-.ka-dialog::backdrop { background: rgb(23 23 25 / 44%); }
+.ka-dialog { width: min(100% - 24px, 610px); max-height: 90dvh; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 2.5vw, 24px); background: var(--paper); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.44); }
+.ka-dialog::backdrop { background: rgba(0, 0, 0, 0.66); }
 .ka-dialog-head { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .ka-dialog-head h2 { margin: 0; }
 .ka-close { font-size: 1.4rem; line-height: 1; padding: 0; width: var(--tap); }
@@ -101,12 +101,12 @@
 }
 
 .as-layout { border-radius:16px; overflow:hidden; }
-.as-layout > :first-child { background:#fafbfc; }
-.as-chat { background:#fff; }
+.as-layout > :first-child { background:#0f1827; }
+.as-chat { background:#0c1321; }
 .as-suggestion { border-color:var(--line); }
 .as-chat-head h2 { font-size:1.1rem; font-weight:600; }
 .as-chat-head p { font-size:.82rem; margin-top:4px; }
-.as-compose { padding:12px; border:1px solid var(--line-strong); border-radius:14px; background:#fff; }
+.as-compose { padding:12px; border:1px solid var(--line-strong); border-radius:14px; background:#0c1321; }
 .as-compose .textarea { border:0; padding:0; min-height:64px; font-size:.88rem; }
 .as-foot { color:var(--muted); font-size:.73rem; margin-top:10px; }
 .as-welcome h3 { font-size:1.1rem; font-weight:600; }
@@ -139,25 +139,25 @@
 
 /* Standalone secondary pages only; do not change the assistant embedded in a call. */
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-layout,
-body[data-page="glossary"] .kn-page .kn-layout { border:0; border-top:1px solid #e8ebef; border-radius:0; box-shadow:none; background:#fff; }
+body[data-page="glossary"] .kn-page .kn-layout { border:0; border-top:1px solid #1f2b40; border-radius:0; box-shadow:none; background:#0c1321; }
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-sidebar,
-body[data-page="glossary"] .kn-page .kn-sidebar { background:#fff; }
+body[data-page="glossary"] .kn-page .kn-sidebar { background:#0c1321; }
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-layout > *,
 body[data-page="glossary"] .kn-page .kn-layout > * { padding-block:18px; }
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-layout > :first-child,
 body[data-page="glossary"] .kn-page .kn-layout > :first-child { padding-inline-start:0; }
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-layout > :last-child,
 body[data-page="glossary"] .kn-page .kn-layout > :last-child { padding-inline-end:0; }
-body[data-page="assistant"] .as-page:not(.as-embedded) .as-icon { color:#285b92; background:#f0f4f8; border:0; }
-body[data-page="assistant"] .as-page:not(.as-embedded) .as-suggestion { border:0; border-bottom:1px solid #e8ebef; border-radius:0; padding-inline:0; }
+body[data-page="assistant"] .as-page:not(.as-embedded) .as-icon { color:#a9d8ff; background:#141e2f; border:0; }
+body[data-page="assistant"] .as-page:not(.as-embedded) .as-suggestion { border:0; border-bottom:1px solid #1f2b40; border-radius:0; padding-inline:0; }
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-welcome { justify-items:start; text-align:start; }
 body[data-page="assistant"] .as-page:not(.as-embedded) .as-compose { border-radius:9px; box-shadow:none; }
-body[data-page="glossary"] .kn-page .ka-metric { border:0; border-bottom:1px solid #e8ebef; border-radius:0; box-shadow:none; background:#fff; padding-inline:0; }
-body[data-page="glossary"] .kn-page .kn-item { background:#fff; border:0; border-bottom:1px solid #e8ebef; box-shadow:none; border-radius:0; }
+body[data-page="glossary"] .kn-page .ka-metric { border:0; border-bottom:1px solid #1f2b40; border-radius:0; box-shadow:none; background:#0c1321; padding-inline:0; }
+body[data-page="glossary"] .kn-page .kn-item { background:#0c1321; border:0; border-bottom:1px solid #1f2b40; box-shadow:none; border-radius:0; }
 body[data-page="glossary"] .kn-page .kn-item:hover,
-body[data-page="glossary"] .kn-page .kn-item[aria-pressed="true"] { background:#f5f8fb; }
-body[data-page="glossary"] .kn-page .kn-item[aria-pressed="true"] { box-shadow:inset 2px 0 #285b92; }
-body[data-page="glossary"] .kn-page .kn-source { border:0; border-bottom:1px solid #e8ebef; border-radius:0; }
+body[data-page="glossary"] .kn-page .kn-item[aria-pressed="true"] { background:#111b2c; }
+body[data-page="glossary"] .kn-page .kn-item[aria-pressed="true"] { box-shadow:inset 2px 0 #a9d8ff; }
+body[data-page="glossary"] .kn-page .kn-source { border:0; border-bottom:1px solid #1f2b40; border-radius:0; }
 @media(max-width:740px) {
  body[data-page="assistant"] .as-page:not(.as-embedded) .as-layout > *,
  body[data-page="glossary"] .kn-page .kn-layout > * { padding-inline:0; }

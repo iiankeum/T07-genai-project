@@ -5,7 +5,7 @@
   padding-top: clamp(24px, 4vw, 40px);
   --today-surface-radius: 14px;
   --today-gutter: clamp(14px, 2.2vw, 24px);
-  --today-subtle: #f1f3f6;
+  --today-subtle: #141e30;
 }
 
 .today-icon {
@@ -427,7 +427,7 @@ a.today-row:hover .today-row-top strong { color: var(--brand-ink); }
 .today-extra-stats { border: 0; background: transparent; padding: 10px 4px 0; font-size: 12px; gap: 4px 12px; }
 .today-panel-head h2 { font-size: 20px; line-height: 28px; font-weight: 650; }
 .today-priority-group h3 { background: transparent; padding-top: 16px; padding-bottom: 4px; font-size: 12px; font-weight: 600; }
-.today-rows > li + li { border-color: #f2f3f5; }
+.today-rows > li + li { border-color: #1e2a3e; }
 .today-row { padding-block: 14px; }
 .today-row-top strong { font-size: 16px; line-height: 24px; font-weight: 600; }
 .today-row-detail { font-size: 14px; line-height: 22px; }
@@ -475,13 +475,13 @@ html.big-text .today-heading h1 { font-size: 2rem; line-height: 1.375; }
 .today-page .today-worker {opacity:.9;font-size:.72rem}
 .today-page .today-workspace {display:block}
 .today-page .wl-lead {font-size:1.08rem;line-height:1.75;margin:23px 0 20px}
-.today-page .today-panel {border:0;border-radius:0;background:white;box-shadow:none;padding:0}
+.today-page .today-panel {border:0;border-radius:0;background:#0c1321;box-shadow:none;padding:0}
 .today-page .today-panel-head {padding:0 0 8px;border:0;min-height:0;gap:12px}
 .today-page .today-panel-head h2 {font-size:1rem;line-height:1.4;font-weight:650}
 .today-page .today-priority-group h3 {padding:8px 0 2px;color:var(--wl-muted)}
 .today-page .today-row {padding:11px 0;border-radius:0;min-height:48px}
-.today-page .today-row:hover {background:#fafafb}
-.today-page .today-row-icon {background:none;color:#69707a;border-radius:0;width:27px;height:30px}
+.today-page .today-row:hover {background:#101828}
+.today-page .today-row-icon {background:none;color:#a7b7cc;border-radius:0;width:27px;height:30px}
 .today-page .today-row-icon svg {width:17px;height:17px}
 .today-page .today-row-top strong {font-size:.92rem}
 .today-page .today-row-detail {font-size:.77rem;line-height:1.65;color:var(--wl-muted)}
@@ -496,7 +496,7 @@ html.big-text .today-heading h1 { font-size: 2rem; line-height: 1.375; }
 @media(max-width:899px) {
  .today-page {padding-inline:20px}
  .today-page .today-actions {width:auto;flex-wrap:wrap;justify-content:flex-start}
- .today-page .today-actions .btn {flex:0 1 auto;font-size:.73rem;padding-inline:8px;background:white;border-color:var(--line);color:var(--ink)}
+ .today-page .today-actions .btn {flex:0 1 auto;font-size:.73rem;padding-inline:8px;background:#0c1321;border-color:var(--line);color:var(--ink)}
  .today-page .today-actions .wl-mobile-ask {color:var(--wl-blue);border-color:transparent}
  .today-page .today-toolbar {margin-top:10px}
  .today-page .today-row-icon {width:23px}

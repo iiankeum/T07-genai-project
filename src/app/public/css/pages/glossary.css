@@ -26,14 +26,14 @@
 .gl-locked { flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 4px; color: var(--muted); font-size: .95rem; font-weight: 700; white-space: nowrap; }
 
 /* 지식 연결은 구문 대신 관계/대상의 명시적인 입력으로 작성한다. */
-.kn-relation-editor { min-width:0; margin:8px 0 16px; padding:16px 0; border:0; border-top:1px solid var(--line,#e4e6eb); }
+.kn-relation-editor { min-width:0; margin:8px 0 16px; padding:16px 0; border:0; border-top:1px solid var(--line,#1f2c41); }
 .kn-relation-editor legend { font-weight:700; padding:0 8px 0 0; }
 .kn-relation-editor legend span { font-weight:400; color:var(--muted); }
-.kn-relation-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:12px; align-items:end; padding:12px 0; border-bottom:1px solid var(--line,#e4e6eb); }
+.kn-relation-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:12px; align-items:end; padding:12px 0; border-bottom:1px solid var(--line,#1f2c41); }
 .kn-relation-row .field { min-width:0; margin:0; }
 .kn-relation-row .input { min-width:0; width:100%; }
 .kn-relation-remove { margin-bottom:0; min-height:44px; }
-.kn-relation-error { color:var(--danger,#c83232); }
+.kn-relation-error { color:var(--danger,#e49595); }
 .kn-relation-error:empty { display:none; }
 .kn-relation-editor [data-act="relation-add"] { margin-top:12px; }
 @media(max-width:560px) { .kn-relation-row { grid-template-columns:minmax(0,1fr); gap:8px; } .kn-relation-remove { justify-self:end; } }

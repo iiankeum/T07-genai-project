@@ -11,10 +11,11 @@
 <meta property="og:image" content="https://t07.3-39-67-126.sslip.io/intro/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="theme-color" content="#0066ff">
+<meta name="theme-color" content="#070b14">
 <link rel="icon" href="/assets/ahcha-logo-original.jpeg" type="image/jpeg">
 <link rel="apple-touch-icon" href="/assets/ahcha-logo-original.jpeg">
 <link rel="preload" href="/fonts/PretendardJPVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/voice-wave.css">
 <link rel="stylesheet" href="/intro/intro.css">
 <script defer src="/intro/intro.js"></script>
 </head>
@@ -59,6 +60,7 @@
         </span>
         <h1 data-i18n="hero.title">걸려온 주문 전화,<br>놓치지 않고 주문서와 원음 근거로.</h1>
         <p class="hero-sub" data-i18n="hero.sub">앞범퍼·뒷범퍼 오주문 분쟁부터 밀린 콜백, 현장 은어까지. 녹음만 올리면 AI가 주문 카드와 타임스탬프 원음 근거를 즉시 정리합니다.</p>
+        <div class="voice-wave hero-wave" id="heroWave" aria-hidden="true"></div>
         <p class="hero-mobile-login-bar">
           <a class="hero-mobile-login" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
         </p>
@@ -92,36 +94,22 @@
         <!-- COMPACT DESKTOP DOWNLOAD STRIP (.exe & .dmg) -->
         <div class="dl-compact-wrap" id="download-lite" aria-label="PC 앱 다운로드">
           <div class="dl-compact-row">
-            <span class="dl-compact-label" data-i18n="dl.compactLabel">PC 앱 바로 받기 (v0.2.1)</span>
             <a class="dl-chip" data-os-card="win" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3.5 10.8 2.3v8.9H2V3.5zm9.9-1.3L22 .8v10.4H11.9V2.2zM2 12.2h8.8v9L2 20v-7.8zm9.9 0H22v10.9l-10.1-1.4v-9.5z"/></svg>
-              <span data-i18n="dl.winFullShort">Windows (.exe)</span>
-              <span class="os-rec-badge" data-os-badge="win" hidden data-i18n="dl.recommended">추천</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3.5 10.8 2.3v8.9H2V3.5zm9.9-1.3L22 .8v10.4H11.9V2.2zM2 12.2h8.8v9L2 20v-7.8zm9.9 0H22v10.9l-10.1-1.4v-9.5z"/></svg>
+              <span data-i18n="dl.win">Windows</span>
+              <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6.5 11 12 16.5 17.5 11M5 20.5h14"/></svg>
             </a>
             <a class="dl-chip" data-os-card="mac" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-0.2.1-macOS-arm64.dmg" download>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-1 2.96 1.07.08 2.15-.52 2.82-1.33z"/></svg>
-              <span data-i18n="dl.macShort">macOS (.dmg)</span>
-              <span class="os-rec-badge" data-os-badge="mac" hidden data-i18n="dl.recommended">추천</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-1 2.96 1.07.08 2.15-.52 2.82-1.33z"/></svg>
+              <span data-i18n="dl.mac">macOS</span>
+              <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6.5 11 12 16.5 17.5 11M5 20.5h14"/></svg>
             </a>
-            <a class="dl-chip dl-chip-muted" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLite-Setup-0.2.1.exe" download>
-              <span data-i18n="dl.winLiteShort">아차 라이트 (.exe · 17MB)</span>
+            <a class="dl-chip" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLite-Setup-0.2.1.exe" download>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg>
+              <span data-i18n="dl.lite">아차 라이트</span>
+              <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6.5 11 12 16.5 17.5 11M5 20.5h14"/></svg>
             </a>
           </div>
-          <p class="dl-compact-note">
-            <span data-i18n="dl.compactNote">오프라인 앱(.exe · Apple Silicon .dmg)은 첫 실행 시 814MB 모델 1회 다운로드 · 아차 라이트(17MB)는 음성이 외부 NVIDIA API로 전송되므로 가짜 녹음·시연 전용(실제 고객 통화 금지)</span>
-            <span class="dot-sep" aria-hidden="true">·</span>
-            <a href="https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1" target="_blank" rel="noopener" data-i18n="lite.releaseNotes">v0.2.1 릴리스 노트</a>
-            <span class="dot-sep" aria-hidden="true">·</span>
-            <a href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a>
-          </p>
-          <details class="dl-install-details">
-            <summary data-i18n="dl.installGuide">Windows · macOS 첫 실행 설치 안내</summary>
-            <p data-i18n="dl.installNote">설치 참고: Windows에서 「PC 보호」 창이 뜨면 ‘추가 정보 → 실행’을 눌러주세요. macOS 테스트본(Apple Silicon 전용)은 Apple 첫 실행 안내(시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기)에 따라 실행할 수 있습니다.</p>
-          </details>
-        </div>
-
-        <div class="hero-alt-links">
-          <a href="#pitch-video" data-i18n="cta.watchPitch">▶ 30초 피칭 영상 보기</a>
         </div>
 
         <div class="trust-strip">
@@ -489,7 +477,7 @@
           <a class="btn btn-dark-outline btn-lg" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
           <a class="btn btn-dark-outline btn-lg" href="/#/trial" data-i18n="cta.trialInquiry">도입 문의 · 무료 체험 신청</a>
         </div>
-        <p class="mega-cta-note" data-i18n="final.note">Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다.</p>
+        <p class="mega-cta-note" data-i18n="final.note">Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다. 아차 라이트는 음성이 외부(NVIDIA)로 전송되므로 실제 고객 통화는 넣지 마세요.</p>
       </div>
     </div>
   </section>

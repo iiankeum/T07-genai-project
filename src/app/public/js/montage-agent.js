@@ -139,8 +139,17 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
       if (m.partsAnswer) parts.renderAnswer(node, m, c);
       stream.append(node);
     }
-    if (c.busy) stream.append(element('div','msg-ai-text', c.busyText || '답변을 준비하고 있습니다…'));
+    if (c.busy) {
+      const waiting = element('div', 'agent-waiting');
+      const wave = element('span', 'sound-wave');
+      wave.setAttribute('aria-hidden', 'true');
+      waiting.append(wave, element('span', 'msg-ai-text', c.busyText || '답변을 준비하고 있습니다…'));
+      stream.append(waiting);
+    }
     const partsMode = agentMode === 'parts' && partsEnabled;
+    document.querySelector('.ask-card')?.remove();
+    const asked = partsMode ? parts.questionCard(c) : null;
+    if (asked) form.parentElement.prepend(asked);
     for (const chip of partsMode ? parts.chips(c) : c.prompts.map(prompt => button(prompt, () => send(prompt)))) {
       chip.disabled = chip.disabled || c.busy;
       chips.append(chip);
