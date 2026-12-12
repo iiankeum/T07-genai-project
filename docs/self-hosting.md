@@ -22,6 +22,7 @@ node --env-file=.env server.mjs
 | `AI_PROVIDER=off` | 자동 AI 처리 없음. 수동 주문 관리 가능 |
 | `AI_PROVIDER=fixture` / `npm run start:offline` | 가짜 대화에 대한 고정 응답. 모델 추론 아님 |
 | `AI_PROVIDER=ollama` | 같은 기기 `127.0.0.1:11434`의 설치된 로컬 모델로 요청. 모델 자동 다운로드·클라우드 대체 없음 |
+| `AI_PROVIDER=nvidia` | 엔비디아 API 로 통화 글을 보내 주문 카드 · 브리핑 · 묻기를 처리. 체험용 키는 **가짜 통화에만** 쓴다(팀 데모 서버가 이 방식 · 2026-12-12) |
 | Mac 앱 | 위 웹 앱을 로컬 Node로 실행하는 별도 실행기. [Mac 안내](mac-app.md)의 준비와 검증 범위를 따른다 |
 
 실제 로컬 주문 정리는 Ollama와 모델을 먼저 설치하고 `OLLAMA_NO_CLOUD=1`로 Ollama를 실행한 뒤 `.env`에서 `AI_PROVIDER=ollama`, `OLLAMA_MODEL=qwen3:4b`, `ALLOW_PAID_AI=0`을 지정한다. 모델 준비 전에는 연결/모델 오류를 보여주며 fixture나 Claude로 바꾸지 않는다. 녹음 파일 전사는 별도 Whisper 일꾼이 필요하다. 기존 CPU/CUDA 경로를 유지하며 Apple Metal 음성 전사는 구현하지 않았다.
@@ -50,7 +51,8 @@ Compose의 `app-data` 볼륨이 컨테이너 `/data`에 연결된다. 인증 out
 | `PUBLIC_BASE_URL` | 인증 링크와 일꾼의 오디오 다운로드 주소에 넣을 접속 주소. 로컬 예제는 `http://127.0.0.1:5600`이다. |
 | `AHMATDA_PORT` | Docker가 호스트에 게시할 포트. 바꾸면 로컬 `PUBLIC_BASE_URL`도 같은 포트로 바꾼다. |
 | `AHMATDA_DOMAIN` | 새 주문 카드에 적용할 업종 프로필과 버전. 기본은 `automotive@1`이다. |
-| `AI_PROVIDER` | 서버 기본은 `off`. `fixture`는 고정 응답, `ollama`는 같은 기기 로컬 모델, `anthropic`은 외부 Claude다. |
+| `AI_PROVIDER` | 서버 기본은 `off`. `fixture`는 고정 응답, `ollama`는 같은 기기 로컬 모델, `anthropic`은 외부 Claude, `nvidia`는 외부 엔비디아 API다. |
+| `NVIDIA_API_KEY` · `NVIDIA_MODEL` · `NVIDIA_BACKUP_MODEL` | `AI_PROVIDER=nvidia` 일 때만 쓴다. 모델을 비우면 `nemotron-3-ultra-550b`를 쓰고, 막히거나 늦으면 예비 `nemotron-3.5-super-vl-120b`로 한 번 더 부른다. |
 | `ALLOW_PAID_AI` · `ANTHROPIC_API_KEY` · `CLAUDE_MODEL` | 실제 Claude 사용 시에만 `ALLOW_PAID_AI=1`과 API 키를 설정한다. 기본 모델은 `claude-opus-5-5`다. 비공개 작업공간은 연동 설정에서 원문 전송을 명시적으로 허용(`configured`)해야 호출된다. `off`와 `masked`는 외부 호출을 차단한다. |
 | `MAX_UPLOAD_BYTES` · `MAX_AUDIO_SEC` | 업로드 한 건의 바이트·초 제한. 기본 10 MiB와 300초다. |
 | `LEGACY_WORKSPACE_OWNER_EMAIL` | 기존 단일 DB를 인계할 때만 설정한다. 이 주소로 가입하고 검증을 마친 소유자에게 기존 데이터를 연결한다. |
