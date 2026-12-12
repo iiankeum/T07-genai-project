@@ -76,12 +76,12 @@ main { overflow-x: clip; }
 /* ── 부품 전문가: 대화가 한 줄씩 온다 ── */
 .motion .parts-chat-shell[data-reveal] .parts-chat-body > * { opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .6s cubic-bezier(.2, .7, .2, 1); }
 .motion .parts-chat-shell.is-in .parts-chat-body > * { opacity: 1; transform: none; }
-.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(1) { transition-delay: .3s; }
-.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(2) { transition-delay: 1s; }
-.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(3) { transition-delay: 1.7s; }
-.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(4) { transition-delay: 2.4s; }
-.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(5) { transition-delay: 2.9s; }
-.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(n+6) { transition-delay: 3.3s; }
+.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(1) { transition-delay: .1s; }
+.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(2) { transition-delay: .4s; }
+.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(3) { transition-delay: .7s; }
+.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(4) { transition-delay: 1s; }
+.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(5) { transition-delay: 1.25s; }
+.motion .parts-chat-shell.is-in .parts-chat-body > :nth-child(n+6) { transition-delay: 1.45s; }
 
 /* ── 기능: 옆으로 넘기는 카드 ── */
 .rail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 34px; }
