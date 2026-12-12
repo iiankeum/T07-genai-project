@@ -59,3 +59,13 @@ def test_probe_reports_success_and_failure_without_leaking_the_reason():
 
     bad = nvidia_stt.NvidiaTranscriber("nvapi-test", recognize=broken).probe()
     assert bad["ok"] is False and "비밀" not in str(bad)
+
+
+def test_transcribe_works_after_the_code_folder_is_gone(monkeypatch):
+    """서버가 배포 뒤 옛 폴더를 지워도, 이미 켜진 일꾼은 계속 받아쓴다."""
+    tr = nvidia_stt.NvidiaTranscriber("nvapi-test", recognize=lambda wav, lang: "주문")
+    monkeypatch.delitem(sys.modules, "callnote_agent", raising=False)
+    code_dir = str(Path(nvidia_stt.__file__).resolve().parent)
+    monkeypatch.setattr(sys, "path", [p for p in sys.path if not p or str(Path(p).resolve()) != code_dir])
+    out = tr.transcribe(np.zeros(16000 * 3, dtype=np.float32), None, "ko")
+    assert out["text"] == "주문"
