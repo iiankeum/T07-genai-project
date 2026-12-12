@@ -73,13 +73,15 @@ const DICT = {
     'parts.sampleBadge': '가짜 시연 예시 · Synthetic Preview',
     'parts.flowTitle': '음성 접수부터 품번·도면 확인까지',
     'parts.s1.t': '상담 주문 접수 (음성)',
-    'parts.s1.d': '“세단 2020년식 뒤쪽 브레이크 패드랑 캘리퍼 좀 봐주세요. 차대번호는 KNA******X000123입니다.”',
-    'parts.s1.time': '▶ 00:18 원음 구간 바로 재생',
+    'parts.s1.d': '“세단 2020년식 뒤쪽 브레이크 패드랑 캘리퍼 좀 봐주세요. 차대번호는 KNA******X0000123입니다.”',
+    'parts.s1.time': '원음 타임스탬프 예시 · 00:18',
     'parts.s2.t': '차대번호 자동 마스킹 · 차량 확인',
-    'parts.s2.d': '17자리 차대번호를 넣으면 화면에서는 가운데를 자동 가리고(KNA******X000123) 차량·연식을 확인합니다.',
+    'parts.s2.d': '17자리 차대번호를 넣으면 화면에서는 가운데 6자리를 자동 가리고(KNA******X0000123) 차량·연식을 확인합니다.',
     'parts.s3.t': '좌/우 보기 선택 → 품번 · 도면 확인',
     'parts.s3.d': '운전석(좌)·조수석(우)처럼 헷갈리는 부품은 선택 단추로 짚어 오주문을 줄이고 품번과 도면 위치를 확인합니다.',
-    'parts.disclaimer': '※ 표시된 차대번호·차량·품번·도면은 모두 가짜 시연 예시입니다. 실제 차대번호 조회 및 도면 확인은 허용된 팀 워크스페이스에서 동작합니다.',
+    'parts.disclaimer': '※ 표시된 차대번호·차량·품번·도면은 모두 가짜 시연 예시입니다. 실제 차대번호 조회 및 도면 확인은 데모가 아닌 워크스페이스에 로그인한 허용 계정에서 동작합니다.',
+    'parts.ariaChoices': '부품 보기 선택',
+    'parts.ariaDiagram': '뒤쪽 브레이크 도면 예시',
     'parts.chatTitle': '부품 전문가',
     'parts.carBadge': '세단 2020년식 (가짜 예시) · 차대번호 확인',
     'parts.reset': '기본 선택으로',
@@ -204,13 +206,15 @@ const DICT = {
     'parts.sampleBadge': 'Synthetic Example · Fake Demo Data',
     'parts.flowTitle': 'From voice order to part number & diagram',
     'parts.s1.t': 'Voice Order Intake',
-    'parts.s1.d': '“Check rear brake pads and caliper for a 2020 Sedan. VIN is KNA******X000123.”',
-    'parts.s1.time': '▶ Jump to 00:18 audio clip',
+    'parts.s1.d': '“Check rear brake pads and caliper for a 2020 Sedan. VIN is KNA******X0000123.”',
+    'parts.s1.time': 'Sample audio timestamp · 00:18',
     'parts.s2.t': 'Auto-Masked VIN & Spec Check',
-    'parts.s2.d': 'Middle digits are masked on screen (KNA******X000123) while identifying the vehicle model and build spec.',
+    'parts.s2.d': 'Middle 6 characters are masked on screen (KNA******X0000123) while identifying the vehicle model and build spec.',
     'parts.s3.t': 'Left / Right Choice → Part & Diagram',
     'parts.s3.d': 'Guided side selection (driver LH vs. passenger RH) prevents wrong-side shipments before copying part numbers.',
-    'parts.disclaimer': '* All VINs, vehicle specs, part numbers, and diagram sketches shown here are synthetic demo examples. Live VIN lookup is enabled for authorized team workspaces.',
+    'parts.disclaimer': '* All VINs, vehicle specs, part numbers, and diagram sketches shown here are synthetic demo examples. Live VIN lookup and diagram inspection work for allowlisted signed-in accounts in a non-demo workspace.',
+    'parts.ariaChoices': 'Select rear brake parts',
+    'parts.ariaDiagram': 'Synthetic rear brake diagram preview',
     'parts.chatTitle': 'Parts Expert',
     'parts.carBadge': '2020 Sedan (Demo) · VIN Verified',
     'parts.reset': 'Reset',
@@ -335,13 +339,15 @@ const DICT = {
     'parts.sampleBadge': 'デモ用ダミーデータ · Synthetic Preview',
     'parts.flowTitle': '音声受付から品番・図面位置の確認まで',
     'parts.s1.t': '音声での注文受付',
-    'parts.s1.d': '「セダン2020年式のリアブレーキパッドとキャリパーをお願いします。車台番号は KNA******X000123 です。」',
-    'parts.s1.time': '▶ 00:18 該当音声をすぐ再生',
+    'parts.s1.d': '「セダン2020年式のリアブレーキパッドとキャリパーをお願いします。車台番号は KNA******X0000123 です。」',
+    'parts.s1.time': '音声タイムスタンプ例 · 00:18',
     'parts.s2.t': '車台番号の自動マスク・車種確認',
-    'parts.s2.d': '17桁の車台番号は画面上で中央を自動マスク（KNA******X000123）して車種・年式を確認します。',
+    'parts.s2.d': '17桁の車台番号は画面上で中央6文字を自動マスク（KNA******X0000123）して車種・年式を確認します。',
     'parts.s3.t': '左右の選択 → 品番・図面位置を確認',
     'parts.s3.d': '運転席側（左）・助手席側（右）などの取り違えを選択ボタンで防ぎ、品番と図面位置を確認できます。',
-    'parts.disclaimer': '※ 表示の車台番号・車両・品番・図面はすべてデモ用ダミー例です。実際の車台番号照会・図面表示は許可されたチームワークスペースで動作します。',
+    'parts.disclaimer': '※ 表示の車台番号・車両・品番・図面はすべてデモ用ダミー例です。実際の車台番号照会および図面確認は、デモ以外のワークスペースにログインした許可アカウントで動作します。',
+    'parts.ariaChoices': 'リアブレーキ部品の選択',
+    'parts.ariaDiagram': 'リアブレーキ図面のダミープレビュー',
     'parts.chatTitle': '部品エキスパート',
     'parts.carBadge': 'セダン 2020年式（ダミー例）・照会済み',
     'parts.reset': '初期選択に戻す',
@@ -508,6 +514,10 @@ const DICT = {
     $$('[data-i18n-placeholder]').forEach((el) => {
       const key = el.dataset.i18nPlaceholder;
       if (t[key]) el.placeholder = t[key];
+    });
+    $$('[data-i18n-aria]').forEach((el) => {
+      const key = el.dataset.i18nAria;
+      if (t[key]) el.setAttribute('aria-label', t[key]);
     });
     $$('[data-lang]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
