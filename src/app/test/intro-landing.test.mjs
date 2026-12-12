@@ -42,6 +42,9 @@ test('GET /intro/ serves multilingual landing page with Ahcha Lite downloads (.e
   assert.match(body, /<form[^>]+method="post"[^>]+action="\/api\/waitlist"[^>]+data-waitlist-form/);
   assert.doesNotMatch(body, /data-waitlist-form[^>]+novalidate/);
   assert.match(body, /type="submit"[^>]+disabled/);
+  assert.match(body, /data-parts-demo/);
+  assert.match(body, /DEMO-58302-PAD/);
+  assert.match(body, /KNA\*{6}X000123/);
   assert.match(body, /data-lang="ko"/);
   assert.match(body, /data-lang="en"/);
   assert.match(body, /data-lang="ja"/);

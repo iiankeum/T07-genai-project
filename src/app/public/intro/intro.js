@@ -11,6 +11,7 @@ const DICT = {
     pageTitle: '아차 — 전화 주문을 주문서와 원음 근거로',
     skip: '본문으로 건너뛰기',
     'nav.video': '피칭 영상',
+    'nav.parts': '부품 전문가',
     'nav.features': '핵심 기능',
     'nav.howto': '사용 방법',
     'nav.waitlist': 'Waiting List',
@@ -66,6 +67,38 @@ const DICT = {
     'pain.a1': '녹음 파일을 한 번에 올리고 ‘제네시스 뒷범퍼’만 치면 반대 발화(‘앞범퍼’) 시점과 증거 문구 즉시 확보',
     'pain.a2': '전사 문장 옆 1클릭 ‘반복’과 A-B 구간 반복·배속으로 안 들리는 부분만 정확히 재청취',
     'pain.a3': '운영 현황 대시보드가 30분 이상 지연된 콜백·출고 진행률·오출고 위험을 자동 경보',
+    'parts.kicker': 'PARTS EXPERT · 가짜 예시',
+    'parts.title': '통화 원음 들으면서,<br>차대번호로 부품 찾기까지 한 번에.',
+    'parts.sub': '상담 주문 접수(음성) → 원음 다시 듣기 → 부품 전문가에게 차대번호로 물어보며 좌/우·세부 부품을 확인하는 흐름을 가짜 예시로 직접 눌러보세요.',
+    'parts.sampleBadge': '가짜 시연 예시 · Synthetic Preview',
+    'parts.flowTitle': '음성 접수부터 품번·도면 확인까지',
+    'parts.s1.t': '상담 주문 접수 (음성)',
+    'parts.s1.d': '“세단 2020년식 뒤쪽 브레이크 패드랑 캘리퍼 좀 봐주세요. 차대번호는 KNA******X000123입니다.”',
+    'parts.s1.time': '▶ 00:18 원음 구간 바로 재생',
+    'parts.s2.t': '차대번호 자동 마스킹 · 차량 확인',
+    'parts.s2.d': '17자리 차대번호를 넣으면 화면에서는 가운데를 자동 가리고(KNA******X000123) 차량·연식을 확인합니다.',
+    'parts.s3.t': '좌/우 보기 선택 → 품번 · 도면 확인',
+    'parts.s3.d': '운전석(좌)·조수석(우)처럼 헷갈리는 부품은 선택 단추로 짚어 오주문을 줄이고 품번과 도면 위치를 확인합니다.',
+    'parts.disclaimer': '※ 표시된 차대번호·차량·품번·도면은 모두 가짜 시연 예시입니다. 실제 차대번호 조회 및 도면 확인은 허용된 팀 워크스페이스에서 동작합니다.',
+    'parts.chatTitle': '부품 전문가',
+    'parts.carBadge': '세단 2020년식 (가짜 예시) · 차대번호 확인',
+    'parts.reset': '기본 선택으로',
+    'parts.m1': '조회했습니다. 세단 2020년식 (가짜 예시 · 2020-03 생산) 기준으로 찾아 드리겠습니다. 어떤 부품이 필요하신가요?',
+    'parts.m2': '뒤쪽 브레이크 패드랑 캘리퍼',
+    'parts.m3': '뒤쪽에 필요한 부품을 모두 골라 주세요. 캘리퍼는 좌측(운전석 쪽)과 우측(조수석 쪽)이 따로입니다.',
+    'parts.c.pad': '뒤쪽 브레이크 패드 세트',
+    'parts.c.lh': '뒤 좌측 캘리퍼 (운전석 쪽)',
+    'parts.c.rh': '뒤 우측 캘리퍼 (조수석 쪽)',
+    'parts.tag.rear': '뒤쪽 세트',
+    'parts.tag.lh': '좌측(운전석)',
+    'parts.tag.rh': '우측(조수석)',
+    'parts.note.pad': '가짜 예시 품번 · 좌/우 4매 1세트 구성',
+    'parts.note.lh': '가짜 예시 품번 · 뒤 차축 운전석 방향',
+    'parts.note.rh': '가짜 예시 품번 · 뒤 차축 조수석 방향',
+    'parts.empty': '위 보기에서 필요한 부품을 눌러 가짜 예시 품번과 도면 위치를 확인해 보세요.',
+    'parts.diagramTitle': '가짜 예시 도면 위치 미리보기',
+    'parts.summaryInit': '2개 선택됨',
+    'parts.summaryCount': '{n}개 선택됨',
     'feat.kicker': 'CORE CAPABILITIES',
     'feat.title': '현장 실무자가 매일 쓰는 6가지 핵심 기능',
     'feat.sub': '부품 대리점·정비공장 실무 워크플로에 맞춰 설계된 아차 클라우드 웹과 아차 라이트 핵심 기능입니다.',
@@ -109,6 +142,7 @@ const DICT = {
     pageTitle: 'Ahcha — Phone Orders with Timestamped Audio Proof',
     skip: 'Skip to main content',
     'nav.video': 'Pitch Video',
+    'nav.parts': 'Parts Expert',
     'nav.features': 'Features',
     'nav.howto': 'How It Works',
     'nav.waitlist': 'Waiting List',
@@ -164,6 +198,38 @@ const DICT = {
     'pain.a1': 'Upload a batch and search “Genesis rear bumper” to surface opposite-side speech (“front bumper”) with 1-click proof copy',
     'pain.a2': 'Loop any transcript line in 1 click or set custom A-B loop & speed (0.75x–1.5x) to verify exact words fast',
     'pain.a3': 'Operations Dashboard flags callbacks delayed 30+ min, urgent shipments, and mis-shipment disputes automatically',
+    'parts.kicker': 'PARTS EXPERT · SYNTHETIC PREVIEW',
+    'parts.title': 'Replay the call,<br>pinpoint parts by VIN in one flow.',
+    'parts.sub': 'Click through this synthetic preview of how counter staff move from voice order intake to audio replay and guided VIN parts lookup.',
+    'parts.sampleBadge': 'Synthetic Example · Fake Demo Data',
+    'parts.flowTitle': 'From voice order to part number & diagram',
+    'parts.s1.t': 'Voice Order Intake',
+    'parts.s1.d': '“Check rear brake pads and caliper for a 2020 Sedan. VIN is KNA******X000123.”',
+    'parts.s1.time': '▶ Jump to 00:18 audio clip',
+    'parts.s2.t': 'Auto-Masked VIN & Spec Check',
+    'parts.s2.d': 'Middle digits are masked on screen (KNA******X000123) while identifying the vehicle model and build spec.',
+    'parts.s3.t': 'Left / Right Choice → Part & Diagram',
+    'parts.s3.d': 'Guided side selection (driver LH vs. passenger RH) prevents wrong-side shipments before copying part numbers.',
+    'parts.disclaimer': '* All VINs, vehicle specs, part numbers, and diagram sketches shown here are synthetic demo examples. Live VIN lookup is enabled for authorized team workspaces.',
+    'parts.chatTitle': 'Parts Expert',
+    'parts.carBadge': '2020 Sedan (Demo) · VIN Verified',
+    'parts.reset': 'Reset',
+    'parts.m1': 'Vehicle found: 2020 Sedan (Synthetic Example · Built 2020-03). Which parts do you need?',
+    'parts.m2': 'Rear brake pads and caliper',
+    'parts.m3': 'Select all rear parts needed. Calipers are ordered separately for Left (Driver) and Right (Passenger).',
+    'parts.c.pad': 'Rear Brake Pad Set',
+    'parts.c.lh': 'Rear Left Caliper (Driver)',
+    'parts.c.rh': 'Rear Right Caliper (Passenger)',
+    'parts.tag.rear': 'Rear Set',
+    'parts.tag.lh': 'Left (LH)',
+    'parts.tag.rh': 'Right (RH)',
+    'parts.note.pad': 'Demo part # · 4-pad rear axle set',
+    'parts.note.lh': 'Demo part # · Rear driver side',
+    'parts.note.rh': 'Demo part # · Rear passenger side',
+    'parts.empty': 'Click any part choice above to preview synthetic part cards and diagram highlights.',
+    'parts.diagramTitle': 'Synthetic Diagram Highlight Preview',
+    'parts.summaryInit': '2 selected',
+    'parts.summaryCount': '{n} selected',
     'feat.kicker': 'CORE CAPABILITIES',
     'feat.title': '6 production tools built for real counter staff',
     'feat.sub': 'Designed around auto parts dealers and repair shops across both Ahcha Lite and Cloud Web.',
@@ -207,6 +273,7 @@ const DICT = {
     pageTitle: 'アチャ(Ahcha) — 注文電話をそのまま注文書と音声根拠へ',
     skip: '本文へスキップ',
     'nav.video': 'ピッチ動画',
+    'nav.parts': '部品エキスパート',
     'nav.features': '主な機能',
     'nav.howto': '使い方',
     'nav.waitlist': 'Waiting List',
@@ -262,6 +329,38 @@ const DICT = {
     'pain.a1': '最大20件を一括アップロードしヒント検索するだけで、逆方向発言（フロント等）と証拠文を即取得',
     'pain.a2': '文字起こし行のワンクリック反復とA-B区間リピート・倍速で聞き取れない箇所だけ正確に再確認',
     'pain.a3': '運営ダッシュボードが30分超の折り返し遅延・出荷進捗・誤出荷リスクを自動アラート',
+    'parts.kicker': 'PARTS EXPERT · デモ用ダミー例',
+    'parts.title': '通話音声を聞きながら、<br>車台番号で部品特定までワンストップ。',
+    'parts.sub': '電話注文の受付（音声）→ 音声の聞き直し → 部品エキスパートに車台番号で左右・詳細部品を確認する流れをダミー例でお試しいただけます。',
+    'parts.sampleBadge': 'デモ用ダミーデータ · Synthetic Preview',
+    'parts.flowTitle': '音声受付から品番・図面位置の確認まで',
+    'parts.s1.t': '音声での注文受付',
+    'parts.s1.d': '「セダン2020年式のリアブレーキパッドとキャリパーをお願いします。車台番号は KNA******X000123 です。」',
+    'parts.s1.time': '▶ 00:18 該当音声をすぐ再生',
+    'parts.s2.t': '車台番号の自動マスク・車種確認',
+    'parts.s2.d': '17桁の車台番号は画面上で中央を自動マスク（KNA******X000123）して車種・年式を確認します。',
+    'parts.s3.t': '左右の選択 → 品番・図面位置を確認',
+    'parts.s3.d': '運転席側（左）・助手席側（右）などの取り違えを選択ボタンで防ぎ、品番と図面位置を確認できます。',
+    'parts.disclaimer': '※ 表示の車台番号・車両・品番・図面はすべてデモ用ダミー例です。実際の車台番号照会・図面表示は許可されたチームワークスペースで動作します。',
+    'parts.chatTitle': '部品エキスパート',
+    'parts.carBadge': 'セダン 2020年式（ダミー例）・照会済み',
+    'parts.reset': '初期選択に戻す',
+    'parts.m1': '照会しました。セダン 2020年式（ダミー例・2020-03生産）基準でお探しします。どの部品が必要ですか？',
+    'parts.m2': 'リアのブレーキパッドとキャリパー',
+    'parts.m3': 'リアに必要な部品をすべて選んでください。キャリパーは左側（運転席側）と右側（助手席側）で別品番です。',
+    'parts.c.pad': 'リア ブレーキパッドセット',
+    'parts.c.lh': 'リア左 キャリパー（運転席側）',
+    'parts.c.rh': 'リア右 キャリパー（助手席側）',
+    'parts.tag.rear': 'リアセット',
+    'parts.tag.lh': '左側 (LH)',
+    'parts.tag.rh': '右側 (RH)',
+    'parts.note.pad': 'ダミー品番 · リア左右4枚セット',
+    'parts.note.lh': 'ダミー品番 · リア運転席側',
+    'parts.note.rh': 'ダミー品番 · リア助手席側',
+    'parts.empty': '上のボタンから部品を選ぶと、ダミー品番カードと図面ハイライトが表示されます。',
+    'parts.diagramTitle': 'ダミー図面ハイライト プレビュー',
+    'parts.summaryInit': '2点選択中',
+    'parts.summaryCount': '{n}点選択中',
     'feat.kicker': 'CORE CAPABILITIES',
     'feat.title': '現場スタッフが毎日使う6つの実務機能',
     'feat.sub': '部品商・整備工場のワークフローに最適化したアチャクラウドWebとアチャライトの主要機能です。',
@@ -426,6 +525,7 @@ const DICT = {
     $$('[data-privacy-link]').forEach((link) => {
       link.href = '/intro/privacy.html' + privacyAnchor;
     });
+    updatePartsDemoSummary();
     applyAuthCtas();
   }
 
@@ -568,7 +668,62 @@ const DICT = {
     });
   });
 
+  // Interactive Parts Expert synthetic preview (choice toggle + diagram highlight)
+  const partsDemoRoot = $('[data-parts-demo]');
+  const partsChoiceBtns = partsDemoRoot ? $$('[data-parts-choice]', partsDemoRoot) : [];
+  const partsCards = partsDemoRoot ? $$('[data-parts-card]', partsDemoRoot) : [];
+  const partsMarks = partsDemoRoot ? $$('[data-parts-mark]', partsDemoRoot) : [];
+  const partsEmptyHint = partsDemoRoot ? $('[data-parts-empty]', partsDemoRoot) : null;
+  const partsSummary = partsDemoRoot ? $('[data-parts-summary]', partsDemoRoot) : null;
+  const partsResetBtn = partsDemoRoot ? $('[data-parts-reset]', partsDemoRoot) : null;
+  const partsPicked = new Set(['pad', 'lh']);
+
+  function updatePartsDemoSummary() {
+    if (!partsSummary) return;
+    const t = DICT[currentLang] || DICT.ko;
+    partsSummary.textContent = (t['parts.summaryCount'] || '{n}개 선택됨').replace('{n}', String(partsPicked.size));
+  }
+
+  function renderPartsDemo() {
+    if (!partsDemoRoot) return;
+    partsChoiceBtns.forEach((btn) => {
+      const id = btn.dataset.partsChoice;
+      const on = partsPicked.has(id);
+      btn.classList.toggle('is-picked', on);
+      btn.setAttribute('aria-pressed', String(on));
+      const check = btn.querySelector('.parts-choice-check');
+      if (check) check.textContent = on ? '✓' : '+';
+    });
+    partsCards.forEach((card) => {
+      card.hidden = !partsPicked.has(card.dataset.partsCard);
+    });
+    partsMarks.forEach((mark) => {
+      mark.classList.toggle('is-active', partsPicked.has(mark.dataset.partsMark));
+    });
+    if (partsEmptyHint) partsEmptyHint.hidden = partsPicked.size > 0;
+    updatePartsDemoSummary();
+  }
+
+  partsChoiceBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.partsChoice;
+      if (!id) return;
+      if (partsPicked.has(id)) partsPicked.delete(id);
+      else partsPicked.add(id);
+      renderPartsDemo();
+    });
+  });
+  if (partsResetBtn) {
+    partsResetBtn.addEventListener('click', () => {
+      partsPicked.clear();
+      partsPicked.add('pad');
+      partsPicked.add('lh');
+      renderPartsDemo();
+    });
+  }
+
   highlightVisitorOs();
+  renderPartsDemo();
   applyLang(currentLang);
 
   // If user is already logged in, upgrade secondary Login CTA to Open Workspace.

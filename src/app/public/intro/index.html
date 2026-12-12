@@ -30,6 +30,7 @@
 
     <nav class="nav-links" aria-label="Primary">
       <a href="#pitch-video" data-i18n="nav.video">피칭 영상</a>
+      <a href="#parts-expert-demo" data-i18n="nav.parts">부품 전문가</a>
       <a href="#features" data-i18n="nav.features">핵심 기능</a>
       <a href="#how-to-use" data-i18n="nav.howto">사용 방법</a>
       <a href="#waitlist" data-i18n="nav.waitlist">Waiting List</a>
@@ -191,6 +192,165 @@
             <li><span class="pain-icon">✓</span><span data-i18n="pain.a3">운영 현황 대시보드가 30분 이상 지연된 콜백·출고 진행률·오출고 위험을 자동 경보</span></li>
           </ul>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE PARTS EXPERT PREVIEW (SYNTHETIC EXAMPLE) -->
+  <section class="sec parts-demo-sec" id="parts-expert-demo">
+    <div class="container">
+      <div class="sec-head center">
+        <span class="sec-kicker" data-i18n="parts.kicker">PARTS EXPERT · 가짜 예시</span>
+        <h2 data-i18n="parts.title">통화 원음 들으면서,<br>차대번호로 부품 찾기까지 한 번에.</h2>
+        <p data-i18n="parts.sub">상담 주문 접수(음성) → 원음 다시 듣기 → 부품 전문가에게 차대번호로 물어보며 좌/우·세부 부품을 확인하는 흐름을 가짜 예시로 직접 눌러보세요.</p>
+      </div>
+
+      <div class="parts-demo-grid">
+        <!-- Left: 3-Step Workflow Context -->
+        <aside class="parts-flow-card">
+          <div class="parts-flow-head">
+            <span class="parts-sample-pill" data-i18n="parts.sampleBadge">가짜 시연 예시 · Synthetic Preview</span>
+            <h3 data-i18n="parts.flowTitle">음성 접수부터 품번·도면 확인까지</h3>
+          </div>
+
+          <ol class="parts-flow-steps">
+            <li>
+              <span class="parts-step-tag tnum">01</span>
+              <div>
+                <strong data-i18n="parts.s1.t">상담 주문 접수 (음성)</strong>
+                <p data-i18n="parts.s1.d">“세단 2020년식 뒤쪽 브레이크 패드랑 캘리퍼 좀 봐주세요. 차대번호는 KNA******X000123입니다.”</p>
+                <span class="parts-audio-chip tnum" data-i18n="parts.s1.time">▶ 00:18 원음 구간 바로 재생</span>
+              </div>
+            </li>
+            <li>
+              <span class="parts-step-tag tnum">02</span>
+              <div>
+                <strong data-i18n="parts.s2.t">차대번호 자동 마스킹 · 차량 확인</strong>
+                <p data-i18n="parts.s2.d">17자리 차대번호를 넣으면 화면에서는 가운데를 자동 가리고(KNA******X000123) 차량·연식을 확인합니다.</p>
+              </div>
+            </li>
+            <li>
+              <span class="parts-step-tag tnum">03</span>
+              <div>
+                <strong data-i18n="parts.s3.t">좌/우 보기 선택 → 품번 · 도면 확인</strong>
+                <p data-i18n="parts.s3.d">운전석(좌)·조수석(우)처럼 헷갈리는 부품은 선택 단추로 짚어 오주문을 줄이고 품번과 도면 위치를 확인합니다.</p>
+              </div>
+            </li>
+          </ol>
+
+          <p class="parts-disclaimer" data-i18n="parts.disclaimer">
+            ※ 표시된 차대번호·차량·품번·도면은 모두 가짜 시연 예시입니다. 실제 차대번호 조회 및 도면 확인은 허용된 팀 워크스페이스에서 동작합니다.
+          </p>
+        </aside>
+
+        <!-- Right: Interactive Parts Expert Chat Preview -->
+        <div class="parts-chat-shell" data-parts-demo>
+          <div class="parts-chat-head">
+            <div class="parts-chat-title">
+              <span class="parts-status-dot" aria-hidden="true"></span>
+              <strong data-i18n="parts.chatTitle">부품 전문가</strong>
+              <span class="parts-car-badge" data-i18n="parts.carBadge">세단 2020년식 (가짜 예시) · 차대번호 확인</span>
+            </div>
+            <button type="button" class="parts-reset-btn" data-parts-reset data-i18n="parts.reset">기본 선택으로</button>
+          </div>
+
+          <div class="parts-chat-body">
+            <div class="parts-msg parts-msg-user">
+              <span class="parts-bubble tnum">KNA******X000123</span>
+            </div>
+            <div class="parts-msg parts-msg-bot">
+              <span class="parts-sender" data-i18n="parts.chatTitle">부품 전문가</span>
+              <span class="parts-bubble" data-i18n="parts.m1">조회했습니다. 세단 2020년식 (가짜 예시 · 2020-03 생산) 기준으로 찾아 드리겠습니다. 어떤 부품이 필요하신가요?</span>
+            </div>
+            <div class="parts-msg parts-msg-user">
+              <span class="parts-bubble" data-i18n="parts.m2">뒤쪽 브레이크 패드랑 캘리퍼</span>
+            </div>
+            <div class="parts-msg parts-msg-bot">
+              <span class="parts-sender" data-i18n="parts.chatTitle">부품 전문가</span>
+              <span class="parts-bubble" data-i18n="parts.m3">뒤쪽에 필요한 부품을 모두 골라 주세요. 캘리퍼는 좌측(운전석 쪽)과 우측(조수석 쪽)이 따로입니다.</span>
+            </div>
+
+            <!-- Interactive Multi-Select Choice Buttons -->
+            <div class="parts-choices" role="group" aria-label="부품 보기 선택">
+              <button type="button" class="parts-choice-btn is-picked" data-parts-choice="pad" aria-pressed="true">
+                <span class="parts-choice-check" aria-hidden="true">✓</span>
+                <span data-i18n="parts.c.pad">뒤쪽 브레이크 패드 세트</span>
+              </button>
+              <button type="button" class="parts-choice-btn is-picked" data-parts-choice="lh" aria-pressed="true">
+                <span class="parts-choice-check" aria-hidden="true">✓</span>
+                <span data-i18n="parts.c.lh">뒤 좌측 캘리퍼 (운전석 쪽)</span>
+              </button>
+              <button type="button" class="parts-choice-btn" data-parts-choice="rh" aria-pressed="false">
+                <span class="parts-choice-check" aria-hidden="true">+</span>
+                <span data-i18n="parts.c.rh">뒤 우측 캘리퍼 (조수석 쪽)</span>
+              </button>
+            </div>
+
+            <!-- Live Selected Parts Cards + Synthetic Diagram Sketch -->
+            <div class="parts-result-wrap" data-parts-result aria-live="polite">
+              <div class="parts-cards" data-parts-cards>
+                <div class="parts-result-card" data-parts-card="pad">
+                  <div class="parts-result-top">
+                    <code class="parts-code tnum">DEMO-58302-PAD</code>
+                    <span class="parts-side-tag" data-i18n="parts.tag.rear">뒤쪽 세트</span>
+                  </div>
+                  <strong data-i18n="parts.c.pad">뒤쪽 브레이크 패드 세트</strong>
+                  <span class="parts-result-meta" data-i18n="parts.note.pad">가짜 예시 품번 · 좌/우 4매 1세트 구성</span>
+                </div>
+                <div class="parts-result-card" data-parts-card="lh">
+                  <div class="parts-result-top">
+                    <code class="parts-code tnum">DEMO-58210-LH</code>
+                    <span class="parts-side-tag" data-i18n="parts.tag.lh">좌측(운전석)</span>
+                  </div>
+                  <strong data-i18n="parts.c.lh">뒤 좌측 캘리퍼 (운전석 쪽)</strong>
+                  <span class="parts-result-meta" data-i18n="parts.note.lh">가짜 예시 품번 · 뒤 차축 운전석 방향</span>
+                </div>
+                <div class="parts-result-card" data-parts-card="rh" hidden>
+                  <div class="parts-result-top">
+                    <code class="parts-code tnum">DEMO-58230-RH</code>
+                    <span class="parts-side-tag" data-i18n="parts.tag.rh">우측(조수석)</span>
+                  </div>
+                  <strong data-i18n="parts.c.rh">뒤 우측 캘리퍼 (조수석 쪽)</strong>
+                  <span class="parts-result-meta" data-i18n="parts.note.rh">가짜 예시 품번 · 뒤 차축 조수석 방향</span>
+                </div>
+              </div>
+              <p class="parts-empty-hint" data-parts-empty hidden data-i18n="parts.empty">위 보기에서 필요한 부품을 눌러 가짜 예시 품번과 도면 위치를 확인해 보세요.</p>
+
+              <!-- Clean Synthetic Rear Brake Diagram Sketch -->
+              <div class="parts-diagram-box">
+                <div class="parts-diagram-head">
+                  <span data-i18n="parts.diagramTitle">가짜 예시 도면 위치 미리보기</span>
+                  <span class="parts-diagram-legend" data-parts-summary data-i18n="parts.summaryInit">2개 선택됨</span>
+                </div>
+                <svg class="parts-diagram-svg" viewBox="0 0 420 118" role="img" aria-label="뒤쪽 브레이크 도면 예시">
+                  <rect x="8" y="8" width="404" height="102" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <line x1="92" y1="59" x2="328" y2="59" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+                  <rect x="184" y="45" width="52" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+                  <circle cx="88" cy="59" r="32" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
+                  <circle cx="88" cy="59" r="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <circle cx="332" cy="59" r="32" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
+                  <circle cx="332" cy="59" r="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <!-- LH Caliper marker -->
+                  <g class="diagram-mark is-active" data-parts-mark="lh">
+                    <rect x="44" y="34" width="24" height="50" rx="6"/>
+                    <text x="56" y="25" text-anchor="middle">LH</text>
+                  </g>
+                  <!-- RH Caliper marker -->
+                  <g class="diagram-mark" data-parts-mark="rh">
+                    <rect x="352" y="34" width="24" height="50" rx="6"/>
+                    <text x="364" y="25" text-anchor="middle">RH</text>
+                  </g>
+                  <!-- Rear Pad set marker -->
+                  <g class="diagram-mark is-active" data-parts-mark="pad">
+                    <rect x="74" y="76" width="28" height="14" rx="4"/>
+                    <rect x="318" y="76" width="28" height="14" rx="4"/>
+                    <text x="210" y="99" text-anchor="middle">PAD SET (REAR)</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
