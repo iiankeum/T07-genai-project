@@ -48,6 +48,8 @@ function story() {
     W = pin.clientWidth; H = pin.clientHeight; pinTop = parseFloat(getComputedStyle(pin).top) || 0;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 장면이 밀려 있는 동안 재면 점이 그만큼 어긋난다 — 제자리로 돌려놓고 잰다(다음 프레임에 다시 움직인다)
+    for (const el of [sceneA, sceneB, sceneC]) el.style.transform = 'none';
     wave = box(slotWave);
     // 손님이 한 말을 한 번 그려 보고, 글자가 찍힌 자리를 점의 목적지로 삼는다
     const s = box(slotWord), text = slotWord.textContent.trim();
@@ -123,6 +125,7 @@ function story() {
   new MutationObserver(() => requestAnimationFrame(layout)).observe(root, { attributes: true, attributeFilter: ['lang'] });
   new IntersectionObserver(([e]) => { live = e.isIntersecting; if (live && !raf) raf = requestAnimationFrame(frame); }).observe(section);
   relayout();
+  document.fonts?.ready.then(layout).catch(() => {});
   document.fonts?.load('800 80px Pretendard', slotWord.textContent).then(layout).catch(() => {});
   raf = requestAnimationFrame(frame);
 }
