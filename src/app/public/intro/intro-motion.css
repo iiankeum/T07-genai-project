@@ -1,4 +1,4 @@
-/* 소개 페이지의 움직임. html.motion 일 때만 숨기고 움직인다(스크립트가 없거나 움직임 줄이기면 그냥 읽히는 글). */
+/* 소개 페이지의 움직임. 첫 화면 무대는 그래픽카드를 쓸 수 있을 때만(html.stage). 나머지는 html.motion 일 때만 숨기고 움직인다(스크립트가 없거나 움직임 줄이기면 그냥 읽히는 글). */
 main { overflow-x: clip; }
 
 /* ── 첫 화면: 파형 → 말 → 주문서 ── */
@@ -33,19 +33,22 @@ main { overflow-x: clip; }
 .sheet-said i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #a9d8ff; color: #07111f; }
 .sheet-said time { margin-left: auto; color: #a9bfd6; font-size: 14px; }
 
-.motion .story { height: 420vh; }
-.motion .story-pin { position: sticky; top: 64px; height: calc(100svh - 64px); min-height: 520px; padding: 0; overflow: hidden; }
-.motion #storyCanvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-.motion .scene { position: absolute; inset: 0; max-width: none; margin: 0; padding: 18px 24px; justify-content: center; will-change: opacity, transform; }
-.motion .scene:not(.scene-a) { opacity: 0; visibility: hidden; }
-.motion .word-slot { width: min(1040px, 92vw); height: clamp(110px, 26vh, 230px); margin: 18px 0; color: transparent; white-space: nowrap; overflow: hidden; }
-.motion .wave-slot .hero-wave { display: none; }
-.motion .wave-slot { width: min(1180px, 94vw); }
-.motion .scene-c { padding: 0 max(24px, calc((100vw - 1080px) / 2)); align-content: center; }
-.motion .scene-a h1 { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
-.motion .scene-a .scene-sub { animation: rise .9s .12s cubic-bezier(.2, .7, .2, 1) both; }
-.motion .scene-a .dl-compact-wrap { animation: rise .9s .24s cubic-bezier(.2, .7, .2, 1) both; }
+.stage .story { height: 420vh; }
+.stage .story-pin { position: sticky; top: 64px; height: calc(100svh - 64px); min-height: 520px; padding: 0; overflow: hidden; }
+.stage #storyCanvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage .scene { position: absolute; inset: 0; max-width: none; margin: 0; padding: 18px 24px; justify-content: center; will-change: opacity, transform; }
+.stage .scene:not(.scene-a) { opacity: 0; visibility: hidden; }
+.stage .word-slot { width: min(1040px, 92vw); height: clamp(110px, 26vh, 230px); margin: 18px 0; color: transparent; white-space: nowrap; overflow: hidden; }
+.stage .wave-slot .hero-wave { display: none; }
+.stage .wave-slot { width: min(1180px, 94vw); }
+.stage .scene-c { padding: 0 max(24px, calc((100vw - 1080px) / 2)); align-content: center; }
+.stage .scene-a h1 { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+.stage .scene-a .scene-sub { animation: rise .9s .12s cubic-bezier(.2, .7, .2, 1) both; }
+.stage .scene-a .dl-compact-wrap { animation: rise .9s .24s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+
+/* 화면 밖에서는 멈춘다 */
+.is-off *, .is-off *::before, .is-off *::after { animation-play-state: paused !important; }
 
 /* ── 들어올 때 나타나기 ── */
 .motion [data-reveal] { opacity: 0; transform: translateY(44px); transition: opacity .8s cubic-bezier(.2, .7, .2, 1), transform .9s cubic-bezier(.2, .7, .2, 1); }
@@ -114,8 +117,8 @@ main { overflow-x: clip; }
 .pic-loop i { flex: 1; border-radius: 3px; background: #5c86ac; height: 24%; }
 .pic-loop i:nth-child(3n) { height: 62%; } .pic-loop i:nth-child(4n) { height: 40%; } .pic-loop i:nth-child(7n) { height: 88%; } .pic-loop i:nth-child(5n) { height: 50%; }
 .pic-loop i:nth-child(n+11):nth-child(-n+20) { background: #a9d8ff; }
-.pic-loop em { position: absolute; top: -8px; bottom: -8px; left: 32.5%; width: 32%; border: 2px solid #a9d8ff; border-radius: 10px; }
-.pic-loop em::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; }
+.pic-loop em { position: absolute; top: -8px; bottom: -8px; left: 32.5%; width: 32%; border: 2px solid #a9d8ff; border-radius: 10px; overflow: hidden; }
+.pic-loop em::after { content: ""; position: absolute; inset: 0; border-left: 2px solid #fff; }
 .pic-late { text-align: center; }
 .pic-late strong { display: block; font-size: 64px; font-weight: 600; line-height: 1.1; letter-spacing: -0.05em; color: #ffb3a3; }
 .pic-late span { color: #f3d6d0; }
@@ -133,7 +136,7 @@ main { overflow-x: clip; }
 .motion .pic-cal .on, .motion .pic-cal .red { animation: pop 4s infinite; } .motion .pic-cal .on:nth-child(3n) { animation-delay: .4s; } .motion .pic-cal .red { animation-delay: .8s; }
 .motion .pic-word span { animation: swap 7.5s infinite; opacity: 0; } .motion .pic-word span:nth-child(2) { animation-delay: 2.5s; } .motion .pic-word span:nth-child(3) { animation-delay: 5s; }
 @keyframes hit { 0%, 22% { background: rgba(7, 17, 31, .42); color: #a9bfd6; transform: none; } 32%, 90% { background: #a9d8ff; color: #07111f; transform: scale(1.03); } }
-@keyframes sweep { from { left: 0; } to { left: calc(100% - 2px); } }
+@keyframes sweep { to { transform: translateX(100%); } }
 @keyframes pop { 0%, 8% { transform: scale(0); } 18%, 92% { transform: none; } 100% { transform: scale(0); } }
 @keyframes swap { 0% { opacity: 0; transform: translateY(16px); } 5%, 29% { opacity: 1; transform: none; } 34%, 100% { opacity: 0; transform: translateY(-16px); } }
 
@@ -164,10 +167,10 @@ main { overflow-x: clip; }
   .step-card::before { top: 6px; left: -34px; }
 }
 @media (max-width: 680px) {
-  .motion .story-pin { top: 60px; height: calc(100svh - 60px - 72px); }
-  .motion .scene { padding: 10px 16px; }
-  .motion .wave-slot { height: clamp(80px, 17vh, 140px); margin: 14px 0; }
-  .motion .word-slot { height: 120px; }
+  .stage .story-pin { top: 60px; height: calc(100svh - 60px - 72px); }
+  .stage .scene { padding: 10px 16px; }
+  .stage .wave-slot { height: clamp(80px, 17vh, 140px); margin: 14px 0; }
+  .stage .word-slot { height: 120px; }
   .sheet { padding: 16px 18px; }
   .sheet dl > div { padding: 9px 0; }
   .sheet-said { margin-top: 12px; }
