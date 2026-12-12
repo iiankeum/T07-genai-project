@@ -12,9 +12,12 @@ process.env.AI_PROVIDER = 'off';
 process.env.WORKER_TOKEN = 'fake-worker-only-test';
 process.env.LEGACY_WORKSPACE_OWNER_EMAIL = 'legacy@example.test';
 const { buildRouter, createApp } = await import('../server.mjs');
-const { db, globalDb, withWorkspace, dataDir, nowIso } = await import('../lib/db.mjs');
+const { db, globalDb, withWorkspace, workspaceContext, dataDir, nowIso } = await import('../lib/db.mjs');
 const { accountDb, machineWorkspace } = await import('../lib/auth.mjs');
 const { makeWav } = await import('./fixtures/worker-helpers.mjs');
+
+const { acceptRecording } = await import('../lib/jobs.mjs');
+const { setTranscriptHandler } = await import('../routes/worker.mjs');
 
 const PASSWORD = 'ahmatda123';
 const consent = { agreeTerms: true, agreePrivacy: true };
@@ -207,6 +210,57 @@ test('명시적인 이전 자료 관리자와 워크스페이스에 묶인 일�
   assert.equal((await request('/api/worker/status', {
     cookie: ownerCookie, headers: { Authorization: 'Bearer wrong' },
   })).status, 401);
+});
+
+test('일꾼은 지정한 작업공간만 더 맡고, 결과는 일감이 있던 공간에만 남는다', async () => {
+  const before = process.env.WORKER_WORKSPACE_ID;
+  const inSpace = (id, fn) => withWorkspace(machineWorkspace(id), fn);
+  const add = (id, callId, freq) => inSpace(id, () => acceptRecording({ buf: makeWav(0.2, { freq }), source: 'upload', title: callId }));
+  const machine = (url, body) => request('/api/worker/' + url, {
+    method: body ? 'POST' : 'GET', body, headers: { Authorization: `Bearer ${process.env.WORKER_TOKEN}` },
+  });
+  const worker = 'fake-worker';
+  const status = (id, callId) => inSpace(id, () => db().prepare('SELECT status FROM calls WHERE id = ?').get(callId)?.status);
+  const delivered = [];
+  setTranscriptHandler(async (callId) => { delivered.push([workspaceContext().workspace.id, callId]); });
+  try {
+    process.env.WORKER_WORKSPACE_ID = 'legacy';
+    const main = await add('legacy', '가짜 기본 녹음', 501);
+    const extra = await add(workspaceA, '가짜 시연 녹음', 502);
+    const outside = await add(workspaceB, '가짜 다른 가입자 녹음', 503);
+
+    // 지정하지 않으면 기본 공간만 맡고, 다른 공간의 일감 번호로도 들어가지 못한다.
+    process.env.WORKER_EXTRA_WORKSPACE_IDS = '';
+    const first = await (await machine('claim', { worker })).json();
+    assert.equal(first.callId, main.callId);
+    assert.equal((await machine('claim', { worker })).status, 204);
+    assert.equal((await machine(`jobs/${extra.jobId}/audio?worker=${worker}`)).status, 404);
+
+    // 없어진 공간이 섞여 있어도 나머지는 계속 처리한다.
+    process.env.WORKER_EXTRA_WORKSPACE_IDS = ` ${workspaceA}, ws_0000000000000000000 ,bad`;
+    assert.equal((await machine('heartbeat', { worker, engine: 'fake' })).status, 200);
+    const second = await (await machine('claim', { worker })).json();
+    assert.equal(second.callId, extra.callId);
+    assert.equal((await machine('claim', { worker })).status, 204);
+    const audio = await machine(`jobs/${second.jobId}/audio?worker=${worker}`);
+    assert.equal(audio.status, 200);
+    assert.equal((await audio.arrayBuffer()).byteLength, second.audioBytes);
+    const result = { worker, text: '가짜 주문입니다.', segments: [] };
+    assert.equal((await machine(`jobs/${second.jobId}/result`, result)).status, 200);
+    assert.equal((await machine(`jobs/${first.jobId}/result`, result)).status, 200);
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(delivered, [[workspaceA, extra.callId], ['legacy', main.callId]]);
+
+    // 지정하지 않은 가입자의 녹음은 줄에 그대로 있고 번호를 알아도 열 수 없다.
+    assert.equal(status(workspaceB, outside.callId), 'queued');
+    assert.equal((await machine(`jobs/${outside.jobId}/audio?worker=${worker}`)).status, 404);
+    assert.equal((await machine(`jobs/${outside.jobId}/result`, result)).status, 409);
+    assert.equal((await machine(`jobs/${outside.jobId}/fail`, { worker, error: 'x' })).status, 409);
+  } finally {
+    setTranscriptHandler(null);
+    delete process.env.WORKER_EXTRA_WORKSPACE_IDS;
+    process.env.WORKER_WORKSPACE_ID = before;
+  }
 });
 
 test('다른 탭에서 워크스페이스를 바꿨으면 이전 탭의 읽기와 저장을 차단한다', async () => {

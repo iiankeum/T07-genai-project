@@ -869,7 +869,15 @@ export function workerAccess(req) {
   if (id !== DEMO_WORKSPACE_ID && id !== LEGACY_WORKSPACE_ID && !NEW_WS_RE.test(id)) {
     throw new HttpError(503, 'workspace_unavailable', '받아쓰기 연결을 확인해 주세요.');
   }
-  return machineWorkspace(id);
+  return { ...machineWorkspace(id), extraWorkspaces: extraWorkerWorkspaces(id) };
+}
+
+/** 같은 일꾼이 더 맡을 작업공간(WORKER_EXTRA_WORKSPACE_IDS · 쉼표). 없어진 공간은 건너뛰어 나머지 받아쓰기를 막지 않는다. */
+function extraWorkerWorkspaces(primaryId) {
+  const ids = new Set(String(process.env.WORKER_EXTRA_WORKSPACE_IDS ?? '').split(',').map((v) => v.trim()));
+  return [...ids].filter((id) => id !== primaryId && NEW_WS_RE.test(id)).flatMap((id) => {
+    try { return [machineWorkspace(id)]; } catch { return []; }
+  });
 }
 
 export function ingestAccess(req) {
