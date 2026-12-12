@@ -25,6 +25,7 @@
 | 녹음 PC 프로그램 | `Authorization: Bearer <INGEST_TOKEN>` | `INGEST_TOKEN` |
 
 - 토큰이 틀리면 `401 {"error":"unauthorized"}`. 서버에 그 환경변수가 비어 있으면 그 API 는 꺼져 있고 `503 {"error":"disabled"}`.
+- 토큰 하나가 맡는 작업공간은 서버가 정한다. `WORKER_WORKSPACE_ID`(비우면 기본 공간)에 `WORKER_EXTRA_WORKSPACE_IDS`(쉼표)로 적은 공간을 더한다. 적지 않은 공간의 일감은 주지 않으며, 일꾼 쪽 주소와 응답은 그대로다.
 - 토큰 값은 저장소 · 로그 · 화면에 쓰지 않는다. 일꾼 PC 에서는 환경변수나 저장소 밖 파일(예: `C:\Users\pc\.t07-secrets\worker.env`)로 읽는다.
 - 모든 요청 · 응답 본문은 `application/json; charset=utf-8` (오디오 받기 · ingest 업로드 제외).
 

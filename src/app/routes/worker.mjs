@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { config } from '../lib/config.mjs';
-import { dataDir, db, nowIso } from '../lib/db.mjs';
+import { dataDir, db, nowIso, withWorkspace } from '../lib/db.mjs';
 import { forEachWorkspace, requestAccess } from '../lib/auth.mjs';
 import { HttpError, readJson, readForm, sendJson, sendEmpty, cleanText, withUploadSlot } from '../lib/http.mjs';
 import { rateLimit, checkDaily, addDaily, ipHash } from '../lib/security.mjs';
@@ -36,6 +36,18 @@ function touchWorker(name, info = {}) {
     ON CONFLICT(name) DO UPDATE SET engine = COALESCE(excluded.engine, workers.engine), gpu = COALESCE(excluded.gpu, workers.gpu),
       version = COALESCE(excluded.version, workers.version), last_seen = excluded.last_seen`)
     .run(name, cleanText(info.engine, 100), cleanText(info.gpu, 100), cleanText(info.version, 40), nowIso());
+}
+
+/** 이 일꾼이 맡은 작업공간. 따로 더한 공간(시연계정)을 먼저 본다 — 공개 체험의 줄에 밀리지 않게. */
+function workerSpaces() {
+  const access = requestAccess();
+  return [...(access?.extraWorkspaces ?? []), access];
+}
+
+/** 일감이 있는 작업공간 안에서 실행한다. 맡은 공간 어디에도 없으면 요청의 공간에서 평소처럼 거절된다. */
+function inJobSpace(jobId, fn) {
+  const spaces = workerSpaces();
+  return withWorkspace(spaces.find((s) => withWorkspace(s, () => getJob(jobId))) ?? spaces.at(-1), fn);
 }
 
 /** 바깥에서 볼 주소 기준: PUBLIC_BASE_URL, 없으면 요청 Host */
@@ -133,6 +145,44 @@ function isTrue(v) {
   return ['true', '1', 'yes', 'on'].includes(String(v ?? '').trim().toLowerCase());
 }
 
+/** 지금 작업공간에서 일감 하나를 맡긴다. 없으면 null. */
+function claimNext(req, name) {
+  touchWorker(name);
+  // 녹음 파일이 없어진 일감은 실패로 넘기고 다음 것을 본다
+  for (let i = 0; i < 5; i += 1) {
+    const job = claim(name);
+    if (!job) break;
+    const call = db().prepare('SELECT id, audio_file, duration_sec FROM calls WHERE id = ?').get(job.call_id);
+    let abs = null;
+    let st = null;
+    try {
+      abs = audioPath(call?.audio_file);
+      st = fs.statSync(abs);
+    } catch {
+      fail(job.id, name, '녹음 파일이 서버에 없습니다', false);
+      continue;
+    }
+    const dict = dictionaryForAi();
+    return {
+      jobId: job.id,
+      callId: job.call_id,
+      audioUrl: `${baseUrl(req)}/api/worker/jobs/${encodeURIComponent(job.id)}/audio?worker=${encodeURIComponent(name)}`,
+      audioFormat: 'wav-16k-mono-s16le',
+      audioBytes: st.size,
+      audioSha256: wavSha(abs, st),
+      durationSec: call.duration_sec ?? null,
+      language: 'ko',
+      initialPrompt: dict.initialPrompt,
+      glossary: dict.glossary.map((g) => ({ term: g.term, standard: g.standard })),
+      customers: dict.customers.map((c) => c.name),
+      carModels: dict.carModels,
+      leaseSec: config.jobLeaseSec,
+      attempt: job.attempts,
+    };
+  }
+  return null;
+}
+
 export function register(router) {
   // server.handleApi validates the bound worker token before this route.
   router.get('/api/worker/authorization', () => ({ authorized: true, workspaceId: requestAccess()?.workspace.id }));
@@ -141,7 +191,7 @@ export function register(router) {
   router.post('/api/worker/heartbeat', async ({ req }) => {
     const body = await readJson(req);
     const name = workerName(body.worker);
-    touchWorker(name, body);
+    for (const space of workerSpaces()) withWorkspace(space, () => touchWorker(name, body));
     if (requestAccess()?.demo) recordWorkerProbe(body.nvidia); // 공개 상태 페이지는 데모 일꾼 것만 본다
     return { ok: true, serverTime: nowIso(), queue: queueStats() };
   });
@@ -149,44 +199,15 @@ export function register(router) {
   router.post('/api/worker/claim', async ({ req, res }) => {
     const body = await readJson(req);
     const name = workerName(body.worker);
-    touchWorker(name);
-    // 녹음 파일이 없어진 일감은 실패로 넘기고 다음 것을 본다
-    for (let i = 0; i < 5; i += 1) {
-      const job = claim(name);
-      if (!job) break;
-      const call = db().prepare('SELECT id, audio_file, duration_sec FROM calls WHERE id = ?').get(job.call_id);
-      let abs = null;
-      let st = null;
-      try {
-        abs = audioPath(call?.audio_file);
-        st = fs.statSync(abs);
-      } catch {
-        fail(job.id, name, '녹음 파일이 서버에 없습니다', false);
-        continue;
-      }
-      const dict = dictionaryForAi();
-      return {
-        jobId: job.id,
-        callId: job.call_id,
-        audioUrl: `${baseUrl(req)}/api/worker/jobs/${encodeURIComponent(job.id)}/audio?worker=${encodeURIComponent(name)}`,
-        audioFormat: 'wav-16k-mono-s16le',
-        audioBytes: st.size,
-        audioSha256: wavSha(abs, st),
-        durationSec: call.duration_sec ?? null,
-        language: 'ko',
-        initialPrompt: dict.initialPrompt,
-        glossary: dict.glossary.map((g) => ({ term: g.term, standard: g.standard })),
-        customers: dict.customers.map((c) => c.name),
-        carModels: dict.carModels,
-        leaseSec: config.jobLeaseSec,
-        attempt: job.attempts,
-      };
+    for (const space of workerSpaces()) {
+      const job = withWorkspace(space, () => claimNext(req, name));
+      if (job) return job;
     }
     sendEmpty(res, 204);
     return undefined;
   });
 
-  router.get('/api/worker/jobs/:jobId/audio', ({ req, res, params, query }) => {
+  router.get('/api/worker/jobs/:jobId/audio', ({ req, res, params, query }) => inJobSpace(params.jobId, () => {
     // 일꾼 이름(?worker= 또는 X-Worker)은 꼭 있어야 한다 — 비우면 400(이름 검사를 건너뛰지 못하게)
     const who = workerName(query.worker || req.headers['x-worker']);
     const job = getJob(params.jobId);
@@ -212,27 +233,31 @@ export function register(router) {
     stream.on('error', () => res.destroy());
     stream.pipe(res);
     return undefined;
-  });
+  }));
 
   router.post('/api/worker/jobs/:jobId/result', async ({ req, params }) => {
     const body = await readJson(req, RESULT_BODY_LIMIT);
     const name = workerName(body.worker);
     const payload = parseResult(body);
-    const job = complete(params.jobId, name);
-    if (!job) throw new HttpError(409, 'not_leased', '이미 끝났거나 다른 일꾼이 맡은 일감입니다.');
-    touchWorker(name);
-    startExtraction(job.call_id, payload);
-    return { ok: true, callId: job.call_id, next: 'extracting' };
+    return inJobSpace(params.jobId, () => {
+      const job = complete(params.jobId, name);
+      if (!job) throw new HttpError(409, 'not_leased', '이미 끝났거나 다른 일꾼이 맡은 일감입니다.');
+      touchWorker(name);
+      startExtraction(job.call_id, payload);
+      return { ok: true, callId: job.call_id, next: 'extracting' };
+    });
   });
 
   router.post('/api/worker/jobs/:jobId/fail', async ({ req, params }) => {
     const body = await readJson(req);
     const name = workerName(body.worker);
     const retryable = body.retryable === undefined ? true : body.retryable === true;
-    const r = fail(params.jobId, name, body.error, retryable);
-    if (!r) throw new HttpError(409, 'not_leased', '이미 끝났거나 다른 일꾼이 맡은 일감입니다.');
-    touchWorker(name);
-    return { ok: true, callId: r.callId, state: r.state, attempts: r.attempts };
+    return inJobSpace(params.jobId, () => {
+      const r = fail(params.jobId, name, body.error, retryable);
+      if (!r) throw new HttpError(409, 'not_leased', '이미 끝났거나 다른 일꾼이 맡은 일감입니다.');
+      touchWorker(name);
+      return { ok: true, callId: r.callId, state: r.state, attempts: r.attempts };
+    });
   });
 
   // 녹음 PC 프로그램 → 서버 (tools/folder-sender.mjs)
