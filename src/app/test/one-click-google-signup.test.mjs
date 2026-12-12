@@ -16,9 +16,9 @@ test('account signup page keeps 1-click Google OAuth while landing focuses on Ah
   assert.match(introHtml, /AchaLocal-0\.2\.1-macOS-arm64\.dmg/);
   assert.match(introHtml, /data-waitlist-form/);
   assert.match(introJs, /\/api\/waitlist/);
-  assert.match(introJs, /Waiting List 등록/);
-  assert.match(introJs, /Join Waiting List/);
-  assert.match(introJs, /Waiting List 登録/);
+  assert.match(introJs, /'wl.submit': '알림 받기'/);
+  assert.match(introJs, /'wl.submit': 'Notify me'/);
+  assert.match(introJs, /'wl.submit': '通知を受け取る'/);
 });
 
 test('intro.js validates consent/email, locks concurrent waitlist submits, and shows inline success', async () => {
