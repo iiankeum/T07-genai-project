@@ -897,7 +897,7 @@ body[data-page="call"] { background: var(--paper); }
 .cd-document-tabs,.cd-document-subject,.cd-slip-recipient,.cd-slip-column-head,.as-new-icon,.as-arrow {display:none}
 @media screen and (min-width:1380px) {
  .cd-with-assistant {--cd-chat-width:340px; --doc-blue:#a9d8ff; --doc-line:#172234; --doc-ink:#a9d8ff; max-width:none!important; margin:0; padding:0 calc(340px + clamp(36px,5.8vw,92px)) 60px clamp(36px,5.8vw,92px); background: var(--paper); color:var(--doc-ink); }
- body[data-page="call"] .view {background: var(--paper)}
+ body[data-page="call"] .view {background: none}
  .cd-with-assistant .cd-overview {margin:0;padding:0;border:0;background:transparent}
  .cd-with-assistant .cd-topnav {display:none}
  .cd-with-assistant .cd-head {padding:40px 0 0;border:0;display:block}
@@ -1032,7 +1032,7 @@ body[data-page="call"] { background: var(--paper); }
  .cd-with-assistant .cd-jump {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media screen and (max-width:600px) {
- body[data-page="call"] .view {background: var(--paper)}
+ body[data-page="call"] .view {background: none}
  body[data-page="call"] .topbar {padding-left:50px;gap:6px;background: var(--paper)}
  .cd-with-assistant {--doc-blue:#a9d8ff;--doc-line:#172234;margin:0;padding:0 20px 76px;background: var(--paper)}
  .cd-with-assistant .cd-overview {margin:0;padding:0;border:0;background: var(--paper)}

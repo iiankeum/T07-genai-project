@@ -55,7 +55,7 @@
 .bcard-actions { padding:0 16px 16px; }
 .bcard-actions .btn { font-size:.8rem; min-height:44px; }
 .bcard-actions .btn-primary { background:var(--brand-soft); border-color:transparent; color:var(--brand-ink); }
-.bcard-actions .btn-primary:hover { background:#14273d; }
+.bcard-actions .btn-primary:hover { background:#1d3a59; border-color:var(--brand-line); }
 .bcard-actions .btn-ok { background:var(--ok-soft); border-color:var(--ok-line); color:var(--ok); }
 @media(max-width:719px) {
  .board-filters { padding:12px; gap:8px; margin-bottom:16px; }

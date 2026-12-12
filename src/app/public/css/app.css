@@ -2,7 +2,7 @@
 /* Montage의 의미별 색상 역할을 유지하고 아차 로고의 브랜드색을 연결한다.
    출처와 라이선스는 ../../docs/montage.md를 참고한다. */
 :root {
-  color-scheme: dark;
+  color-scheme: dark !important; /* 화면 부품(Montage)이 html 에 light 를 직접 적어 넣는 것을 이긴다 */
   --brand: #a9d8ff;
   --brand-ink: #a9d8ff;
   --brand-hover: #c6e6ff;
@@ -248,7 +248,7 @@ mark.hl { border-radius: 4px; padding: 0 2px; color: inherit; }
 .toast-error { background: var(--danger); }
 .toast-ok { background: var(--ok); }
 @media (min-width: 900px) { .toast { bottom: 28px; } }
-.confirm-dialog { border: 0; border-radius: 16px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
+.confirm-dialog { border: 1px solid var(--brand-line); background: #111d2e; color: var(--ink); border-radius: 16px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
 .confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.66); }
 .confirm-dialog p { font-size: 1.05rem; margin: 0 0 16px; }
 .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
@@ -410,7 +410,7 @@ h2, h3, .card-title { font-weight: 650; }
 .ahcha-montage-shell .nav-link > svg { width: 20px; height: 20px; flex: 0 0 20px; }
 
 /* Quiet typography on work pages without changing order detail, navigation or large text. */
-body:not(.is-guest):not([data-page="call"]) .view { background: var(--paper); }
+body:not(.is-guest):not([data-page="call"]) .view { background: none; }
 html:not(.big-text) body:not(.is-guest):not([data-page="call"]) .view :is(.page-head, .today-heading) h1 {
   font-size: clamp(1.35rem, 2.15vw, 1.65rem);
   line-height: 1.42;
@@ -495,9 +495,22 @@ html:not(.big-text) body:not(.is-guest):not([data-page="call"]) .view :is(.page-
 
 /* 종이에 나가는 화면(출고 목록 등)은 흰 바탕에 검은 글씨 */
 @media print {
-  :root { color-scheme: light; --brand: #49738c; --brand-ink: #263f4e; --brand-soft: #eaf3f8; --brand-wash: #f7fafc; --brand-line: #b7cedc; --ink: #171719; --ink-2: #2e2f33; --muted: #5a5c63; --line: #e5e7eb; --line-strong: #b8bcc4; --bg: #ffffff; --paper: #ffffff; --ok: #006e25; --ok-soft: #f2fff6; --warn: #663a00; --warn-soft: #fef4e6; --danger: #b00c0c; --danger-soft: #feecec; }
+  :root { color-scheme: light !important; --brand: #49738c; --brand-ink: #263f4e; --brand-soft: #eaf3f8; --brand-wash: #f7fafc; --brand-line: #b7cedc; --ink: #171719; --ink-2: #2e2f33; --muted: #5a5c63; --line: #e5e7eb; --line-strong: #b8bcc4; --bg: #ffffff; --paper: #ffffff; --ok: #006e25; --ok-soft: #f2fff6; --warn: #663a00; --warn-soft: #fef4e6; --danger: #b00c0c; --danger-soft: #feecec; }
 }
 .main-column > .view { background: none; }
-@media screen { .main-column { background: radial-gradient(1100px 420px at 50% -80px, #123050 0, transparent 100%) no-repeat; } }
+@media screen { .main-column { background: radial-gradient(1100px 420px at 50% -80px, #123050 0, transparent 100%) no-repeat, var(--paper); } }
+/* 좁은 휴대폰: 작업공간 표식이 「녹음 올리기」와 겹쳐 숨긴다(더보기 · 워크스페이스 선택에 있음) */
+@media (max-width: 480px) { #headerWorkspace { display: none; } }
 ::placeholder { color: #7f90a8; opacity: 1; }
 .ahcha-montage-shell [data-component="bottom-navigation-item"]:not([aria-current="page"]) * { color: var(--muted); }
+.ahcha-montage-shell [data-component="bottom-navigation-item"]:not([aria-current="page"]) { color: var(--muted); }
+/* 체크칸: 기기마다 다른 회색 대신 같은 남색 테두리 */
+@media screen {
+  input[type="checkbox"] { appearance: none; flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #6f8fb3; border-radius: 6px; background: #0c1728; cursor: pointer; }
+  input[type="checkbox"]:checked { border-color: #a9d8ff; background: #a9d8ff; }
+  input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid #07111f; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  input[type="checkbox"]:focus-visible { outline: 3px solid #a9d8ff; outline-offset: 2px; }
+  input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
+}
+/* 로그인한 도구 화면: 짧은 화면 아래가 검은 띠로 끊기지 않게 바탕을 한 색으로 */
+@media screen { body:not(.is-guest), body:not(.is-guest) .main-column { background: var(--paper); } }

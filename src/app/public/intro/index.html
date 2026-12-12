@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>아차 — 전화 주문을 주문서와 원음 근거로</title>
-<meta name="description" content="자동차 부품 대리점·정비소 주문 전화를 10초 만에 주문서와 원음 근거로 정리하세요. 클라우드 웹 Waiting List 등록 및 Windows(.exe)·macOS(.dmg) PC 앱 무료 다운로드.">
-<meta property="og:title" content="아차 — 걸려온 주문 전화, 놓치지 않고 주문서와 원음 근거로">
-<meta property="og:description" content="앞범퍼·뒷범퍼 분쟁부터 밀린 콜백, 현장 은어까지. 클라우드 웹 Waiting List와 오프라인 PC 앱(.exe·.dmg)으로 시작하세요.">
+<meta name="description" content="통화 녹음을 올리면 누가, 어떤 차에, 뭘 몇 개 시켰는지 주문서로 적어 둡니다. 말이 다르면 그 대목만 다시 들어 보세요. Windows · macOS 앱은 무료입니다.">
+<meta property="og:title" content="아차, 앞범퍼랬는데 뒷범퍼가 나갔다고요?">
+<meta property="og:description" content="통화 녹음을 올리면 주문서로 적어 둡니다. 말이 다르면 그 대목만 다시 들어 보세요.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://t07.3-39-67-126.sslip.io/intro/og.png">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,9 @@
 <link rel="preload" href="/fonts/PretendardJPVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/voice-wave.css">
 <link rel="stylesheet" href="/intro/intro.css">
+<link rel="stylesheet" href="/intro/intro-motion.css">
 <script defer src="/intro/intro.js"></script>
+<script type="module" src="/intro/intro-motion.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="skip">본문으로 건너뛰기</a>
@@ -30,11 +32,11 @@
     </a>
 
     <nav class="nav-links" aria-label="Primary">
-      <a href="#pitch-video" data-i18n="nav.video">피칭 영상</a>
-      <a href="#parts-expert-demo" data-i18n="nav.parts">부품 전문가</a>
-      <a href="#features" data-i18n="nav.features">핵심 기능</a>
-      <a href="#how-to-use" data-i18n="nav.howto">사용 방법</a>
-      <a href="#waitlist" data-i18n="nav.waitlist">Waiting List</a>
+      <a href="#pitch-video" data-i18n="nav.video">30초 영상</a>
+      <a href="#parts-expert-demo" data-i18n="nav.parts">부품 찾기</a>
+      <a href="#features" data-i18n="nav.features">하는 일</a>
+      <a href="#how-to-use" data-i18n="nav.howto">쓰는 법</a>
+      <a href="#waitlist" data-i18n="nav.waitlist">오픈 알림 받기</a>
     </nav>
 
     <div class="nav-right">
@@ -44,54 +46,21 @@
         <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">JA</button>
       </div>
       <a class="btn btn-ghost btn-sm nav-login-btn" href="/login" data-auth-secondary data-i18n="cta.login">로그인</a>
-      <a class="btn btn-primary btn-sm" href="#heroWaitlistBox" data-nav-primary data-i18n="nav.waitlist">Waiting List</a>
+      <a class="btn btn-primary btn-sm" href="#heroWaitlistBox" data-nav-primary data-i18n="nav.waitlist">오픈 알림 받기</a>
     </div>
   </div>
 </header>
 
 <main id="main">
-  <!-- HERO + WAITING LIST + COMPACT DOWNLOADS + PITCH VIDEO -->
-  <section class="hero">
-    <div class="container">
-      <div class="hero-inner">
-        <span class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span data-i18n="hero.eyebrow">자동차 부품 · 정비 실무 AI 전화 주문 워크스페이스</span>
-        </span>
-        <h1 data-i18n="hero.title">걸려온 주문 전화,<br>놓치지 않고 주문서와 원음 근거로.</h1>
-        <p class="hero-sub" data-i18n="hero.sub">앞범퍼·뒷범퍼 오주문 분쟁부터 밀린 콜백, 현장 은어까지. 녹음만 올리면 AI가 주문 카드와 타임스탬프 원음 근거를 즉시 정리합니다.</p>
-        <div class="voice-wave hero-wave" id="heroWave" aria-hidden="true"></div>
-        <p class="hero-mobile-login-bar">
-          <a class="hero-mobile-login" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
-        </p>
+  <!-- 첫 화면: 통화 파형 → 손님이 한 말 → 주문서 -->
+  <section class="story" id="story">
+    <div class="story-pin">
+      <canvas id="storyCanvas" aria-hidden="true"></canvas>
 
-        <!-- HERO INLINE WAITING LIST FORM -->
-        <div class="waitlist-card" id="heroWaitlistBox">
-          <div class="waitlist-head">
-            <span class="waitlist-kicker" data-i18n="wl.kicker">CLOUD WEB WAITING LIST</span>
-            <p class="waitlist-desc" data-i18n="wl.heroDesc">팀 클라우드 웹 워크스페이스를 써보고 싶다면 이메일을 남겨주세요. 순차 오픈 시 가장 먼저 초대해 드립니다.</p>
-          </div>
-          <form class="waitlist-form" method="post" action="/api/waitlist" data-waitlist-form data-source="hero">
-            <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <div class="waitlist-row">
-              <label class="sr-only" for="heroWaitlistEmail" data-i18n="wl.emailLabel">이메일 주소</label>
-              <input id="heroWaitlistEmail" name="email" type="email" autocomplete="email" maxlength="254" required
-                     placeholder="이메일 주소를 입력하세요 (예: owner@shop.co.kr)" data-i18n-placeholder="wl.placeholder">
-              <button type="submit" class="btn btn-primary btn-lg" disabled data-i18n="wl.submit">Waiting List 등록</button>
-            </div>
-            <label class="waitlist-consent">
-              <input type="checkbox" name="consent" required>
-              <span>
-                <span data-i18n="wl.consentText">출시 안내 수신을 위한 이메일 수집에 동의합니다.</span>
-                <a href="/intro/privacy.html#waitlist-privacy" target="_blank" rel="noopener" data-privacy-link data-i18n="footer.privacy">개인정보 처리방침</a>
-              </span>
-            </label>
-            <noscript><p class="waitlist-noscript">Waiting List 등록은 JavaScript가 켜진 브라우저에서 이용할 수 있습니다.</p></noscript>
-            <p class="waitlist-status" data-waitlist-status role="status" aria-live="polite" hidden></p>
-          </form>
-        </div>
-
-        <!-- COMPACT DESKTOP DOWNLOAD STRIP (.exe & .dmg) -->
+      <div class="scene scene-a">
+        <h1 data-i18n="hero.title">앞범퍼랬는데<br>뒷범퍼가 나갔다고요?</h1>
+        <p class="scene-sub" data-i18n="hero.sub">통화 녹음을 올려 두세요. 누가, 어떤 차에, 뭘 몇 개 시켰는지 아차가 적어 둡니다. 말이 서로 다르면 그 대목만 다시 들어 보면 됩니다.</p>
+        <div class="wave-slot" data-slot="wave"><div class="voice-wave hero-wave" id="heroWave" aria-hidden="true"></div></div>
         <div class="dl-compact-wrap" id="download-lite" aria-label="PC 앱 다운로드">
           <div class="dl-compact-row">
             <a class="dl-chip" data-os-card="win" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download>
@@ -111,16 +80,40 @@
             </a>
           </div>
         </div>
-
-        <div class="trust-strip">
-          <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.lite">PC 앱 회원가입 없이 무료 다운로드</span></span>
-          <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.glossary">155개 자동차 부품 기본 단어장 기본 탑재</span></span>
-          <span class="trust-item"><span class="trust-check">✓</span> <span data-i18n="trust.multilang">한국어 · English · 日本語 지원</span></span>
-        </div>
+        <p class="scene-free" data-i18n="hero.free">무료입니다. 가입도 필요 없습니다.</p>
+        <p class="hero-mobile-login-bar">
+          <a class="hero-mobile-login" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
+        </p>
       </div>
 
-      <!-- FEATURED PITCH VIDEO -->
-      <div class="video-section" id="pitch-video">
+      <div class="scene scene-b">
+        <p class="scene-line" data-i18n="story.b1">아침 8시 12분, 전화가 옵니다.</p>
+        <p class="word-slot" data-slot="word" data-i18n="story.word">앞범퍼 하나요</p>
+        <p class="scene-line is-soft" data-i18n="story.b2">손에는 다른 부품을 들고 있고, 적을 종이는 저쪽에 있습니다.</p>
+      </div>
+
+      <div class="scene scene-c">
+        <div>
+          <h2 data-i18n="story.c1">적지 못한 주문도<br>주문서로 남습니다</h2>
+          <p class="scene-sub" data-i18n="story.c2">녹음에서 거래처와 차, 부품, 수량을 뽑아 둡니다. 맞는지는 사람이 보고 정합니다. 주문서는 웹 버전에서 만들어집니다.</p>
+        </div>
+        <div class="sheet">
+          <div class="sheet-top"><strong data-i18n="sheet.title">주문서</strong><span data-i18n="sheet.fake">지어낸 예시</span></div>
+          <dl>
+            <div><dt data-i18n="sheet.k1">거래처</dt><dd data-i18n="sheet.v1">대한카센터</dd></div>
+            <div><dt data-i18n="sheet.k2">차</dt><dd data-i18n="sheet.v2">투싼 TL</dd></div>
+            <div><dt data-i18n="sheet.k3">부품</dt><dd data-i18n="sheet.v3">앞범퍼</dd></div>
+            <div><dt data-i18n="sheet.k4">수량</dt><dd data-i18n="sheet.v4">1개</dd></div>
+          </dl>
+          <p class="sheet-said"><i aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg></i><span data-i18n="sheet.said">“앞범퍼 하나요”</span><time class="tnum">00:18</time></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="after-story">
+    <div class="container">
+      <div class="video-section" id="pitch-video" data-reveal="zoom">
         <div class="video-shell">
           <div class="video-stage">
             <video id="pitchVideo" controls playsinline preload="metadata" poster="/intro/pitch-poster.jpg">
@@ -130,25 +123,49 @@
               <span class="play-circle" aria-hidden="true">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               </span>
-              <span class="play-caption" data-i18n="video.caption">아차 30초 피칭 영상 재생하기 (소리 켜짐)</span>
+              <span class="play-caption" data-i18n="video.caption">30초 영상 보기 (소리 납니다)</span>
             </button>
           </div>
         </div>
-
-        <div class="video-metrics">
-          <div class="metric-pill">
-            <strong class="tnum" data-i18n="metrics.m1.val">최대 20건 일괄 분석</strong>
-            <span data-i18n="metrics.m1.desc">수십 개 녹음 속에서 힌트 한 줄로 분쟁 통화와 발화 시점 즉시 탐색</span>
-          </div>
-          <div class="metric-pill">
-            <strong class="tnum" data-i18n="metrics.m2.val">160+ 현장 용어팩</strong>
-            <span data-i18n="metrics.m2.desc">데루등·쇼바·렘포더 등 업종 은어를 표준 부품명으로 자동 교정</span>
-          </div>
-          <div class="metric-pill">
-            <strong class="tnum" data-i18n="metrics.m3.val">30분+ 콜백 SLA 경보</strong>
-            <span data-i18n="metrics.m3.desc">놓친 회신·긴급 납기·반품 분쟁을 운영 현황 대시보드에서 한눈에 추적</span>
-          </div>
+      </div>
+      <div class="video-metrics" data-reveal>
+        <div class="metric-pill">
+          <strong class="tnum"><b data-count="20">20</b><span data-i18n="metrics.m1.unit">개</span></strong>
+          <span data-i18n="metrics.m1.desc">녹음을 한 번에 올릴 수 있습니다.</span>
         </div>
+        <div class="metric-pill">
+          <strong class="tnum"><b data-count="160">160</b><span data-i18n="metrics.m2.unit">개</span></strong>
+          <span data-i18n="metrics.m2.desc">데루등, 쇼바, 렘포더. 현장에서 쓰는 말을 모아 두었습니다.</span>
+        </div>
+        <div class="metric-pill">
+          <strong class="tnum"><b data-count="30">30</b><span data-i18n="metrics.m3.unit">분</span></strong>
+          <span data-i18n="metrics.m3.desc">넘게 다시 걸지 못한 전화는 따로 모아 보여 줍니다.</span>
+        </div>
+      </div>
+
+      <div class="waitlist-card" id="heroWaitlistBox" data-reveal>
+        <div class="waitlist-head">
+          <h2 class="waitlist-title" data-i18n="wl.heroTitle">웹 버전은 준비 중입니다</h2>
+          <p class="waitlist-desc" data-i18n="wl.heroDesc">이메일을 남겨 두시면 열리는 날 알려 드리겠습니다.</p>
+        </div>
+        <form class="waitlist-form" method="post" action="/api/waitlist" data-waitlist-form data-source="hero">
+            <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <div class="waitlist-row">
+              <label class="sr-only" for="heroWaitlistEmail" data-i18n="wl.emailLabel">이메일 주소</label>
+              <input id="heroWaitlistEmail" name="email" type="email" autocomplete="email" maxlength="254" required
+                     placeholder="이메일 (예: owner@shop.co.kr)" data-i18n-placeholder="wl.placeholder">
+              <button type="submit" class="btn btn-primary btn-lg" disabled data-i18n="wl.submit">알림 받기</button>
+            </div>
+            <label class="waitlist-consent">
+              <input type="checkbox" name="consent" required>
+              <span>
+                <span data-i18n="wl.consentText">오픈 안내를 받으려고 이메일을 남기는 데 동의합니다.</span>
+                <a href="/intro/privacy.html#waitlist-privacy" target="_blank" rel="noopener" data-privacy-link data-i18n="footer.privacy">개인정보 처리방침</a>
+              </span>
+            </label>
+            <noscript><p class="waitlist-noscript">Waiting List 등록은 JavaScript가 켜진 브라우저에서 이용할 수 있습니다.</p></noscript>
+            <p class="waitlist-status" data-waitlist-status role="status" aria-live="polite" hidden></p>
+          </form>
       </div>
     </div>
   </section>
@@ -156,90 +173,125 @@
   <!-- BEFORE / AFTER PAIN POINTS -->
   <section class="sec sec-alt">
     <div class="container">
-      <div class="sec-head center">
-        <span class="sec-kicker" data-i18n="pain.kicker">WHY AHCHA</span>
-        <h2 data-i18n="pain.title">전화 주문 현장의 3가지 손실을 끝냅니다</h2>
-        <p data-i18n="pain.sub">메모지·폴더 속 녹음 파일에 의존하던 업무를, 검증 가능한 원음 근거 중심 워크플로로 바꿉니다.</p>
+      <div class="sec-head center" data-reveal>
+        <h2 data-i18n="pain.title">이런 날, 있으셨죠</h2>
+        <p data-i18n="pain.sub">부품 가게에서 자주 나오는 세 장면입니다.</p>
       </div>
 
-      <div class="pain-grid">
-        <article class="pain-card before">
-          <span class="pain-badge before" data-i18n="pain.beforeBadge">기존 전화 주문 현장</span>
-          <ul class="pain-list">
-            <li><span class="pain-icon">✕</span><span data-i18n="pain.b1">고객이 “뒷범퍼 시켰는데 왜 앞범퍼가 왔냐”고 우겨도 녹음 수십 개 중 어떤 파일인지 못 찾음</span></li>
-            <li><span class="pain-icon">✕</span><span data-i18n="pain.b2">품번·차량번호가 잘 안 들려 매번 타임라인을 손으로 돌려 들으며 시간 낭비</span></li>
-            <li><span class="pain-icon">✕</span><span data-i18n="pain.b3">바쁜 오전 피크타임에 재고 확인 콜백과 긴급 출고 건이 누락되어 거래처 신뢰 하락</span></li>
-          </ul>
-        </article>
-
-        <article class="pain-card after">
-          <span class="pain-badge after" data-i18n="pain.afterBadge">아차 도입 후</span>
-          <ul class="pain-list">
-            <li><span class="pain-icon">✓</span><span data-i18n="pain.a1">녹음 파일을 한 번에 올리고 ‘제네시스 뒷범퍼’만 치면 반대 발화(‘앞범퍼’) 시점과 증거 문구 즉시 확보</span></li>
-            <li><span class="pain-icon">✓</span><span data-i18n="pain.a2">전사 문장 옆 1클릭 ‘반복’과 A-B 구간 반복·배속으로 안 들리는 부분만 정확히 재청취</span></li>
-            <li><span class="pain-icon">✓</span><span data-i18n="pain.a3">운영 현황 대시보드가 30분 이상 지연된 콜백·출고 진행률·오출고 위험을 자동 경보</span></li>
-          </ul>
-        </article>
+      <svg width="0" height="0" class="shift-defs" aria-hidden="true"><defs><linearGradient id="shiftLine" gradientUnits="userSpaceOnUse" x1="3" y1="0" x2="57" y2="0"><stop stop-color="#ff6b57"/><stop offset="1" stop-color="#a9d8ff"/></linearGradient></defs></svg>
+      <div class="shift-head">
+        <span class="before" data-i18n="pain.beforeBadge">지금까지</span>
+        <span class="after" data-i18n="pain.afterBadge">아차가 있으면</span>
       </div>
+      <ol class="shift-list">
+        <li class="shift-row" data-reveal>
+          <div class="shift-card before">
+            <span class="shift-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>
+            <div>
+              <h3 data-i18n="pain.b1t">“앞범퍼 시킨 적 없는데요”</h3>
+              <p data-i18n="pain.b1">어느 통화였는지부터 찾아야 합니다.</p>
+            </div>
+          </div>
+          <span class="shift-arrow" aria-hidden="true"><svg viewBox="0 0 64 24" fill="none" stroke="url(#shiftLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="shift-flow" d="M3 12h54"/><path d="M49 4l9 8-9 8" stroke="#a9d8ff"/></svg></span>
+          <div class="shift-card after">
+            <span class="shift-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></span>
+            <div>
+              <h3 data-i18n="pain.a1t">“여기서 말씀하셨어요”</h3>
+              <p data-i18n="pain.a1">앞범퍼라고 치면 그 말이 나온 곳부터 들려줍니다.</p>
+            </div>
+          </div>
+        </li>
+        <li class="shift-row" data-reveal>
+          <div class="shift-card before">
+            <span class="shift-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>
+            <div>
+              <h3 data-i18n="pain.b2t">“칠칠 뭐라고요?”</h3>
+              <p data-i18n="pain.b2">품번 한 줄 때문에 처음부터 또 듣습니다.</p>
+            </div>
+          </div>
+          <span class="shift-arrow" aria-hidden="true"><svg viewBox="0 0 64 24" fill="none" stroke="url(#shiftLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="shift-flow" d="M3 12h54"/><path d="M49 4l9 8-9 8" stroke="#a9d8ff"/></svg></span>
+          <div class="shift-card after">
+            <span class="shift-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></span>
+            <div>
+              <h3 data-i18n="pain.a2t">그 한 줄만 다시</h3>
+              <p data-i18n="pain.a2">눌러 두면 알아들을 때까지 천천히 되풀이합니다.</p>
+            </div>
+          </div>
+        </li>
+        <li class="shift-row" data-reveal>
+          <div class="shift-card before">
+            <span class="shift-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>
+            <div>
+              <h3 data-i18n="pain.b3t">“전화 주신다면서요”</h3>
+              <p data-i18n="pain.b3">바빠서 깜빡했고, 손님은 기다렸습니다.</p>
+            </div>
+          </div>
+          <span class="shift-arrow" aria-hidden="true"><svg viewBox="0 0 64 24" fill="none" stroke="url(#shiftLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="shift-flow" d="M3 12h54"/><path d="M49 4l9 8-9 8" stroke="#a9d8ff"/></svg></span>
+          <div class="shift-card after">
+            <span class="shift-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></span>
+            <div>
+              <h3 data-i18n="pain.a3t">아직 안 건 전화 3통</h3>
+              <p data-i18n="pain.a3">30분이 지나면 눈에 띄게 올려 둡니다.</p>
+            </div>
+          </div>
+        </li>
+      </ol>
     </div>
   </section>
 
   <!-- INTERACTIVE PARTS EXPERT PREVIEW (SYNTHETIC EXAMPLE) -->
   <section class="sec parts-demo-sec" id="parts-expert-demo">
     <div class="container">
-      <div class="sec-head center">
-        <span class="sec-kicker" data-i18n="parts.kicker">PARTS EXPERT · 가짜 예시</span>
-        <h2 data-i18n="parts.title">통화 원음 들으면서,<br>차대번호로 부품 찾기까지 한 번에.</h2>
-        <p data-i18n="parts.sub">상담 주문 접수(음성) → 원음 다시 듣기 → 부품 전문가에게 차대번호로 물어보며 좌/우·세부 부품을 확인하는 흐름을 가짜 예시로 직접 눌러보세요.</p>
+      <div class="sec-head center" data-reveal>
+        <h2 data-i18n="parts.title">왼쪽이에요, 오른쪽이에요?</h2>
+        <p data-i18n="parts.sub">헷갈리는 부품은 되물어 봅니다. 아래에서 직접 골라 보세요.</p>
       </div>
 
       <div class="parts-demo-grid">
         <!-- Left: 3-Step Workflow Context -->
-        <aside class="parts-flow-card">
+        <aside class="parts-flow-card" data-reveal>
           <div class="parts-flow-head">
-            <span class="parts-sample-pill" data-i18n="parts.sampleBadge">가짜 시연 예시 · Synthetic Preview</span>
-            <h3 data-i18n="parts.flowTitle">음성 접수부터 품번·도면 확인까지</h3>
+            <span class="parts-sample-pill" data-i18n="parts.sampleBadge">지어낸 예시</span>
+            <h3 data-i18n="parts.flowTitle">통화 한 통에서 품번까지</h3>
           </div>
 
           <ol class="parts-flow-steps">
             <li>
               <span class="parts-step-tag tnum">01</span>
               <div>
-                <strong data-i18n="parts.s1.t">상담 주문 접수 (음성)</strong>
+                <strong data-i18n="parts.s1.t">전화로 들은 말</strong>
                 <p data-i18n="parts.s1.d">“세단 2020년식 뒤쪽 브레이크 패드랑 캘리퍼 좀 봐주세요. 차대번호는 AAA******00000001입니다.”</p>
-                <span class="parts-audio-chip tnum" data-i18n="parts.s1.time">원음 타임스탬프 예시 · 00:18</span>
+                <span class="parts-audio-chip tnum" data-i18n="parts.s1.time">녹음 18초에서</span>
               </div>
             </li>
             <li>
               <span class="parts-step-tag tnum">02</span>
               <div>
-                <strong data-i18n="parts.s2.t">차대번호 자동 마스킹 · 차량 확인</strong>
-                <p data-i18n="parts.s2.d">17자리 차대번호를 넣으면 화면에서는 가운데 6자리를 자동 가리고(AAA******00000001) 차량·연식을 확인합니다.</p>
+                <strong data-i18n="parts.s2.t">차부터 확인</strong>
+                <p data-i18n="parts.s2.d">차대번호를 넣으면 어떤 차인지 찾습니다. 화면에는 가운데 여섯 자리를 가리고 보여 줍니다.</p>
               </div>
             </li>
             <li>
               <span class="parts-step-tag tnum">03</span>
               <div>
-                <strong data-i18n="parts.s3.t">좌/우 보기 선택 → 품번 · 도면 확인</strong>
-                <p data-i18n="parts.s3.d">운전석(좌)·조수석(우)처럼 헷갈리는 부품은 선택 단추로 짚어 오주문을 줄이고 품번과 도면 위치를 확인합니다.</p>
+                <strong data-i18n="parts.s3.t">어느 쪽인지 묻기</strong>
+                <p data-i18n="parts.s3.d">운전석 쪽인지 조수석 쪽인지 고르면 품번과 도면 자리가 나옵니다.</p>
               </div>
             </li>
           </ol>
 
-          <p class="parts-disclaimer" data-i18n="parts.disclaimer">
-            ※ 표시된 차대번호·차량·품번·도면은 모두 가짜 시연 예시입니다. 실제 차대번호 조회 및 도면 확인은 데모가 아닌 워크스페이스에 로그인한 허용 계정에서 동작합니다.
-          </p>
+          <p class="parts-disclaimer" data-i18n="parts.disclaimer">차대번호, 품번, 도면 모두 지어낸 것입니다. 실제 조회는 허용된 계정으로 로그인했을 때만 됩니다.</p>
         </aside>
 
         <!-- Right: Interactive Parts Expert Chat Preview -->
-        <div class="parts-chat-shell" data-parts-demo>
+        <div class="parts-chat-shell" data-parts-demo data-reveal>
           <div class="parts-chat-head">
             <div class="parts-chat-title">
               <span class="parts-status-dot" aria-hidden="true"></span>
               <strong data-i18n="parts.chatTitle">부품 전문가</strong>
-              <span class="parts-car-badge" data-i18n="parts.carBadge">세단 2020년식 (가짜 예시) · 차대번호 확인</span>
+              <span class="parts-car-badge" data-i18n="parts.carBadge">세단 2020년식 (지어낸 차)</span>
             </div>
-            <button type="button" class="parts-reset-btn" data-parts-reset data-i18n="parts.reset">기본 선택으로</button>
+            <button type="button" class="parts-reset-btn" data-parts-reset data-i18n="parts.reset">처음으로</button>
           </div>
 
           <div class="parts-chat-body">
@@ -248,14 +300,14 @@
             </div>
             <div class="parts-msg parts-msg-bot">
               <span class="parts-sender" data-i18n="parts.chatTitle">부품 전문가</span>
-              <span class="parts-bubble" data-i18n="parts.m1">조회했습니다. 세단 2020년식 (가짜 예시 · 2020-03 생산) 기준으로 찾아 드리겠습니다. 어떤 부품이 필요하신가요?</span>
+              <span class="parts-bubble" data-i18n="parts.m1">세단 2020년식이네요. 어떤 부품 찾으세요?</span>
             </div>
             <div class="parts-msg parts-msg-user">
               <span class="parts-bubble" data-i18n="parts.m2">뒤쪽 브레이크 패드랑 캘리퍼</span>
             </div>
             <div class="parts-msg parts-msg-bot">
               <span class="parts-sender" data-i18n="parts.chatTitle">부품 전문가</span>
-              <span class="parts-bubble" data-i18n="parts.m3">뒤쪽에 필요한 부품을 모두 골라 주세요. 캘리퍼는 좌측(운전석 쪽)과 우측(조수석 쪽)이 따로입니다.</span>
+              <span class="parts-bubble" data-i18n="parts.m3">캘리퍼는 좌우가 따로 나옵니다. 필요한 걸 다 골라 주세요.</span>
             </div>
 
             <!-- Interactive Multi-Select Choice Buttons -->
@@ -283,7 +335,7 @@
                     <span class="parts-side-tag" data-i18n="parts.tag.rear">뒤쪽 세트</span>
                   </div>
                   <strong data-i18n="parts.c.pad">뒤쪽 브레이크 패드 세트</strong>
-                  <span class="parts-result-meta" data-i18n="parts.note.pad">가짜 예시 품번 · 좌/우 4매 1세트 구성</span>
+                  <span class="parts-result-meta" data-i18n="parts.note.pad">지어낸 품번 · 좌우 4장 한 세트</span>
                 </div>
                 <div class="parts-result-card" data-parts-card="lh">
                   <div class="parts-result-top">
@@ -291,7 +343,7 @@
                     <span class="parts-side-tag" data-i18n="parts.tag.lh">좌측(운전석)</span>
                   </div>
                   <strong data-i18n="parts.c.lh">뒤 좌측 캘리퍼 (운전석 쪽)</strong>
-                  <span class="parts-result-meta" data-i18n="parts.note.lh">가짜 예시 품번 · 뒤 차축 운전석 방향</span>
+                  <span class="parts-result-meta" data-i18n="parts.note.lh">지어낸 품번 · 운전석 쪽</span>
                 </div>
                 <div class="parts-result-card" data-parts-card="rh" hidden>
                   <div class="parts-result-top">
@@ -299,25 +351,25 @@
                     <span class="parts-side-tag" data-i18n="parts.tag.rh">우측(조수석)</span>
                   </div>
                   <strong data-i18n="parts.c.rh">뒤 우측 캘리퍼 (조수석 쪽)</strong>
-                  <span class="parts-result-meta" data-i18n="parts.note.rh">가짜 예시 품번 · 뒤 차축 조수석 방향</span>
+                  <span class="parts-result-meta" data-i18n="parts.note.rh">지어낸 품번 · 조수석 쪽</span>
                 </div>
               </div>
-              <p class="parts-empty-hint" data-parts-empty hidden data-i18n="parts.empty">위 보기에서 필요한 부품을 눌러 가짜 예시 품번과 도면 위치를 확인해 보세요.</p>
+              <p class="parts-empty-hint" data-parts-empty hidden data-i18n="parts.empty">위에서 하나 골라 보세요.</p>
 
               <!-- Clean Synthetic Rear Brake Diagram Sketch -->
               <div class="parts-diagram-box">
                 <div class="parts-diagram-head">
-                  <span data-i18n="parts.diagramTitle">가짜 예시 도면 위치 미리보기</span>
+                  <span data-i18n="parts.diagramTitle">도면에서 자리</span>
                   <span class="parts-diagram-legend" data-parts-summary data-i18n="parts.summaryInit">2개 선택됨</span>
                 </div>
                 <svg class="parts-diagram-svg" viewBox="0 0 420 118" role="img" aria-label="뒤쪽 브레이크 도면 예시" data-i18n-aria="parts.ariaDiagram">
-                  <rect x="8" y="8" width="404" height="102" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
-                  <line x1="92" y1="59" x2="328" y2="59" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
-                  <rect x="184" y="45" width="52" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
-                  <circle cx="88" cy="59" r="32" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
-                  <circle cx="88" cy="59" r="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
-                  <circle cx="332" cy="59" r="32" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
-                  <circle cx="332" cy="59" r="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <rect x="8" y="8" width="404" height="102" rx="12" fill="#0a1422" stroke="#26364d"/>
+                  <line x1="92" y1="59" x2="328" y2="59" stroke="#3a5577" stroke-width="6" stroke-linecap="round"/>
+                  <rect x="184" y="45" width="52" height="28" rx="6" fill="#16253a" stroke="#5f7796"/>
+                  <circle cx="88" cy="59" r="32" fill="#111f33" stroke="#5f7796" stroke-width="2.5"/>
+                  <circle cx="88" cy="59" r="14" fill="#0a1422" stroke="#3a5577" stroke-width="2"/>
+                  <circle cx="332" cy="59" r="32" fill="#111f33" stroke="#5f7796" stroke-width="2.5"/>
+                  <circle cx="332" cy="59" r="14" fill="#0a1422" stroke="#3a5577" stroke-width="2"/>
                   <!-- LH Caliper marker -->
                   <g class="diagram-mark is-active" data-parts-mark="lh">
                     <rect x="44" y="34" width="24" height="50" rx="6"/>
@@ -343,102 +395,70 @@
     </div>
   </section>
 
-  <!-- 6 CORE FEATURES -->
+  <!-- 기능: 옆으로 넘기는 카드 -->
   <section class="sec" id="features">
-    <div class="container">
+    <div class="container rail-head" data-reveal>
       <div class="sec-head">
-        <span class="sec-kicker" data-i18n="feat.kicker">CORE CAPABILITIES</span>
-        <h2 data-i18n="feat.title">현장 실무자가 매일 쓰는 6가지 핵심 기능</h2>
-        <p data-i18n="feat.sub">부품 대리점·정비공장 실무 워크플로에 맞춰 설계된 아차 클라우드 웹과 아차 라이트 핵심 기능입니다.</p>
+        <h2 data-i18n="feat.title">전화 끊고 나서 할 일을<br>덜어 드립니다</h2>
+        <p data-i18n="feat.sub">옆으로 넘겨 보세요.</p>
       </div>
-
-      <div class="feature-grid">
-        <article class="feature-card">
-          <div class="feature-ico" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
-          </div>
-          <h3 data-i18n="feat.f1.title">대량 업로드 & 분쟁 증거 찾기</h3>
-          <p data-i18n="feat.f1.desc">녹음 파일 최대 20개를 한 번에 올리고 힌트를 입력하면, 차종·부품 동의어와 앞/뒤·좌/우 반대 발화까지 찾아내 원음 시점과 응대용 증거 문구를 바로 복사합니다.</p>
-          <span class="feature-tag" data-i18n="feat.f1.tag">오주문 분쟁 10초 대응</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-ico" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 2 21 6 17 10"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><polyline points="7 22 3 18 7 14"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-          </div>
-          <h3 data-i18n="feat.f2.title">음성 A-B 구간 반복 & 정밀 배속</h3>
-          <p data-i18n="feat.f2.desc">잡음 섞인 통화에서도 3초/5초 정밀 되감기, 0.75x~1.5x 배속, A-B 구간 반복과 전사 문장 원클릭 반복으로 품번과 수량을 실수 없이 검증합니다.</p>
-          <span class="feature-tag" data-i18n="feat.f2.tag">원음 타임스탬프 즉시 연동</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-ico" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
-          </div>
-          <h3 data-i18n="feat.f3.title">실무 운영 현황 대시보드</h3>
-          <p data-i18n="feat.f3.desc">30분 이상 미회신 콜백 지연 경보, 당일 출고 진행률, 반품·오출고 분쟁 추적, 단골 거래처 TOP 5, 08~19시 시간대별 전화 몰림을 한 화면에서 관리합니다.</p>
-          <span class="feature-tag" data-i18n="feat.f3.tag">회신 누락 · 출고 지연 방지</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-ico" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-          </div>
-          <h3 data-i18n="feat.f4.title">월간·주간 납기 & 공휴일 캘린더</h3>
-          <p data-i18n="feat.f4.desc">통화·납기·출고 일정을 한국 공휴일과 함께 월간/주간 뷰로 전환해 확인하고, 과밀 날짜 일정도 깨짐 없이 펼쳐 바로 주문 카드로 이동합니다.</p>
-          <span class="feature-tag" data-i18n="feat.f4.tag">PC · 모바일 0px 깨짐</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-ico" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-          </div>
-          <h3 data-i18n="feat.f5.title">공유 지식 & 10개 업종 용어팩 마켓</h3>
-          <p data-i18n="feat.f5.desc">자동차 부품·수입차·사고 수리·소모품 등 10개 기본 팩(160개 용어)을 1클릭으로 설치하고, 우리 매장만의 현장말과 오인식 교정 사전을 안전하게 축적합니다.</p>
-          <span class="feature-tag" data-i18n="feat.f5.tag">개인정보 자동 잠금 보호</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-ico" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </div>
-          <h3 data-i18n="feat.f6.title">AI 업무 에이전트 & 문자 초안</h3>
-          <p data-i18n="feat.f6.desc">우측 상시 AI 에이전트가 통화 요약, 재확인 질문, 고객 안내 문자 초안과 오늘의 할일을 원음 근거와 함께 즉시 작성해 드립니다.</p>
-          <span class="feature-tag" data-i18n="feat.f6.tag">근거 없는 추측 차단</span>
-        </article>
+      <div class="rail-nav">
+        <button type="button" data-rail-prev aria-label="이전" data-i18n-aria="rail.prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" data-rail-next aria-label="다음" data-i18n-aria="rail.next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
     </div>
+    <ul class="rail" data-rail data-reveal tabindex="0" aria-label="하는 일" data-i18n-aria="nav.features">
+        <li class="feat" data-glow>
+          <div class="feat-pic" aria-hidden="true"><div class="pic-find"><b data-i18n="pic.q">앞범퍼</b><span><em data-i18n="pic.r1">새한카센터</em>08:12</span><span class="hit"><em data-i18n="pic.r2">대한카센터</em>09:40</span><span><em data-i18n="pic.r3">한성정비</em>11:05</span></div></div>
+          <div class="feat-text"><h3 data-i18n="feat.f1.title">“그때 뭐라 그랬더라”</h3><p data-i18n="feat.f1.desc">기억나는 단어 하나면 됩니다. 쌓인 녹음에서 그 통화를 찾아 그 자리부터 들려줍니다.</p></div>
+        </li>
+        <li class="feat" data-glow>
+          <div class="feat-pic" aria-hidden="true"><div class="pic-loop"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><em></em></div></div>
+          <div class="feat-text"><h3 data-i18n="feat.f2.title">안 들리면, 거기만 또</h3><p data-i18n="feat.f2.desc">듣고 싶은 데만 묶어 되풀이합니다. 느리게도, 3초 뒤로도 갑니다.</p></div>
+        </li>
+        <li class="feat" data-glow>
+          <div class="feat-pic" aria-hidden="true"><div class="pic-late"><strong data-i18n="pic.late">42분째</strong><span data-i18n="pic.lateWho">새한카센터가 기다립니다</span></div></div>
+          <div class="feat-text"><h3 data-i18n="feat.f3.title">다시 걸 전화를 챙깁니다</h3><p data-i18n="feat.f3.desc">오래 기다린 손님을 따로 모아 보여 줍니다. 오늘 나갈 물건이 얼마나 남았는지도 같이 나옵니다.</p></div>
+        </li>
+        <li class="feat" data-glow>
+          <div class="feat-pic" aria-hidden="true"><div class="pic-cal"><i></i><i></i><i class="on"></i><i></i><i></i><i class="red"></i><i></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></div></div>
+          <div class="feat-text"><h3 data-i18n="feat.f4.title">언제까지랬지?</h3><p data-i18n="feat.f4.desc">통화에서 나온 날짜를 달력에 적어 둡니다. 쉬는 날도 표시됩니다.</p></div>
+        </li>
+        <li class="feat" data-glow>
+          <div class="feat-pic" aria-hidden="true"><div class="pic-word"><span><s data-i18n="pic.w1a">데루등</s><b data-i18n="pic.w1b">테일램프</b></span><span><s data-i18n="pic.w2a">쇼바</s><b data-i18n="pic.w2b">쇽업소버</b></span><span><s data-i18n="pic.w3a">다마</s><b data-i18n="pic.w3b">전구</b></span></div></div>
+          <div class="feat-text"><h3 data-i18n="feat.f5.title">현장 말을 알아듣습니다</h3><p data-i18n="feat.f5.desc">우리 가게에서만 쓰는 말도 한 번 가르쳐 두면 다음부터 그대로 알아듣습니다.</p></div>
+        </li>
+        <li class="feat" data-glow>
+          <div class="feat-pic" aria-hidden="true"><div class="pic-sms" data-i18n="pic.sms">투싼 TL 앞범퍼 1개 맞으시죠? 오늘 오후에 보내 드리겠습니다.</div></div>
+          <div class="feat-text"><h3 data-i18n="feat.f6.title">문자까지 써 둡니다</h3><p data-i18n="feat.f6.desc">손님에게 보낼 확인 문자를 통화 내용대로 적어 둡니다. 읽어 보고 보내세요.</p></div>
+        </li>
+    </ul>
   </section>
 
   <!-- HOW IT WORKS (4 CLEAR STEPS) -->
   <section class="sec sec-alt" id="how-to-use">
     <div class="container">
-      <div class="sec-head center">
-        <span class="sec-kicker" data-i18n="howto.kicker">HOW IT WORKS</span>
-        <h2 data-i18n="howto.title">지금 바로 시작하는 4단계 사용 방법</h2>
-        <p data-i18n="howto.sub">아차 라이트는 지금 바로 PC에 설치하고, 팀 클라우드 웹은 Waiting List로 우선 초대를 받으세요.</p>
+      <div class="sec-head center" data-reveal>
+        <h2 data-i18n="howto.title">오늘 받은 전화부터 해 보세요</h2>
+        <p data-i18n="howto.sub">설치하고 녹음을 끌어다 놓으면 됩니다.</p>
       </div>
 
       <div class="steps-grid">
         <article class="step-card">
-          <span class="step-num tnum">01</span>
-          <h3 data-i18n="howto.s1.title">아차 라이트 설치 (.exe · .dmg)</h3>
-          <p data-i18n="howto.s1.desc">회원가입 없이 Windows(.exe) 또는 macOS(.dmg) 설치 파일을 내려받아 바로 실행합니다.</p>
+          <h3 data-i18n="howto.s1.title">내려받기</h3>
+          <p data-i18n="howto.s1.desc">윈도우와 맥에서 됩니다. 가입은 없습니다.</p>
         </article>
         <article class="step-card">
-          <span class="step-num tnum">02</span>
-          <h3 data-i18n="howto.s2.title">녹음 파일 일괄 넣기</h3>
-          <p data-i18n="howto.s2.desc">휴대폰·녹음기에 쌓인 mp3/m4a/wav 파일을 여러 개 한 번에 끌어다 놓고 단어장을 선택합니다.</p>
+          <h3 data-i18n="howto.s2.title">녹음 끌어다 놓기</h3>
+          <p data-i18n="howto.s2.desc">휴대폰에 쌓인 통화 녹음을 여러 개 한꺼번에 넣어도 됩니다.</p>
         </article>
         <article class="step-card">
-          <span class="step-num tnum">03</span>
-          <h3 data-i18n="howto.s3.title">단어장 교정 & 원음 즉시 확인</h3>
-          <p data-i18n="howto.s3.desc">155개 자동차 기본 단어장이 현장말을 교정하고, 의심되는 단어를 클릭하면 그 시점 원음을 바로 재생합니다.</p>
+          <h3 data-i18n="howto.s3.title">읽고 들어 보기</h3>
+          <p data-i18n="howto.s3.desc">받아 적은 글에서 이상한 단어를 누르면 그때 목소리가 나옵니다.</p>
         </article>
         <article class="step-card">
-          <span class="step-num tnum">04</span>
-          <h3 data-i18n="howto.s4.title">팀 클라우드 웹 Waiting List</h3>
-          <p data-i18n="howto.s4.desc">팀 단위 주문 카드·대시보드·AI 에이전트가 필요하면 이메일만 남겨 우선 오픈 초대를 받으세요.</p>
+          <h3 data-i18n="howto.s4.title">팀이 같이 쓰려면</h3>
+          <p data-i18n="howto.s4.desc">주문서와 출고 목록을 함께 보는 웹 버전이 나옵니다. 이메일을 남겨 두세요.</p>
         </article>
       </div>
     </div>
@@ -447,23 +467,22 @@
   <!-- FINAL WAITING LIST + DOWNLOAD MEGA CTA -->
   <section class="sec" id="waitlist">
     <div class="container">
-      <div class="mega-cta">
-        <span class="mega-kicker" data-i18n="wl.finalKicker">EARLY ACCESS WAITING LIST</span>
-        <h2 data-i18n="final.title">팀 클라우드 웹 오픈 소식을<br>가장 먼저 받아보세요.</h2>
-        <p data-i18n="final.sub">이메일만 등록해 두시면 클라우드 웹 워크스페이스 초대 링크를 순차 발송해 드립니다. 기다리는 동안 아차 라이트(.exe · .dmg)는 지금 바로 쓰실 수 있습니다.</p>
+      <div class="mega-cta" data-reveal="zoom">
+        <h2 data-i18n="final.title">아차 싶기 전에,<br>적어 두세요.</h2>
+        <p data-i18n="final.sub">웹 버전이 열리면 이메일로 알려 드리겠습니다. PC 앱은 지금 바로 쓸 수 있습니다.</p>
 
         <form class="waitlist-form waitlist-form-dark" method="post" action="/api/waitlist" data-waitlist-form data-source="footer">
           <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="waitlist-row">
             <label class="sr-only" for="footerWaitlistEmail" data-i18n="wl.emailLabel">이메일 주소</label>
             <input id="footerWaitlistEmail" name="email" type="email" autocomplete="email" maxlength="254" required
-                   placeholder="이메일 주소를 입력하세요 (예: owner@shop.co.kr)" data-i18n-placeholder="wl.placeholder">
-            <button type="submit" class="btn btn-primary btn-lg" disabled data-i18n="wl.submit">Waiting List 등록</button>
+                   placeholder="이메일 (예: owner@shop.co.kr)" data-i18n-placeholder="wl.placeholder">
+            <button type="submit" class="btn btn-primary btn-lg" disabled data-i18n="wl.submit">알림 받기</button>
           </div>
           <label class="waitlist-consent waitlist-consent-dark">
             <input type="checkbox" name="consent" required>
             <span>
-              <span data-i18n="wl.consentText">출시 안내 수신을 위한 이메일 수집에 동의합니다.</span>
+              <span data-i18n="wl.consentText">오픈 안내를 받으려고 이메일을 남기는 데 동의합니다.</span>
               <a href="/intro/privacy.html#waitlist-privacy" target="_blank" rel="noopener" data-privacy-link data-i18n="footer.privacy">개인정보 처리방침</a>
             </span>
           </label>
@@ -472,12 +491,12 @@
         </form>
 
         <div class="mega-cta-actions">
-          <a class="btn btn-white btn-lg" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download data-i18n="dl.winFullShort">Windows 오프라인 (.exe)</a>
-          <a class="btn btn-white btn-lg" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-0.2.1-macOS-arm64.dmg" download data-i18n="dl.macShort">macOS 다운로드 (.dmg)</a>
+          <a class="btn btn-white btn-lg" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-Setup-0.2.1.exe" download data-i18n="dl.winFullShort">Windows (.exe)</a>
+          <a class="btn btn-white btn-lg" href="https://github.com/iiankeum/T07-genai-project/releases/download/acha-local-v0.2.1/AchaLocal-0.2.1-macOS-arm64.dmg" download data-i18n="dl.macShort">macOS (.dmg)</a>
           <a class="btn btn-dark-outline btn-lg" href="/login" data-auth-secondary data-i18n="cta.loginAccount">기존 계정 로그인</a>
-          <a class="btn btn-dark-outline btn-lg" href="/#/trial" data-i18n="cta.trialInquiry">도입 문의 · 무료 체험 신청</a>
+          <a class="btn btn-dark-outline btn-lg" href="/#/trial" data-i18n="cta.trialInquiry">써 보고 싶어요</a>
         </div>
-        <p class="mega-cta-note" data-i18n="final.note">Windows 10/11(.exe) · Apple Silicon macOS(.dmg) 오프라인 설치본은 첫 실행 시 814MB 음성 모델을 1회 다운로드합니다. 아차 라이트는 음성이 외부(NVIDIA)로 전송되므로 실제 고객 통화는 넣지 마세요.</p>
+        <p class="mega-cta-note" data-i18n="final.note">윈도우 10·11, 애플 실리콘 맥에서 됩니다. 처음 켤 때 음성 모델 814MB를 한 번 내려받습니다. 아차 라이트는 음성을 외부(NVIDIA)로 보내므로 실제 고객 통화는 넣지 마세요.</p>
       </div>
     </div>
   </section>
@@ -486,11 +505,11 @@
 <footer class="footer">
   <div class="container footer-inner">
     <div>
-      <strong data-product>아차</strong> · <span data-i18n="footer.copy">자동차 부품·정비 실무 전화 주문 AI 워크스페이스</span>
+      <strong data-product>아차</strong> · <span data-i18n="footer.copy">자동차 부품 가게의 전화 주문 노트</span>
     </div>
     <div class="footer-links">
       <a href="/intro/privacy.html" data-i18n="footer.privacy">개인정보 처리방침</a>
-      <a href="/#/trial" data-i18n="footer.trial">무료 체험 신청</a>
+      <a href="/#/trial" data-i18n="footer.trial">써 보고 싶어요</a>
       <a href="/status/" data-i18n="footer.status">서비스 상태</a>
       <a href="https://x.com/achaopensource" target="_blank" rel="noopener">X @achaopensource</a>
       <a href="https://www.instagram.com/acha_lab_/" target="_blank" rel="noopener">Instagram @acha_lab_</a>
@@ -500,7 +519,7 @@
 
 <div class="mobile-sticky" aria-label="Quick Actions">
   <a class="btn btn-outline btn-sm" href="/login" data-auth-secondary data-i18n="cta.login">로그인</a>
-  <a class="btn btn-primary btn-sm" href="#heroWaitlistBox" data-i18n="nav.waitlist">Waiting List</a>
+  <a class="btn btn-primary btn-sm" href="#heroWaitlistBox" data-i18n="nav.waitlist">오픈 알림 받기</a>
 </div>
 </body>
 </html>
