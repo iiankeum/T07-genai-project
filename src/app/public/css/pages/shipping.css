@@ -84,13 +84,13 @@
  .shipping-page .ship-scope .tab { border:0; border-radius:0; border-bottom:2px solid transparent; box-shadow:none; padding:10px 6px; color:var(--task-secondary); background:transparent; }
  .shipping-page .ship-scope .tab[aria-pressed=true] { color:var(--task-ink); border-bottom-color:var(--task-link); font-weight:650; }
  .shipping-page .ship-tools { gap:8px; margin-bottom:18px; }
- .shipping-page .ship-tools .btn { background:#0c1321; border:1px solid var(--task-line); border-radius:6px; box-shadow:none; font-size:14px; }
+ .shipping-page .ship-tools .btn { background: var(--paper); border:1px solid var(--task-line); border-radius:6px; box-shadow:none; font-size:14px; }
  .shipping-page .ship-tools .btn:hover { background:#101929; }
  .shipping-page .ship-cust { margin-bottom:0; border-bottom:1px solid var(--task-line); padding:0 0 10px; }
  .shipping-page .ship-cust-n { color:var(--task-secondary); }
  .shipping-page .ship-table-wrap { border:0; border-radius:0; box-shadow:none; }
  .shipping-page .ship-table { font-size:14px; }
- .shipping-page .ship-table th, .shipping-page .ship-table td { background:#0c1321; padding:11px 9px; border-bottom:1px solid var(--task-line); }
+ .shipping-page .ship-table th, .shipping-page .ship-table td { background: var(--paper); padding:11px 9px; border-bottom:1px solid var(--task-line); }
  .shipping-page .ship-table tbody.ship-order { border-top:0; }
  .shipping-page .ship-card { border:0; border-bottom:1px solid var(--task-line); padding:12px 0; border-radius:0; }
  .shipping-page .ship-card.is-urgent { box-shadow:inset 2px 0 #a97539; padding-left:10px; }
@@ -98,6 +98,6 @@
  .shipping-page .ship-items { border-color:var(--task-line); }
  .shipping-page .ship-meta dd { overflow-wrap:anywhere; }
  .shipping-page .ship-card-act .ship-btn { width:auto; }
- .shipping-page .ship-btn { background:#0c1321; color:var(--task-link); border:0; box-shadow:none; text-decoration:underline; text-underline-offset:3px; border-radius:6px; font-weight:600; }
+ .shipping-page .ship-btn { background: var(--paper); color:var(--task-link); border:0; box-shadow:none; text-decoration:underline; text-underline-offset:3px; border-radius:6px; font-weight:600; }
  .shipping-page .ship-btn:hover { background:#101929; }
 }
