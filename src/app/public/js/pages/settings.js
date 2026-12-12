@@ -314,7 +314,7 @@ async function integrations(el, key, account, ctx) {
       <div class="integration-overview"><h2>녹음이 주문으로 정리되는 과정</h2><p>필요한 단계만 연결하세요. 아래 표시는 연결 설정 상태이며, 실제 처리 성공을 뜻하지 않습니다.</p><ol>
         <li><a href="#integration-ingest" data-step="integration-ingest"><strong>1. 녹음 가져오기</strong><span>${rr.ingestConfigured ? '폴더 연결용 토큰 발급됨' : '파일 직접 올리기 가능'}</span></a></li>
         <li><a href="#integration-transcribe" data-step="integration-transcribe"><strong>2. 글로 받아쓰기</strong><span>${rr.localWorker?.connected ? '이 작업공간에 Mac 연결됨' : ctx.meta?.worker?.online ? '받아쓰기 실행기 응답 있음' : '실행기 연결 확인 필요'}</span></a></li>
-        <li><a href="#integration-ai-step" data-step="integration-ai-step"><strong>3. 주문 정리</strong><span>${ctx.meta?.aiProvider === 'ollama' ? '로컬 모델 설정됨' : ctx.meta?.aiProvider === 'fixture' ? '고정 예시 모드' : ctx.meta?.aiProvider === 'anthropic' ? '외부 AI 설정 확인' : 'AI 꺼짐'}</span></a></li>
+        <li><a href="#integration-ai-step" data-step="integration-ai-step"><strong>3. 주문 정리</strong><span>${ctx.meta?.aiProvider === 'ollama' ? '로컬 모델 설정됨' : ctx.meta?.aiProvider === 'fixture' ? '고정 예시 모드' : ['anthropic', 'nvidia'].includes(ctx.meta?.aiProvider) ? '외부 AI 설정 확인' : 'AI 꺼짐'}</span></a></li>
       </ol></div>
       <section class="integration-step" id="integration-ingest" tabindex="-1"><h2>1. 녹음 가져오기</h2><p>가끔 올린다면 파일을 직접 선택하세요. 반복해서 올린다면 폴더 전송 프로그램을 연결할 수 있어요.</p><a class="btn" href="#/upload">녹음 파일 직접 올리기</a>
       <h3>폴더에서 자동으로 가져오기</h3>
@@ -348,6 +348,7 @@ async function integrations(el, key, account, ctx) {
         ? `로컬 모델 설정 · ${ctx.meta.model || 'Ollama'}. 앱 서버와 같은 기기의 Ollama로 처리합니다. 모델 설치와 실행 여부는 실제 요청 시 확인됩니다.`
         : ctx.meta?.aiProvider === 'fixture' ? '고정 예시 응답 모드입니다. 실제 AI 추론을 하지 않습니다.'
         : ctx.meta?.aiProvider === 'anthropic' ? '외부 Claude 연결 설정입니다. 아래 동의와 서버의 유료 호출 허용이 모두 필요합니다.'
+        : ctx.meta?.aiProvider === 'nvidia' ? '외부 엔비디아 AI 연결 설정입니다. 아래 동의와 서버의 외부 호출 허용이 모두 필요합니다.'
         : 'AI 처리가 꺼져 있습니다.'}</p>
       ${ctx.meta?.aiProvider === 'ollama' ? html`<details class="integration-advanced"><summary>관리자용: 로컬 모델 끄기</summary><p>아래 설정은 외부 AI 전송에만 적용됩니다. 로컬 모델을 끄려면 Node 설치의 AI_PROVIDER를 off로 바꾸세요. Mac 앱은 ‘로컬 자료 폴더 열기’에서 ai.json의 provider를 off로 바꾼 뒤 앱을 다시 실행하세요.</p></details>` : ''}
       <p>서버에서 외부 AI를 켠 경우 ‘서버 AI 사용’으로 저장하면 받아쓴 글 원문과 관련 업무 정보가 외부 AI에 전송될 수 있어요.</p>

@@ -273,8 +273,9 @@ async function makeBriefing(day, ip) {
   const stats = computeStats(entries);
   // 숫자가 그대로이고 10분 안에 만든 것이면 그대로 쓴다(숫자가 바뀌었으면 다시 만든다)
   const cached = getBriefing(day, stats);
-  const expectedModel = config.aiProvider === 'fixture' ? FIXTURE_MODEL : config.aiProvider === 'ollama' ? config.ollamaModel : config.model;
-  const sameProvider = cached?.provider === config.aiProvider && cached?.model === expectedModel;
+  const expectedModel = configuredAi.activeModel();
+  const sameProvider = cached?.provider === config.aiProvider
+    && (cached?.model === expectedModel || (config.aiProvider === 'nvidia' && cached?.model === config.nvidiaBackupModel));
   if (cached && (sameProvider || (aiOverride && cached.provider === 'test')) && !cached.stale && Date.now() - Date.parse(cached.createdAt) < BRIEFING_FRESH_MS) return cached;
   const ai = requireAi('writeBriefing');
   // 통화가 없는 날은 AI 도 DB 도 쓰지 않고 문장만 돌려준다(아무 날짜로 DB 를 채우지 못하게)

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>아차 서비스 상태</title>
 <meta name="description" content="아차의 서버, 응답 속도, 엔비디아 받아쓰기, 주문 카드 AI 가 지금 잘 되는지 보여 줍니다.">
-<meta name="theme-color" content="#0066ff">
+<meta name="theme-color" content="#070b14">
 <link rel="icon" href="/assets/ahcha-logo-original.jpeg" type="image/jpeg">
 <link rel="stylesheet" href="/intro/intro.css">
 <link rel="stylesheet" href="/status/status.css">
@@ -14,53 +14,50 @@
 <body>
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 <header class="nav-wrap">
-  <div class="container nav">
+  <div class="wide nav">
     <a class="brand" href="/"><img src="/assets/ahcha-logo-original.jpeg" width="32" height="32" alt=""><span>아차</span></a>
-    <a class="btn btn-outline btn-sm" href="/?demo=1">데모 열기</a>
+    <a class="btn btn-sm open" href="/?demo=1">데모 열기</a>
   </div>
 </header>
 
 <main id="main">
-  <section class="overall" id="overall" data-state="wait">
-    <div class="container">
-      <div class="overall-line" role="status">
-        <span class="mark" id="overallMark" aria-hidden="true"></span>
-        <div>
-          <h1 id="overallTitle">상태를 확인하고 있습니다</h1>
-          <p id="overallText">잠시만 기다려 주세요.</p>
-        </div>
+  <section class="hero" id="overall" data-state="wait">
+    <div class="wide">
+      <div role="status">
+        <h1 id="overallTitle">상태를 확인하고 있습니다</h1>
+        <p id="overallText">잠시만 기다려 주세요.</p>
       </div>
+      <ul class="line" id="line" aria-label="주문 전화가 처리되는 순서대로 본 지금 상태"></ul>
       <p class="checked" id="checked"></p>
     </div>
   </section>
 
-  <div class="container body">
-    <section aria-labelledby="h-steps">
-      <h2 id="h-steps">주문 전화가 처리되는 순서대로</h2>
-      <p class="sub">색칠된 칸은 최근 24시간입니다. 한 칸이 한 시간이고, 맨 오른쪽이 지금입니다.</p>
-      <ul class="rows" id="rows"></ul>
-      <ul class="key" aria-label="칸 색의 뜻">
-        <li><i data-cell="ok"></i>모두 정상</li>
-        <li><i data-cell="slow"></i>일부 실패</li>
-        <li><i data-cell="down"></i>절반 넘게 실패</li>
-        <li><i data-cell="none"></i>기록 없음</li>
-      </ul>
-    </section>
+  <section class="wide part" aria-labelledby="h-day">
+    <h2 id="h-day">최근 24시간</h2>
+    <ul class="rows" id="rows"></ul>
+    <ul class="key" aria-label="칸 색의 뜻">
+      <li><i data-cell="ok"></i>모두 정상</li>
+      <li><i data-cell="slow"></i>일부 실패</li>
+      <li><i data-cell="down"></i>절반 넘게 실패</li>
+      <li><i data-cell="none"></i>기록 없음</li>
+    </ul>
+  </section>
 
-    <div class="pair">
+  <div class="band">
+    <div class="wide pair">
       <section aria-labelledby="h-server">
         <h2 id="h-server">서버 컴퓨터</h2>
         <p class="sub" id="serverText"></p>
-        <div id="meters"></div>
+        <div class="dials" id="dials"></div>
       </section>
       <section aria-labelledby="h-speed">
         <h2 id="h-speed">사이트 응답 속도</h2>
         <p class="sub" id="speedText"></p>
-        <div class="chart" id="chart"></div>
+        <div id="chart"></div>
       </section>
     </div>
-    <p class="note">사이트와 일꾼은 1분마다, AI 와 부품 전문가는 5분마다, 엔비디아는 10분마다 스스로 확인합니다. 서버가 완전히 꺼지면 이 페이지도 열리지 않습니다.</p>
   </div>
+  <p class="wide note">사이트와 일꾼은 1분마다, 주문 카드 AI 와 부품 전문가는 5분마다, 엔비디아 받아쓰기는 10분마다 스스로 확인합니다. 서버가 완전히 꺼지면 이 페이지도 열리지 않습니다.</p>
 </main>
 <div class="tip" id="tip" hidden></div>
 </body>
