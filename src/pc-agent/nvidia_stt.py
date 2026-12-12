@@ -114,6 +114,9 @@ class NvidiaTranscriber:
     def __init__(self, key: str, recognize=None):
         if not key:
             raise NvidiaError("엔비디아 API 키가 없다")
+        # 켤 때 불러 둔다. 서버는 배포마다 옛 코드 폴더를 지워서, 받아쓸 때 찾으면 오래 켜 둔 일꾼이 실패한다.
+        from callnote_agent import clean_segments
+        self._clean_segments = clean_segments
         self._key = key
         self._local = threading.local()
         self._recognize = recognize or self._grpc_recognize
@@ -167,7 +170,6 @@ class NvidiaTranscriber:
         return {"ok": ok, "ms": round((time.monotonic() - started) * 1000), "at": at}
 
     def transcribe(self, audio, initial_prompt: str | None, language: str = "ko") -> dict:
-        from callnote_agent import clean_segments
         started = time.time()
         audio_sec = len(audio) / SAMPLE_RATE
         spans = split(audio)
@@ -183,7 +185,7 @@ class NvidiaTranscriber:
                     f.result()
         raw = [{"start": a / SAMPLE_RATE, "end": b / SAMPLE_RATE, "text": t}
                for (a, b), t in zip(spans, texts) if (t or "").strip()]
-        segs = clean_segments(raw, audio_sec)
+        segs = self._clean_segments(raw, audio_sec)
         return {
             "text": " ".join(s["text"] for s in segs)[:20000],
             "segments": segs,
