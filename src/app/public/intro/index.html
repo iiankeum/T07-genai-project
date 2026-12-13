@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="/assets/ahcha-logo-original.jpeg" type="image/jpeg">
 <link rel="apple-touch-icon" href="/assets/ahcha-logo-original.jpeg">
-<link rel="preload" href="/fonts/PretendardJPVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/intro/pretendard-intro.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/voice-wave.css">
 <link rel="stylesheet" href="/intro/intro.css">
 <link rel="stylesheet" href="/intro/intro-motion.css">
@@ -116,7 +116,8 @@
       <div class="video-section" id="pitch-video" data-reveal="zoom">
         <div class="video-shell">
           <div class="video-stage">
-            <video id="pitchVideo" controls playsinline preload="metadata" poster="/intro/pitch-poster.jpg">
+            <img class="video-poster" src="/intro/pitch-poster.jpg" width="1920" height="1080" alt="" decoding="async">
+            <video id="pitchVideo" controls playsinline preload="none" poster="/intro/pitch-poster.jpg">
               <source src="/intro/ahcha-pitch.mp4" type="video/mp4">
             </video>
             <button type="button" class="video-overlay" id="pitchOverlay" aria-label="피칭 영상 재생">

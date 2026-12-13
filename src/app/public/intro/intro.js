@@ -711,6 +711,7 @@ const DICT = {
   const overlay = $('#pitchOverlay');
   if (video && overlay) {
     overlay.addEventListener('click', () => {
+      video.parentElement.classList.add('is-on');
       overlay.hidden = true;
       video.muted = false;
       void video.play().catch(() => {
@@ -718,7 +719,7 @@ const DICT = {
         void video.play().catch(() => { overlay.hidden = false; });
       });
     });
-    video.addEventListener('play', () => { overlay.hidden = true; });
+    video.addEventListener('play', () => { video.parentElement.classList.add('is-on'); overlay.hidden = true; });
     video.addEventListener('ended', () => { overlay.hidden = false; });
   }
 
