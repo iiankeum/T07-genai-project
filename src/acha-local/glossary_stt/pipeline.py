@@ -58,7 +58,7 @@ def run(engine: Engine, audio, glossary: Glossary | None, context: str = "", lan
     counter = tokenizer_counter(engine.tokenizer) if engine.tokenizer is not None else None
     plan = plan_hints(glossary, context, counter)
     do_two = glossary is not None and hint_mode == "hotwords" and (
-        two_pass == "on" or (two_pass == "auto" and plan.excluded and engine.device == "cuda"))  # CPU 는 한 번만(낡은 PC · 2026-12-02) · 서버는 힌트를 안 받음
+        two_pass == "on" or (two_pass == "auto" and plan.excluded and engine.device in ("cuda", "mps")))  # 자동에서는 GPU만 두 번 듣는다.
 
     def prog(stage: str, lo: float, hi: float):
         return (lambda x: progress(stage, lo + (hi - lo) * x)) if progress else None

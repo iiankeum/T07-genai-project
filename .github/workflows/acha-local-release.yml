@@ -29,6 +29,10 @@ jobs:
           - platform: macOS-arm64
             runner: macos-26
             asset: AchaLocal-*-macOS-arm64.dmg
+          - platform: macOS-arm64-lite
+            runner: macos-26
+            asset: AchaLite-*-macOS-arm64.dmg
+            lite: true
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     defaults:
@@ -38,6 +42,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -63,24 +68,71 @@ jobs:
           if ($lite) { .\.venv\Scripts\python.exe packaging\smoke.py $executable $version --lite }
           else { .\.venv\Scripts\python.exe packaging\smoke.py $executable $version --transcribe }
           if ($LASTEXITCODE -ne 0) { throw '설치본 검사 실패' }
+      - name: Configure Developer ID and notarization
+        if: runner.os == 'macOS' && github.event_name == 'push' && github.ref_type == 'tag' && vars.ACHA_MAC_NOTARIZE == 'true'
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.ACHA_MAC_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.ACHA_MAC_CERTIFICATE_PASSWORD }}
+          SIGNING_IDENTITY: ${{ vars.ACHA_MAC_SIGNING_IDENTITY }}
+          NOTARY_KEY: ${{ secrets.ACHA_MAC_NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.ACHA_MAC_NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.ACHA_MAC_NOTARY_ISSUER }}
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          : "${CERTIFICATE:?}" "${CERTIFICATE_PASSWORD:?}" "${SIGNING_IDENTITY:?}" "${NOTARY_KEY:?}" "${NOTARY_KEY_ID:?}" "${NOTARY_ISSUER:?}"
+          umask 077
+          credentials=$(mktemp -d)
+          trap 'rm -rf "$credentials"' EXIT
+          printf '%s' "$CERTIFICATE" | base64 -D > "$credentials/certificate.p12"
+          printf '%s' "$NOTARY_KEY" | base64 -D > "$credentials/notary.p8"
+          keychain="$RUNNER_TEMP/acha-release.keychain-db"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 2700 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$credentials/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          xcrun notarytool store-credentials acha-release --keychain "$keychain" \
+            --key "$credentials/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"
+          {
+            printf 'ACHA_CODESIGN_IDENTITY=%s\n' "$SIGNING_IDENTITY"
+            printf 'ACHA_NOTARY_PROFILE=acha-release\n'
+            printf 'ACHA_NOTARY_KEYCHAIN=%s\n' "$keychain"
+          } >> "$GITHUB_ENV"
       - name: Build installer and run macOS smoke
         if: runner.os == 'macOS'
         shell: bash
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements-build.txt
-          bash packaging/build-macos.sh
+          app=AchaLocal
+          smoke_args=(--transcribe)
+          if [[ '${{ matrix.lite }}' == 'true' ]]; then
+            app=AchaLite
+            smoke_args=(--lite)
+            bash packaging/build-macos.sh --lite
+          else
+            bash packaging/build-macos.sh
+          fi
           version=$(python -c 'from glossary_stt import __version__; print(__version__)')
           mounted=$(mktemp -d)
-          hdiutil attach "build/installer/AchaLocal-$version-macOS-arm64.dmg" -nobrowse -readonly -mountpoint "$mounted"
-          trap 'hdiutil detach "$mounted"' EXIT
+          hdiutil attach "build/installer/$app-$version-macOS-arm64.dmg" -nobrowse -readonly -mountpoint "$mounted"
+          trap 'hdiutil detach "$mounted"; rmdir "$mounted"' EXIT
           test "$(readlink "$mounted/Applications")" = /Applications
-          app="$RUNNER_TEMP/AchaLocal.app"
-          ditto "$mounted/AchaLocal.app" "$app"
-          codesign --verify --deep --strict "$app"
-          test "$(lipo -archs "$app/Contents/MacOS/AchaLocal")" = arm64
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$version"
-          .venv/bin/python packaging/smoke.py "$app/Contents/MacOS/AchaLocal" "$version" --transcribe
+          bundle="$RUNNER_TEMP/$app.app"
+          ditto "$mounted/$app.app" "$bundle"
+          test "$(lipo -archs "$bundle/Contents/MacOS/$app")" = arm64
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Contents/Info.plist")" = "$version"
+          .venv/bin/python packaging/smoke.py "$bundle" "$version" "${smoke_args[@]}"
+      - name: Remove release signing keychain
+        if: always() && runner.os == 'macOS' && github.event_name == 'push' && github.ref_type == 'tag' && vars.ACHA_MAC_NOTARIZE == 'true'
+        shell: bash
+        run: |
+          keychain="$RUNNER_TEMP/acha-release.keychain-db"
+          if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: AchaLocal-${{ matrix.platform }}
@@ -114,16 +166,22 @@ jobs:
         working-directory: installers
         env:
           GH_TOKEN: ${{ github.token }}
+          MAC_NOTARIZED: ${{ vars.ACHA_MAC_NOTARIZE == 'true' }}
         run: |
           exe="AchaLocal-Setup-$VERSION.exe"
-          lite="AchaLite-Setup-$VERSION.exe"
+          lite_exe="AchaLite-Setup-$VERSION.exe"
           dmg="AchaLocal-$VERSION-macOS-arm64.dmg"
-          sha256sum "$exe" "$lite" "$dmg" > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" "$exe" "$lite" "$dmg" SHA256SUMS.txt \
-            --verify-tag --draft --title "아차(로컬) $VERSION" --notes-file - <<'NOTES'
+          lite_dmg="AchaLite-$VERSION-macOS-arm64.dmg"
+          sha256sum "$exe" "$lite_exe" "$dmg" "$lite_dmg" > SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
           Windows 10·11 x64 설치 파일과 Apple Silicon용 설치 이미지를 같은 받아쓰기 코드에서 빌드했다.
-          AchaLite-Setup(아차 라이트)은 엔비디아 서버로만 받아쓰는 가벼운 Windows 설치 파일이다. 키가 들어 있지 않아 처음 열면 설정에 각자 키를 넣는다.
+          아차(라이트)는 Windows와 Apple Silicon Mac에서 엔비디아 서버로만 받아쓰는 가벼운 버전이다. 키가 들어 있지 않아 처음 열면 설정에 각자 키를 넣는다.
           macOS 설치·전사 검사는 macOS 26에서 수행했다. 앱이 선언하는 최소 버전은 14.0이지만, macOS 14·15 실행은 검증하지 않았다.
-
-          macOS 앱은 임시 서명(ad hoc)을 사용한다. Apple Developer ID 서명과 공증은 아직 적용하지 않았다.
           NOTES
+          if [[ "$MAC_NOTARIZED" == true ]]; then
+            printf '\nMac DMG는 Developer ID 서명과 Apple 공증을 마쳤다.\n' >> "$RUNNER_TEMP/release-notes.md"
+          else
+            printf '\nMac DMG는 임시 서명(ad hoc)으로 빌드한 팀 테스트본이다. 공개 배포할 Mac 설치본에는 Developer ID 서명과 Apple 공증이 필요하다.\n' >> "$RUNNER_TEMP/release-notes.md"
+          fi
+          gh release create "$GITHUB_REF_NAME" "$exe" "$lite_exe" "$dmg" "$lite_dmg" SHA256SUMS.txt \
+            --verify-tag --draft --title "아차(로컬) $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"

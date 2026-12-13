@@ -6,6 +6,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from typing import Callable
 
@@ -170,7 +171,7 @@ class Engine:
     def label(self) -> str:
         if self.device == "cloud":
             return f"{self.model_name} (엔비디아 서버)"
-        where = f"GPU · {self.gpu}" if self.device == "cuda" else "CPU"
+        where = f"GPU · {self.gpu}" if self.device in ("cuda", "mps") else "CPU"
         return f"{self.model_name} ({where})"
 
     @property
@@ -184,6 +185,17 @@ def cloud_engine(key: str) -> Engine:
     return Engine(cloud.MODEL_LABEL, "cloud", "", cloud.Client(key), "")
 
 
+@cache
+def has_metal() -> bool:
+    if sys.platform != "darwin" or LITE:
+        return False
+    try:
+        import ctranslate2
+        return "float16" in ctranslate2.get_supported_compute_types("mps")
+    except (ImportError, RuntimeError, ValueError):
+        return False
+
+
 def load_engine(name: str, device: str = "auto") -> Engine:
     import numpy as np
     from faster_whisper import WhisperModel
@@ -191,6 +203,9 @@ def load_engine(name: str, device: str = "auto") -> Engine:
     path = local_model_path(name)
     if path is None:
         raise FileNotFoundError(f"모델 {name} 이 아직 없습니다. 먼저 받으세요.")
+    if device == "mps" and has_metal():
+        m = WhisperModel(path, device="mps", compute_type="float16")
+        return Engine(name, "mps", "float16", m, "Apple Metal")
     if sys.platform != "darwin" and device in ("auto", "cuda"):
         add_cuda_dlls()
         try:

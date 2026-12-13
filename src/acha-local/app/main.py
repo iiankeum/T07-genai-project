@@ -1,6 +1,6 @@
 """프로그램 시작점: 서버를 켜고 창을 띄운다.
 
-Windows 에서는 Edge 「앱 모드」(주소창 없는 창)를 먼저 쓰고, macOS 에서는 기본 브라우저로 연다.
+Windows에서는 Edge, macOS에서는 Edge나 Chrome의 앱 모드(주소창 없는 창)를 먼저 쓴다.
 창을 닫으면(또는 2분 동안 화면이 응답하지 않고 하는 일이 없으면) 프로그램도 끝난다.
 """
 from __future__ import annotations
@@ -31,7 +31,14 @@ def setup_logging() -> None:
                         format="%(asctime)s %(levelname)s %(message)s")
 
 
-def find_edge() -> str | None:
+def find_app_browser() -> str | None:
+    if sys.platform == "darwin":
+        for folder in (Path("/Applications"), Path.home() / "Applications"):
+            for name in ("Microsoft Edge", "Google Chrome"):
+                executable = folder / f"{name}.app" / "Contents" / "MacOS" / name
+                if executable.is_file():
+                    return str(executable)
+        return None
     for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
         if base:
             p = Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
@@ -41,18 +48,23 @@ def find_edge() -> str | None:
 
 
 def open_window(url: str) -> subprocess.Popen | None:
-    if sys.platform == "darwin":
-        subprocess.run(["/usr/bin/open", url], check=True)
-        return None
-    edge = find_edge()
-    if edge:
+    browser = find_app_browser()
+    mac = sys.platform == "darwin"
+    if browser:
         profile = app_dir() / "window"
-        args = [edge, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
+        if mac:
+            profile = profile / Path(browser).name
+        args = [browser, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
                 "--disable-features=Translate", "--window-size=1280,880"]
         try:
-            return subprocess.Popen(args, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            process = subprocess.Popen(args, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            # macOS 브라우저는 창을 닫아도 남을 수 있으므로 화면의 마지막 응답을 본다.
+            return None if mac else process
         except OSError:
             pass
+    if mac:
+        subprocess.run(["/usr/bin/open", url], check=True)
+        return None
     webbrowser.open(url)
     return None
 

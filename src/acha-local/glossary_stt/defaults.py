@@ -9,7 +9,10 @@
 from __future__ import annotations
 
 import shutil
+import unicodedata
 from pathlib import Path
+
+from .assets import GLOSSARY_FILES
 
 DEFAULT_GLOSSARIES = ("자동차부품-기본",)
 
@@ -19,15 +22,19 @@ def seed(gloss_dir: Path, examples_dir: Path, settings: dict) -> bool:
     gloss_dir.mkdir(parents=True, exist_ok=True)
     if not examples_dir.is_dir():
         return False
+    examples = {
+        GLOSSARY_FILES.get(path.name, unicodedata.normalize("NFC", path.name)): path
+        for path in examples_dir.glob("*.csv")
+    }
     if not any(gloss_dir.glob("*.csv")):
-        for f in examples_dir.glob("*.csv"):
-            shutil.copy(f, gloss_dir / f.name)
+        for name, path in examples.items():
+            shutil.copy(path, gloss_dir / name)
 
     seeded = list(settings.get("seededGlossaries") or [])
     changed = False
     for name in DEFAULT_GLOSSARIES:
-        src = examples_dir / f"{name}.csv"
-        if name in seeded or not src.is_file():
+        src = examples.get(f"{name}.csv")
+        if name in seeded or src is None:
             continue
         dst = gloss_dir / f"{name}.csv"
         if not dst.exists():

@@ -3,7 +3,7 @@
 ; 관리자 권한 없이 사용자 폴더(%LOCALAPPDATA%\Programs\AchaLocal)에 깐다.
 ; 지울 때 녹음 · 단어장 · 받아쓴 글(%LOCALAPPDATA%\AchaLocal)은 남긴다(사용자 자료).
 
-#define AppVer "0.2.1"
+#define AppVer "0.2.2"
 ; 아차(라이트) — 엔비디아 서버로만 받아쓰는 가벼운 버전:  ISCC /DLite packaging\installer.iss
 #ifdef Lite
   #define AppName "아차(라이트)"

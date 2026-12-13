@@ -293,6 +293,7 @@ class CpuSinglePass(unittest.TestCase):
     def test_cpu_once_gpu_twice(self):
         self.assertEqual(self.passes("cpu"), [True])                # 한 번 · 낱말 시각은 그대로 받는다
         self.assertEqual(self.passes("cuda"), [False, True])
+        self.assertEqual(self.passes("mps"), [False, True])
 
     def test_cpu_can_still_be_forced(self):
         self.assertEqual(self.passes("cpu", two_pass="on"), [False, True])

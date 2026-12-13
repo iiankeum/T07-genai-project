@@ -19,12 +19,12 @@
 
 1. [Releases](https://github.com/iiankeum/T07-genai-project/releases)에서 운영체제에 맞는 파일을 받아 설치한다.
    - **Windows 10·11 x64**에서는 `AchaLocal-Setup-<버전>.exe`를 실행한다. 기존 설치 위에 덮어 깔면 사용자 자료를 이어 쓸 수 있다. 관리자 권한은 필요 없다. 코드 서명이 없어 「Windows의 PC 보호」 창이 뜰 수 있다. 팀 저장소에서 받은 신뢰할 수 있는 테스트 설치본인 경우에만 **추가 정보 → 실행**을 선택한다.
-   - **Apple Silicon Mac**에서는 `AchaLocal-<버전>-macOS-arm64.dmg`를 열고 `AchaLocal.app`을 응용 프로그램 폴더에 끌어놓는다. 앱을 실행하면 기본 브라우저에 아차 화면이 열린다. 처음 녹음할 때 브라우저에서 마이크 사용을 허용한다. macOS 설치본은 v0.2.1부터 빌드하며 임시 서명(ad hoc)을 사용한다. Apple 공증을 받지 않은 테스트본이므로, 출처를 확인한 팀 테스트본에서만 [Apple의 앱별 첫 실행 안내](https://support.apple.com/ko-kr/102445)를 따른다. 출처를 확인할 수 없으면 실행하지 않는다. 앱이 선언하는 최소 버전은 macOS 14.0이며, 이 브랜치의 자동 설치·전사 검사는 macOS 26에서 실행한다. macOS 14·15의 설치와 실행은 아직 검증하지 않았다.
+   - **Apple Silicon Mac**에서는 `AchaLocal-<버전>-macOS-arm64.dmg`를 열고 `AchaLocal.app`을 응용 프로그램 폴더에 끌어놓는다. Edge나 Chrome이 있으면 별도 앱 창을 열고, 둘 다 없으면 기본 브라우저에서 연다. 처음 녹음할 때 브라우저에서 마이크 사용을 허용한다. v0.2.1에서 ‘손상되어 열 수 없음’이 뜨면 v0.2.2 이상 설치본으로 교체한다. 공증 상태는 릴리스 안내에서 확인한다. 출처를 확인한 팀 테스트본에서만 [Apple의 앱별 첫 실행 안내](https://support.apple.com/ko-kr/102445)를 따른다. 이 앱의 최소 선언 버전은 macOS 14.0이고 자동 설치·전사 검사는 macOS 26에서 실행한다. macOS 14·15의 설치와 실행은 검증하지 않았다.
 2. **팀에서 받은 「키 넣은 설치본」**(`AchaLocal-Setup-<버전>-teamkey.exe`)은 팀 시험용 엔비디아 키가 들어 있어, 설정에서 「엔비디아 서버로 받아쓰기」만 고르면 키 없이 받아쓴다. 처음에는 이 설치본도 이 PC 로 받아쓴다. 이 설치 파일은 팀 안에서만 나눈다 — 받은 사람은 누구나 키를 꺼낼 수 있어 공개된 곳(Releases · 메신저 공개방 · 공유 링크)에 올리지 않는다.
    - Releases 의 공개 설치본에는 키가 없다. 엔비디아 서버로 시험해 보려면 **설정 → 받아쓰기 엔진**에서 고르고 엔비디아 API 키(`nvapi-…`)를 넣는다. 키는 [build.nvidia.com](https://build.nvidia.com/settings) 에 가입해 각자 만든다 — 저장소에 넣지 않는다. 넣은 키는 이 PC 의 설정 파일에만 남고, 설치본에 든 키보다 먼저 쓴다.
    - 인터넷 없이 쓰려면 「이 PC 로 받아쓰기」를 고르고 **받아쓰기 모델**에서 `large-v3-turbo`(약 0.8GB)를 받는다. 처음 한 번만 인터넷을 쓴다.
    - 인터넷이 안 되는 PC 는 다른 PC 에서 받은 모델 폴더를 복사해 와서 「인터넷이 안 되는 PC 라면」에 경로를 적는다.
-3. Windows에서 NVIDIA 그래픽카드가 있으면 **설정 → GPU 가속 받기**(약 1.3GB · NVIDIA 공식 배포본)를 누른다. 받은 뒤 프로그램을 한 번 닫았다가 다시 연다. Mac은 CPU로 받아쓴다.
+3. Windows에서 NVIDIA 그래픽카드가 있으면 **설정 → GPU 가속 받기**(약 1.3GB · NVIDIA 공식 배포본)를 누른 뒤 앱을 다시 연다. Mac은 기본으로 CPU를 쓴다. 지원하는 Apple Silicon Mac에서는 **설정 → 장치 → Apple GPU (실험용)**을 고를 수 있다. 속도는 모델과 Mac에 따라 다르다.
 
 Mac에서는 Dock 아이콘이 표시되지 않는다. 아차 브라우저 탭을 모두 닫고 대기 중이거나 진행 중인 받아쓰기가 없으면, 마지막 연결 뒤 약 2분 후 앱이 자동으로 종료된다.
 
@@ -53,11 +53,11 @@ Windows에서는 시작 메뉴의 「아차(로컬) 지우기」로 삭제한다
 
 ## 아차(라이트) — 서버로만 받아쓰는 가벼운 버전
 
-낡은 PC 에 가볍게 깔도록, 엔비디아 서버로 받아쓰는 데 필요한 것만 넣은 Windows 설치본이다(2026-12-07). 화면 · 단어장 · 찾을 낱말 · 기록은 아차(로컬)과 같다.
+엔비디아 서버로 받아쓰는 데 필요한 것만 담았다. Windows는 `AchaLite-Setup-<버전>.exe`, Apple Silicon Mac은 v0.2.2부터 `AchaLite-<버전>-macOS-arm64.dmg`를 사용한다. 화면 · 단어장 · 찾을 낱말 · 기록 기능은 아차(로컬)과 같다. Mac에서 라이트의 사용자 자료는 `~/Library/Application Support/AchaLite`에 저장된다.
 
 | | 아차(로컬) | 아차(라이트) |
 |---|---|---|
-| 설치 파일 · 깔린 크기 | 73MB · 272MB | **16MB · 38MB** |
+| Windows 설치 파일 · 깔린 크기 | 73MB · 272MB | **16MB · 38MB** |
 | 받아쓰기 | 이 PC(기본 · 모델 0.8GB 받기) · 엔비디아 서버(시험용) | 엔비디아 서버만 |
 | 녹음 풀기(mp3 · m4a · webm …) | 프로그램 안의 ffmpeg | 프로그램 창(브라우저)이 16kHz WAV 로 바꿔 넘김 |
 | 무음에서 자르기 | 무음 찾기 모델(Silero VAD) | 소리 크기 — 20초 안에서 가장 뒤의 숨 쉬는 틈(≈240ms) |
@@ -235,9 +235,14 @@ Apple Silicon Mac에서는 `src/acha-local`에서 ARM64 Python 3.12로 빌드한
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-build.txt
 bash packaging/build-macos.sh
+bash packaging/build-macos.sh --lite
 ```
 
-앱은 `build/dist/AchaLocal.app`, 설치 이미지는 `build/installer/`에 생긴다. PR에서는 두 운영체제의 설치 파일을 빌드하고 설치한 앱으로 실제 전사와 오프라인 재시작을 검사한다. 팀원 확인 후 `main` 커밋에 `acha-local-v<버전>` 태그를 붙이면 두 설치본에서 실제 전사와 오프라인 재시작을 검사한 뒤 EXE, DMG와 SHA-256 파일을 릴리스 초안에 올린다.
+앱은 `build/dist/`, 설치 이미지는 `build/installer/`에 생긴다. PR에서는 두 운영체제에서 로컬과 라이트 설치 파일을 각각 빌드한다. 로컬은 실제 전사와 오프라인 재시작을, 라이트는 서버 모드와 단어장을 검사한다. Mac 설치본은 DMG에서 복사한 앱의 코드 서명도 확인한다. 팀원 확인 후 `main` 커밋에 `acha-local-v<버전>` 태그를 붙이면 EXE 2개와 DMG 2개, SHA-256 파일을 릴리스 초안에 올린다.
+
+공개용 Mac 설치 파일을 공증하려면 키체인에 Developer ID Application 인증서와 `xcrun notarytool store-credentials`로 등록한 프로필을 준비한다. `ACHA_CODESIGN_IDENTITY`에 인증서 이름, `ACHA_NOTARY_PROFILE`에 프로필 이름을 지정해 두 Mac 빌드 명령을 실행한다. 스크립트가 앱과 DMG에 서명하고, Apple의 공증 티켓을 DMG에 붙인 뒤 검증한다. [Apple 공증 안내](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+
+GitHub 태그 빌드에서 공증하려면 저장소 변수 `ACHA_MAC_NOTARIZE=true`와 `ACHA_MAC_SIGNING_IDENTITY`를 등록한다. Actions 비밀값에는 Developer ID 인증서의 P12를 Base64로 만든 `ACHA_MAC_CERTIFICATE_BASE64`, P12 암호 `ACHA_MAC_CERTIFICATE_PASSWORD`, App Store Connect 팀 API 키의 P8을 Base64로 만든 `ACHA_MAC_NOTARY_KEY_BASE64`, `ACHA_MAC_NOTARY_KEY_ID`, `ACHA_MAC_NOTARY_ISSUER`를 등록한다. 공증 설정이 없으면 Mac DMG는 임시 서명한 팀 테스트본으로 초안에 기록된다.
 
 ## 개인정보 · 인터넷
 
