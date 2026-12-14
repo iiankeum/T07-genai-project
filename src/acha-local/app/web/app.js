@@ -230,6 +230,7 @@ function updateNewPlan() {
 function listensTwice() {
   const st = S.state || {}, e = st.engine || {}, g = st.gpu || {};
   if (e.state === 'ready') return (e.message || '').includes('GPU');
+  if (st.settings?.device === 'mps') return !!g.metal;
   if (g.cpuOnly || st.settings?.device === 'cpu') return false;
   return !!(g.nvidia && g.packInstalled);
 }
@@ -777,10 +778,12 @@ function renderSettings() {
   if (st.download.state === 'error') $('#modelList').insertAdjacentHTML('beforeend', `<div class="missed">${esc(st.download.message)}</div>`);
   $$('[data-dl]').forEach((b) => b.addEventListener('click', () => api('POST', 'model/download', { model: b.dataset.dl }).then((s) => { S.state = s; renderSettings(); }).catch(fail)));
   $$('[data-use]').forEach((b) => b.addEventListener('click', () => api('POST', 'settings', { model: b.dataset.use }).then((s) => { S.state = s; renderSettings(); renderEngineChip(); }).catch(fail)));
-  if (document.activeElement !== $('#deviceSel')) $('#deviceSel').value = st.settings.device;
   const e = st.engine;
   $('#deviceInfo').textContent = e.state === 'ready' ? (e.message.includes('GPU') ? '그래픽카드로 돌고 있어요.' : 'CPU 로 돌고 있어요.') : '';
   const g = st.gpu || {};
+  const metal = $('#deviceSel option[value="mps"]');
+  metal.hidden = metal.disabled = !g.metal;
+  if (document.activeElement !== $('#deviceSel')) $('#deviceSel').value = st.settings.device === 'mps' && !g.metal ? 'auto' : st.settings.device;
   $('#deviceSel option[value="auto"]').textContent = g.cpuOnly ? '자동(CPU 사용)' : '자동(그래픽카드가 되면 씀)';
   const onGpu = e.state === 'ready' && e.message.includes('GPU');
   let gh = '';

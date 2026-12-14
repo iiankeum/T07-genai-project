@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, quote, urlparse
 from glossary_stt import __version__
 from glossary_stt import engine as eng
 from glossary_stt import cloud, defaults, evaluate, gpu, pipeline, search
+from glossary_stt.assets import SAMPLE_DIRS
 from glossary_stt.correct import Corrector, pieces_text, to_pieces
 from glossary_stt.glossary import Entry, Glossary
 from glossary_stt.pcm import AudioError
@@ -40,6 +41,7 @@ SETTINGS = DATA / "settings.json"
 WEB = eng.bundle_dir() / "app" / "web"
 EXAMPLES = eng.bundle_dir() / "glossary_stt" / "examples"
 SAMPLES = eng.bundle_dir() / "samples"
+SAMPLE_FOLDERS = {name: folder for folder, name in SAMPLE_DIRS.items()}
 MAX_UPLOAD = 4 * 1024 ** 3
 _NAME_RE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
@@ -189,9 +191,11 @@ class App:
             "settings": {k: v for k, v in self.settings.items() if k != "nvidiaKey"},
             "mode": self.mode(), "nvidia": self.nvidia_state(),
             "models": models, "dataDir": str(DATA), "cudaDirs": eng.add_cuda_dlls() if sys.platform == "win32" and not eng.LITE else [],
-            "gpu": {**self.gpu, "cpuOnly": sys.platform == "darwin", "packInstalled": gpu.installed()},
+            "gpu": {**self.gpu, "cpuOnly": sys.platform == "darwin", "metal": eng.has_metal(),
+                    "packInstalled": gpu.installed()},
             "busy": sum(1 for j in self.jobs.values() if j["state"] in ("queued", "running")),
-            "samples": [display_name(p.name) for p in SAMPLES.iterdir() if (p / "reference.txt").is_file()] if SAMPLES.is_dir() else [],
+            "samples": [SAMPLE_DIRS.get(ref.parent.name, display_name(ref.parent.name))
+                        for ref in SAMPLES.glob("*/reference.txt") if ref.is_file()],
         }
 
     def nvidia_state(self) -> dict:
@@ -671,7 +675,10 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("transcribe", "eval") and method == "POST":
             body = self.json_body()
             if body.get("sample"):
-                sdir = SAMPLES / safe_name(body["sample"])
+                name = safe_name(body["sample"])
+                sdir = SAMPLES / SAMPLE_FOLDERS.get(name, name)
+                if not sdir.is_dir():
+                    sdir = SAMPLES / name  # 소스 실행에서는 한글 폴더를 그대로 쓴다.
                 src = next(p for p in sdir.iterdir() if p.stem == "audio")
                 dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{src.suffix}"
                 shutil.copy(src, dest)

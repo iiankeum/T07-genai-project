@@ -15,6 +15,20 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 
+def macos_executable(bundle, lite):
+    """설치 복사 중 정규화될 경로가 서명된 앱에 들어가지 않게 검사한다."""
+    resources = bundle / "Contents" / "Resources"
+    for folder in (resources / "glossary_stt" / "examples", resources / "samples"):
+        for path in folder.rglob("*"):
+            assert path.relative_to(folder).as_posix().isascii(), f"설치 중 바뀔 경로: {path}"
+    if lite:
+        frameworks = bundle / "Contents" / "Frameworks"
+        for package in ("ctranslate2", "av", "onnxruntime", "numpy", "faster_whisper", "tokenizers"):
+            assert not (frameworks / package).exists(), f"라이트 설치본에 {package}가 들어갔어요."
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
+    return bundle / "Contents" / "MacOS" / bundle.stem
+
+
 def wait_for(check, seconds):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
@@ -87,7 +101,7 @@ def transcribe(request, source):
     return note_path
 
 
-def check_app(executable, version, run_transcription, model_dir, lite=False):
+def check_app(executable, version, run_transcription, model_dir, lite=False, device="cpu"):
     with tempfile.TemporaryDirectory(prefix="acha-smoke-") as root:
         home = Path(root)
         name = "AchaLite" if lite else "AchaLocal"
@@ -110,18 +124,22 @@ def check_app(executable, version, run_transcription, model_dir, lite=False):
             if lite:   # 아차(라이트): 서버로만 받아쓰고 모델 목록이 없다(키가 없으면 받아쓰기는 검사하지 않는다)
                 assert state["mode"] == "nvidia" and state["models"] == []
             assert state["settings"]["glossary"] == "자동차부품-기본"
-            assert len(request("/api/glossaries")) == 3
+            assert sorted(item["name"] for item in request("/api/glossaries")) == sorted((
+                "자동차부품-기본", "자동차부품-가짜예시", "AI수업-가짜예시",
+            ))
             assert request("/api/glossary?name=" + quote("자동차부품-기본"))["entries"]
-            assert "가짜-부품주문-전화" in state["samples"]
+            assert sorted(state["samples"]) == ["가짜-AI수업-강의", "가짜-부품주문-전화"]
             imported = request(f"/api/glossary/import?name={glossary}", "테스트 부품\n가짜 차종\n".encode())
             assert imported["count"] == 2
             assert "테스트 부품" in request(f"/api/glossary/export?name={glossary}").decode("utf-8-sig")
             if not run_transcription:
                 return
-            request("/api/settings", {"engine": "local", "model": str(model_dir) if model_dir else "small", "device": "cpu"})
+            request("/api/settings", {"engine": "local", "model": str(model_dir) if model_dir else "small", "device": device})
             if not model_dir:
                 request("/api/model/download", {"model": "small"})
             previous = transcribe(request, {"sample": "가짜-부품주문-전화"})
+            if device == "mps":
+                assert "Apple Metal" in request("/api/state")["engine"]["message"]
 
         env["HF_HUB_OFFLINE"] = "1"
         with launch(executable, home, data, env) as request:
@@ -139,7 +157,11 @@ if __name__ == "__main__":
     parser.add_argument("--transcribe", action="store_true")
     parser.add_argument("--model-dir", type=Path)
     parser.add_argument("--lite", action="store_true", help="아차(라이트) 설치본")
+    parser.add_argument("--device", choices=("cpu", "mps"), default="cpu")
     args = parser.parse_args()
-    check_app(args.executable.resolve(), args.version, (args.transcribe or args.model_dir) and not args.lite,
-              args.model_dir.resolve() if args.model_dir else None, args.lite)
+    executable = args.executable.resolve()
+    if executable.suffix == ".app":
+        executable = macos_executable(executable, args.lite)
+    check_app(executable, args.version, (args.transcribe or args.model_dir) and not args.lite,
+              args.model_dir.resolve() if args.model_dir else None, args.lite, args.device)
     print("Packaged app smoke test passed.")
