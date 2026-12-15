@@ -34,6 +34,7 @@ function aiHttpError(e) {
     case 'bad_output': return new HttpError(502, 'ai_bad_output', 'AI 답을 읽지 못했습니다. 다시 해 주세요.');
     case 'local_unavailable':
     case 'local_model_unavailable':
+    case 'local_inference_failed':
     case 'local_timeout': return configuredAi.aiHttpError(e);
     default:
       console.error('[insights] AI 호출 실패:', e?.code || e?.name || 'error');

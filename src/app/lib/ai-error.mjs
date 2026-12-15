@@ -8,6 +8,7 @@ const AI_ERROR_TEXT = {
   rate_limited: 'AI 사용량이 많아 잠시 뒤에 다시 해 주세요',
   fixture_unavailable: '가짜 테스트 응답이 준비된 대화가 아닙니다. 샘플 대화로 해 보세요.',
   local_unavailable: '앱 서버와 같은 기기에서 Ollama가 실행 중인지 확인해 주세요.',
+  local_inference_failed: 'Ollama에 연결됐지만 로컬 모델이 답을 만들지 못했습니다. 모델 실행 상태를 확인한 뒤 다시 시도해 주세요.',
   local_model_unavailable: 'Ollama에 설정된 로컬 모델이 설치되어 있는지 확인해 주세요.',
   local_timeout: '로컬 AI 응답 시간이 길어졌습니다. 다시 시도해 주세요.',
 };
@@ -38,6 +39,7 @@ export function aiHttpError(err) {
     case 'bad_output': return new HttpError(502, 'ai_bad_output', 'AI 답을 읽지 못했습니다. 다시 해 주세요.');
     case 'local_unavailable':
     case 'local_model_unavailable': return new HttpError(503, err.code, err.message);
+    case 'local_inference_failed': return new HttpError(502, err.code, err.message);
     case 'local_timeout': return new HttpError(504, err.code, err.message);
     default: return new HttpError(502, 'ai_failed', 'AI 를 부르지 못했습니다. 잠시 뒤 다시 해 주세요.');
   }

@@ -27,6 +27,7 @@ async function postJson(path, payload, signal) {
     response.destroy();
     if (status === 404) throw new AiError('local_model_unavailable');
     if (status === 429) throw new AiError('rate_limited');
+    if (path === '/api/chat' && status >= 500 && status <= 599) throw new AiError('local_inference_failed');
     throw new AiError('local_unavailable');
   }
   const chunks = [];

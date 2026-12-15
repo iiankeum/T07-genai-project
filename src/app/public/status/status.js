@@ -71,7 +71,7 @@ function draw(s, myMs) {
       <div><div class="cells" aria-hidden="true">${cells}</div><div class="count">${all ? `${all.toLocaleString()}번 확인, ${ok === all ? '모두 정상' : `${(all - ok).toLocaleString()}번 실패`}` : '아직 쌓인 기록이 없습니다'}</div></div></li>`;
   }).join('');
 
-  $('serverText').textContent = `${span(s.server.upSec)}째 켜져 있습니다. 쓰는 양이 90%를 넘으면 느려질 수 있습니다.`;
+  $('serverText').textContent = `${s.server.upSec === null ? '서버 가동 시간은 확인할 수 없습니다.' : `${span(s.server.upSec)}째 켜져 있습니다.`} 쓰는 양이 90%를 넘으면 느려질 수 있습니다.`;
   $('dials').innerHTML = [['CPU', s.server.cpu], ['메모리', s.server.memory], ['저장 공간', s.server.disk]]
     .filter(([, v]) => v != null)
     .map(([n, v]) => `<div class="dial"${v >= 90 ? ' data-high' : ''}><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${v > 0 ? `<circle cx="50" cy="50" r="44" stroke-dasharray="${((RING * v) / 100).toFixed(1)} ${RING.toFixed(1)}"/>` : ''}</svg><b>${v}%</b><span>${n}</span></div>`).join('');

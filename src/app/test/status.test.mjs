@@ -38,6 +38,16 @@ test('로그인 없이 화면과 자료가 열리고, 쓰지 않는 기능은 �
   assert.ok(s.server.memory >= 0 && s.server.memory <= 100);
 });
 
+test('OS 가동 시간을 읽지 못해도 상태 API와 앱 가동 시간은 살아 있다', async (t) => {
+  t.mock.method(os, 'uptime', () => { throw new Error('EPERM'); });
+  const r = await fetch(base + '/api/status');
+  assert.equal(r.status, 200);
+  const { server, services } = await r.json();
+  assert.equal(server.upSec, null);
+  assert.ok(Number.isFinite(server.appUpSec));
+  assert.ok(services.some(({ key }) => key === 'web'));
+});
+
 test('일꾼 신호에 실린 엔비디아 확인이 한 번만 세어지고 일꾼 이름은 나가지 않는다', async () => {
   const beat = () => fetch(base + '/api/worker/heartbeat', {
     method: 'POST',
