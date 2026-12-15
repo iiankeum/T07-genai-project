@@ -6,6 +6,7 @@
     set INGEST_TOKEN=...            (값은 저장소 · 채팅에 쓰지 않는다)
     python send_ingest.py --only c02                      # 한 건 시험
     python send_ingest.py --all                           # 54건 전부(빈도 제한을 지키며 천천히)
+    python send_ingest.py --calls parts-consult-10.json --all  # 부품 상담 10건
     python send_ingest.py --only c02 --dry-run            # 보낼 내용만 출력
     python send_ingest.py --all --export ~/.t07-demo-audio/ingest
         # 보내지 않고, 녹음 폴더 감시 프로그램(tools/folder-sender.mjs)이 먹는 모양으로 복사만 한다:
@@ -65,6 +66,7 @@ def recorded_at(call: dict, today) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--calls", type=Path, default=HERE / "calls.json", help="통화 대본 JSON 파일")
     ap.add_argument("--url", default="")
     ap.add_argument("--audio", default=str(Path.home() / ".t07-demo-audio"), help="make_audio.py 의 --out")
     ap.add_argument("--kind", default="phone", choices=["phone", "noisy", "web", "clean"])
@@ -78,7 +80,7 @@ def main() -> None:
     if not args.only and not args.all:
         raise SystemExit("--only c02,c03 또는 --all 을 주세요.")
 
-    calls = json.loads((HERE / "calls.json").read_text(encoding="utf-8"))["calls"]
+    calls = json.loads(args.calls.read_text(encoding="utf-8"))["calls"]
     if args.only:
         keep = set(args.only.split(","))
         calls = [c for c in calls if c["id"] in keep]

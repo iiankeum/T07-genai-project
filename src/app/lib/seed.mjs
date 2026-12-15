@@ -393,9 +393,20 @@ export function seedAnchorMs(now = new Date()) {
 }
 
 // ── DB 에 넣기 ─────────────────────────────────────────────────────
-const CALL_COLS = ['id', 'created_at', 'recorded_at', 'source', 'status', 'title', 'customer', 'caller_number', 'duration_sec', 'transcript', 'segments', 'engine', 'is_fake', 'summary', 'audio_file'];
-const CARD_COLS = ['call_id', 'status', 'call_type', 'customer', 'contact', 'car_model', 'model_year', 'plate', 'items', 'urgent', 'due', 'delivery', 'ask_back', 'unsure', 'fixes', 'evidence', 'highlights', 'note', 'customer_by_phone', 'callback', 'callback_reason', 'ai_draft', 'ai_model', 'edits', 'created_at', 'updated_at', 'confirmed_at', 'shipped_at'];
-const insertSql = (table, cols) => `INSERT OR IGNORE INTO ${table}(${cols.join(', ')}) VALUES(${cols.map(() => '?').join(', ')})`;
+const CALL_COLS = ['id', 'created_at', 'recorded_at', 'source', 'status', 'title', 'customer', 'caller_number', 'duration_sec', 'transcript', 'segments', 'engine', 'is_fake', 'summary', 'audio_file', 'audio_sha256', 'original_name'];
+const CARD_COLS = ['call_id', 'status', 'call_type', 'customer', 'contact', 'car_model', 'model_year', 'plate', 'items', 'urgent', 'due', 'delivery', 'ask_back', 'unsure', 'fixes', 'evidence', 'highlights', 'note', 'customer_by_phone', 'callback', 'callback_reason', 'ai_draft', 'ai_model', 'edits', 'created_at', 'updated_at', 'confirmed_at', 'shipped_at', 'quote_amount'];
+
+/** 호출자의 트랜잭션 안에서 정답 카드와 통화 한 쌍을 넣는다. */
+export function prepareSeedInsert(d, { ignoreDuplicates = false } = {}) {
+  const prepare = (table, cols) => d.prepare(`INSERT ${ignoreDuplicates ? 'OR IGNORE ' : ''}INTO ${table}(${cols.join(', ')}) VALUES(${cols.map(() => '?').join(', ')})`);
+  const callStmt = prepare('calls', CALL_COLS);
+  const cardStmt = prepare('cards', CARD_COLS);
+  return ({ call, card }) => {
+    const inserted = callStmt.run(...CALL_COLS.map((c) => call[c] ?? null)).changes;
+    if (inserted) cardStmt.run(...CARD_COLS.map((c) => card[c] ?? null));
+    return inserted;
+  };
+}
 
 function insertGlossary(d, glossary, customers) {
   const now = nowIso();
@@ -434,19 +445,13 @@ export async function seedDemo({ reset = false, dir = SEED_DIR, now = new Date()
       insertGlossary(d, data.glossary, data.customers);
     }
     if (d.prepare('SELECT COUNT(*) AS n FROM calls').get().n > 0) return 0;
-    const callStmt = d.prepare(insertSql('calls', CALL_COLS));
-    const cardStmt = d.prepare(insertSql('cards', CARD_COLS));
+    const insert = prepareSeedInsert(d, { ignoreDuplicates: true });
     const seen = new Set();
     let n = 0;
     for (const sc of data.calls) {
       if (!sc || !sc.id || seen.has(String(sc.id)) || !Array.isArray(sc.turns)) continue;
       seen.add(String(sc.id));
-      const { call, card } = buildSeedCall(sc, { anchorMs, customers: data.customers });
-      const r = callStmt.run(...CALL_COLS.map((c) => call[c] ?? null));
-      if (r.changes) {
-        cardStmt.run(...CARD_COLS.map((c) => card[c] ?? null));
-        n++;
-      }
+      n += insert(buildSeedCall(sc, { anchorMs, customers: data.customers }));
     }
     return n;
   });

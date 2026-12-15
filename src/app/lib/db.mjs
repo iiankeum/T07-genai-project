@@ -349,9 +349,9 @@ export function parseJson(text, fallback) {
 }
 
 /** 한 번에 여러 쿼리를 묶는다 */
-export function tx(fn) {
+export function tx(fn, { immediate = false } = {}) {
   const d = db();
-  d.exec('BEGIN');
+  d.exec(immediate ? 'BEGIN IMMEDIATE' : 'BEGIN');
   try { const r = fn(d); d.exec('COMMIT'); return r; }
   catch (e) { d.exec('ROLLBACK'); throw e; }
 }
