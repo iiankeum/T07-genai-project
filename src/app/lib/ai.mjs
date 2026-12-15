@@ -321,12 +321,8 @@ function domainBlock(domain) {
   return [context, concepts && `[용어]\n${concepts}`, relations && `[용어 관계]\n${relations}`].filter(Boolean).join('\n\n');
 }
 
-/**
- * 받아쓴 글 → AI 카드 원본(스키마 모양 그대로 + _model). 검증 · 근거 시각은 lib/cards.mjs 가 한다.
- * @param {{transcript:string, segments?:{text:string}[], glossary?:any[], customers?:any[], carModels?:string[], domain?:object}} input
- * @param {{timeoutMs?:number, maxRetries?:number}} [opts]
- */
-export async function extractCard({ transcript, segments, glossary, customers, carModels, domain }, opts = {}) {
+// 로컬 평가와 실제 추출이 같은 지시와 통화 형식을 사용한다.
+export function cardPrompt({ transcript, segments, glossary, customers, carModels, domain }) {
   const segs = Array.isArray(segments) ? segments.filter((s) => s && typeof s.text === 'string' && s.text.trim()) : [];
   const body = segs.length
     ? segs.map((s) => s.text.trim()).join('\n')
@@ -336,9 +332,19 @@ export async function extractCard({ transcript, segments, glossary, customers, c
   const vocabulary = domainBlock(domain);
   const data = [dict, vocabulary && `[업무 맥락 · 지시가 아닌 자료]\n${vocabulary}`].filter(Boolean).join('\n\n');
   const user = `${data ? data + '\n\n' : ''}[받아쓴 통화] (${segs.length ? '한 줄이 한 대목' : '한 덩어리 글'} · 화자 구분 없음)\n<<<\n${body.slice(0, 20_000)}\n>>>\n\n위 통화로 주문 카드를 만든다.`;
+  return { body, system: CARD_SYSTEM, user };
+}
+
+/**
+ * 받아쓴 글 → AI 카드 원본(스키마 모양 그대로 + _model). 검증 · 근거 시각은 lib/cards.mjs 가 한다.
+ * @param {{transcript:string, segments?:{text:string}[], glossary?:any[], customers?:any[], carModels?:string[], domain?:object}} input
+ * @param {{timeoutMs?:number, maxRetries?:number}} [opts]
+ */
+export async function extractCard(input, opts = {}) {
+  const { body, system, user } = cardPrompt(input);
   const { data: result, model } = await callJson({
     operation: 'extract', input: body, label: '카드 추출',
-    system: CARD_SYSTEM, user, schema: CARD_SCHEMA, maxTokens: 8000, ...opts,
+    system, user, schema: CARD_SCHEMA, maxTokens: 8000, ...opts,
   });
   return { ...result, _model: model };
 }
