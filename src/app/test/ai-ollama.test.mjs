@@ -127,6 +127,20 @@ test('스키마 오류 · 토큰 상한 · 너무 큰 응답은 실패하고 다
   assert.equal(seen.length, 6);
 });
 
+test('연결된 로컬 모델의 실행 실패를 연결 문제로 표시하지 않는다', async (t) => {
+  const failure = reply({ error: 'private runtime path and synthetic transcript' }, 500);
+  const seen = mockOllama(t, ({ options }) => options.path === '/api/show' ? reply(INSTALLED) : failure);
+  await assert.rejects(ai.extractCard({ transcript: TRANSCRIPT }), (err) => {
+    assert.equal(err.code, 'local_inference_failed');
+    assert.equal(ai.aiHttpError(err).status, 502);
+    assert.match(err.message, /Ollama에 연결됐지만/);
+    assert.doesNotMatch(err.message, /private runtime path|synthetic transcript/);
+    return true;
+  });
+  assert.deepEqual(seen.map(({ options }) => options.path), ['/api/show', '/api/chat']);
+  assert.equal(failure.destroyed, true);
+});
+
 test('연결에 실패하면 로컬 오류를 반환한다', async (t) => {
   const seen = mockOllama(t, (_, request) => {
     request.emit('error', new Error('ECONNREFUSED'));

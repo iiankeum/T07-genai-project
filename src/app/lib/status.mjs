@@ -77,7 +77,12 @@ function instance() {
   try { const s = statfsSync(config.dataDir); disk = Math.round(100 * (1 - s.bavail / s.blocks)); } catch { /* 못 읽으면 비운다 */ }
   const memory = os.totalmem() > 0 ? Math.round(100 * (1 - os.freemem() / os.totalmem())) : null;
   const tight = [cpuPercent, memory, disk].some((v) => v !== null && v >= 90);
-  return { state: tight ? 'slow' : 'ok', cpu: cpuPercent, memory, disk, upSec: Math.round(os.uptime()), appUpSec: Math.round(process.uptime()) };
+  let upSec = null;
+  try {
+    const seconds = os.uptime();
+    if (Number.isFinite(seconds) && seconds >= 0) upSec = Math.round(seconds);
+  } catch { /* OS 가동 시간을 읽을 수 없는 환경에서도 나머지 상태는 제공한다. */ }
+  return { state: tight ? 'slow' : 'ok', cpu: cpuPercent, memory, disk, upSec, appUpSec: Math.round(process.uptime()) };
 }
 
 // ── 확인 ────────────────────────────────────────────────────────
