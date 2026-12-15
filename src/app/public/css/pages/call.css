@@ -1198,3 +1198,29 @@ body[data-page="call"] { background: var(--paper); }
  .cd-desk-page .cd-trans .cd-seg {gap:.45rem;padding-block:.55rem}
  .cd-desk-page .cd-trans .cd-trans-scroll {padding-inline:.25rem}
 }
+
+/* 상세 도구의 대화 요약 안에서만 연다. */
+.cd-summary-view .recheck-memo {
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.recheck-memo summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.recheck-body { padding: 0 14px 12px; line-height: 1.5; }
+.cd-summary-view .recheck-body p { font-size: .86rem; margin: 0; }
+.recheck-body h3 { margin: 12px 0 4px; }
+.recheck-body ol { margin: 6px 0 12px; padding-inline-start: 1.4em; }
+.recheck-body li + li { margin-top: 6px; }
+.recheck-body button { width: 100%; min-height: 44px; }
+.recheck-body blockquote {
+  margin: 12px 0 0;
+  padding: 0 10px;
+  border-inline-start: 3px solid var(--brand);
+}
+.recheck-body strong { font-size: .82rem; color: var(--brand); font-variant-numeric: tabular-nums; }

@@ -171,6 +171,10 @@ jobs:
         run: npm run test:upload-batch-e2e
       - name: Copy fallback keyboard focus (fake clipboard only)
         run: npm run test:copy-focus-e2e
+      - name: Optional read-only memo (temporary fake demo and clipboard)
+        run: node tools/recheck-memo-browser-e2e.mjs
+        env:
+          MEMO_OUTPUT: artifacts/e2e/recheck-memo
       - name: Mobile item deletion keyboard continuity (fake data only)
         run: npm run test:item-delete-focus-e2e
       - name: Calls pending search survives detail navigation (fake data only)
