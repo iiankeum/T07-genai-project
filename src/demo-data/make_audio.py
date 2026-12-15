@@ -65,7 +65,7 @@ VOICES = {
     # 정비소 — 여
     "한 과장": ("fr-FR-VivienneMultilingualNeural", "-2Hz", "+4%", 1.0),
     "오 실장": ("en-US-AvaMultilingualNeural", "-2Hz", "+4%", 1.0),
-    "유 사장": ("de-DE-SeraphinaMultilingualNeural", "-10Hz", "-6%", 1.0),
+    "유 사장": ("en-US-AvaMultilingualNeural", "-10Hz", "-6%", 1.0),  # Seraphina 가 12/15 부터 소리를 안 냄
     "모르는 사람": ("en-US-EmmaMultilingualNeural", "-6Hz", "+0%", 1.0),
 }
 

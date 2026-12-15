@@ -144,9 +144,9 @@ export function queueStats() {
 // ── 녹음 받기(올리기 · ingest 공통) ─────────────────────────────────
 
 /** 같은 원본(SHA-256)으로 이미 들어온 통화 */
-export function findCallBySha(sha) {
+export function findCallBySha(sha, d) {
   if (!sha) return null;
-  return db().prepare('SELECT * FROM calls WHERE audio_sha256 = ? ORDER BY created_at LIMIT 1').get(sha) ?? null;
+  return (d ?? db()).prepare('SELECT * FROM calls WHERE audio_sha256 = ? ORDER BY created_at LIMIT 1').get(sha) ?? null;
 }
 
 /** 걸려 온 번호 정리: 숫자만(앞의 + 는 둠), 7~15자리가 아니면 null */
@@ -177,29 +177,33 @@ export function parseRecordedAt(v) {
 export async function acceptRecording(input) {
   const callId = newId('call');
   const conv = await convertToWav(input.buf, callId);
-  const recordedAt = input.recordedAt || nowIso();
-  const callerNumber = input.callerNumber || null;
-  const customer = callerNumber ? customerByPhone(callerNumber) : null;
-  const title = input.title || makeTitle({ customer, items: [], recordedAt, durationSec: conv.durationSec, source: input.source });
   try {
-    return atomic((d) => {
-      const dup = d.prepare('SELECT * FROM calls WHERE audio_sha256 = ? ORDER BY created_at LIMIT 1').get(conv.sha256);
-      if (dup) {
-        removeAudio(conv.audioFile);
-        return { duplicate: true, ...retryIfFailed(dup) };
-      }
-      d.prepare(`INSERT INTO calls(id, created_at, recorded_at, source, status, title, customer, caller_number, device_name,
-                   duration_sec, audio_file, audio_sha256, original_name, is_fake, uploader)
-                 VALUES(?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(callId, nowIso(), recordedAt, input.source, title, customer, callerNumber, input.deviceName || null,
-          conv.durationSec, conv.audioFile, conv.sha256, input.originalName || null, input.isFake === false ? 0 : 1, input.uploader || null);
-      const jobId = enqueue(callId);
-      return { duplicate: false, callId, jobId };
-    });
+    const result = acceptConvertedRecording(input, callId, conv);
+    if (result.duplicate) removeAudio(conv.audioFile);
+    return result;
   } catch (e) {
     removeAudio(conv.audioFile);
     throw e;
   }
+}
+
+/** 변환한 녹음의 통화와 일감을 함께 저장한다. 녹음 파일은 호출자가 관리한다. */
+export function acceptConvertedRecording(input, callId, conv) {
+  const recordedAt = input.recordedAt || nowIso();
+  const callerNumber = input.callerNumber || null;
+  const customer = input.customer || (callerNumber ? customerByPhone(callerNumber) : null);
+  const title = input.title || makeTitle({ customer, items: [], recordedAt, durationSec: conv.durationSec, source: input.source });
+  return atomic((d) => {
+    const dup = findCallBySha(conv.sha256);
+    if (dup) return { duplicate: true, ...retryIfFailed(dup) };
+    d.prepare(`INSERT INTO calls(id, created_at, recorded_at, source, status, title, customer, caller_number, device_name,
+                   duration_sec, audio_file, audio_sha256, original_name, is_fake, uploader)
+                 VALUES(?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(callId, nowIso(), recordedAt, input.source, title, customer, callerNumber, input.deviceName || null,
+        conv.durationSec, conv.audioFile, conv.sha256, input.originalName || null, input.isFake === false ? 0 : 1, input.uploader || null);
+    const jobId = enqueue(callId);
+    return { duplicate: false, callId, jobId };
+  });
 }
 
 /** 중복으로 들어온 통화가 받아쓰기에 실패해 있었으면 다시 줄에 세운다 */

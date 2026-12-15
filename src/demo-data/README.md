@@ -13,6 +13,7 @@
 | 파일 | 내용 |
 |---|---|
 | [calls.json](calls.json) | **61건**의 대본(화자 구분) · 정답 주문 카드 · 날짜 · 시각 · 거래처 · 시나리오 태그 · 이어지는 통화. 이것이 기준이다 |
+| [parts-consult-10.json](parts-consult-10.json) | 시연용 가짜 부품 상담 대본 10건 · 정답 주문 카드(검사: `python validate.py parts-consult-10.json`) |
 | [validate.py](validate.py) | calls.json 검사(합성 음성이 못 읽는 글자, 카드 형식, 이어지는 통화) |
 | [make_audio.py](make_audio.py) | calls.json → 전화 음질 음성 파일(저장소 밖에 만든다) |
 | [site-seed.json](site-seed.json) · [make_site_seed.py](make_site_seed.py) | 데모 사이트 시드(태림 방 시드 로더 형식). 정답 카드를 「사람이 확인한 카드」로, 근거 문장 · 칠할 대목(highlights)은 대본 글에 그대로 있는 대목만. 시각은 `offsetMin`(오늘 09:00 KST 기준 분) |
