@@ -1,3 +1,4 @@
+import { orderQuestions } from './order-questions.js';
 // 서버와 화면에서 같은 업종 프로필을 사용한다. 저장된 카드에는 프로필 버전이 남는다.
 export const DEFAULT_DOMAIN = 'automotive@1';
 export const CALL_TYPES = Object.freeze(['주문', '배송 문의', '반품·교환', '재고·단가 문의', '기타']);
@@ -89,7 +90,7 @@ export function confirmationIssues(card) {
   const domain = domainFor(card?.domainVersion);
   const issues = [];
   const add = (code, message, field, item) => issues.push({ code, message, field, item });
-  const ask = card?.askBack?.length || 0;
+  const ask = orderQuestions(card?.askBack).length || card?.askBack?.length || 0;
   if (ask) add('ask_back_left', '다시 물어볼 것 ' + ask + '개를 해결해 주세요.', 'askBack');
   const pending = pendingWarnings(card);
   if (pending.length) add('unsure_left', '재확인 필요 ' + pending.length + '곳을 확인해 주세요.', reviewKey(pending[0], card?.items || []));

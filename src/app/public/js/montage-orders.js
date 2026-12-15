@@ -1,6 +1,7 @@
 import { speakerIdentity, SPEAKER_LABELS } from './transcript-speakers.js';
 import { orderReviewCopy } from './card-review-copy.js';
-import { html, render, esc, fmtSec, fmtWhen, highlight } from './ui.js';
+import { orderQuestions, remainingQuestions } from './order-questions.js';
+import { html, render, copyText, esc, fmtSec, fmtWhen, highlight } from './ui.js';
 import { orderList } from './montage-orders-template.js';
 import { changedTerm } from './transcript-correction.js';
 import { orderTranscriptMarks } from './montage-order-highlights.js';
@@ -99,6 +100,22 @@ function itemInputs(item) {
     <button type="button" class="wds-chip" data-action="removeItem">품목 삭제</button>
   </fieldset>`;
 }
+function questionPanel(questions, active, editing) {
+  if (!questions.length) return '';
+  return html`<section class="order-questions" aria-label="다시 물어볼 내용">
+    <div class="order-actions">
+      <h3>다시 물어볼 내용 · ${questions.length}건</h3>
+      ${active && !editing ? html`<button type="button" data-action="copyQuestions" class="wds-btn wds-btn-outlined wds-btn-sm">질문만 복사</button>` : ''}
+    </div>
+    ${active ? html`<p class="typo-caption-1">${editing
+      ? '답변을 주문에 반영하고 체크하세요. 저장하면 체크한 질문이 목록에서 빠집니다.'
+      : '답변을 받으면 편집에서 주문 내용과 함께 저장하세요.'}</p>` : ''}
+    ${editing ? questions.map(({ text }, index) => html`<label>
+      <input type="checkbox" data-answered="${index}" /><span>${text}</span>
+    </label>`) : html`<ul>${questions.map(({ text }) => html`<li>${text}</li>`)}</ul>`}
+    ${active && !editing ? html`<button type="button" data-action="answerQuestions" class="wds-chip">답변 반영</button>` : ''}
+  </section>`;
+}
 function cardPanel(call, canEdit, canShip, editing, workerOnline) {
   const c = call.card;
   if (!c)
@@ -113,11 +130,13 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
       ${canEdit && call.status === 'failed' ? html`<button class="wds-btn wds-btn-outlined" data-action="retry">다시 처리</button>` : ''}
     </div>`;
   const active = canEdit && c.status === 'draft';
+  const questions = orderQuestions(c.askBack);
   const editForm =
     editing && active
       ? html`<form data-edit class="card-edit-grid">
           ${Object.entries(fields).map(([key, label]) => html`<label>${label}<input name="${key}" value="${c[key]}" type="${key === 'quoteAmount' ? 'number' : 'text'}" min="0" step="1" /></label>`)}
           <div class="edit-items" data-items>${c.items.map(itemInputs)}</div>
+          ${questionPanel(questions, active, true)}
           <div class="order-actions">
             <button type="button" data-action="addItem" class="wds-chip">품목 추가</button
             ><button class="wds-btn wds-btn-primary wds-btn-sm">저장</button
@@ -137,7 +156,7 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
       </div>
       <label class="typo-caption-1"
         >상태
-        <select class="status-select" aria-label="주문 상태 변경" data-status>
+        <select class="status-select" aria-label="주문 상태 변경" data-status ${editing ? 'disabled' : ''}>
           <option value="">${labels[c.status] || c.statusLabel}</option>
           ${(
             {
@@ -161,7 +180,7 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
             }[c.status] || []
           ).map(([value, label]) => html`<option value="${value}">${label}</option>`)}
         </select></label
-      >${active ? html`<button type="button" data-action="edit" class="wds-chip">편집</button>` : ''}
+      >${active && !editing ? html`<button type="button" data-action="edit" class="wds-chip">편집</button>` : ''}
     </div>
     ${editForm}
     <div class="summary-grid">
@@ -182,21 +201,26 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
       <div>
         <strong>${c.status === 'draft' ? '주문카드 검토가 필요합니다' : labels[c.status]}</strong>
         <div class="typo-caption-1">
-          ${c.aiError || (c.status === 'draft' ? '통화 원음과 확인이 필요한 항목을 살펴본 뒤 확정하세요.' : '')}
+          ${c.aiError || (c.status === 'draft'
+            ? c.unsure.length || questions.length
+              ? `담당자 확인 ${c.unsure.length}건 · 답변 대기 ${questions.length}건`
+              : '통화 원음과 주문 내용을 살펴본 뒤 확정하세요.'
+            : '')}
         </div>
       </div>
       <div class="order-actions">
-        ${active ? html`<button class="wds-btn wds-btn-outlined wds-btn-sm" data-tab="transcript">전사 확인</button><button class="wds-btn wds-btn-primary wds-btn-sm" data-action="confirm">주문카드 확정</button>` : ''}${canShip && c.status === 'confirmed' ? html`<button class="wds-btn wds-btn-primary wds-btn-sm" data-action="ship">출고 완료</button>` : ''}
+        ${active && !editing ? html`<button class="wds-btn wds-btn-outlined wds-btn-sm" data-tab="transcript">전사 확인</button><button class="wds-btn wds-btn-primary wds-btn-sm" data-action="confirm">주문카드 확정</button>` : ''}${canShip && c.status === 'confirmed' ? html`<button class="wds-btn wds-btn-primary wds-btn-sm" data-action="ship">출고 완료</button>` : ''}
       </div>
     </div>
     ${
     c.unsure.length
       ? html`<section>
           <h3>확인할 항목</h3>
-          ${c.unsure.map((w) => html`<div class="detail-row"><span>${orderReviewCopy(w)}</span>${active ? html`<button class="wds-chip" data-review="${w.id}">확인했어요</button>` : ''}</div>`)}
+          ${c.unsure.map((w) => html`<div class="detail-row"><span>${orderReviewCopy(w)}</span>${active && !editing ? html`<button class="wds-chip" data-review="${w.id}">확인했어요</button>` : ''}</div>`)}
         </section>`
       : ''
   }
+    ${editing ? '' : questionPanel(questions, active, false)}
     <section>
       <h3>통화 추출 내역</h3>
       ${
@@ -215,19 +239,9 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
       : html`<p class="typo-label-2">추출된 품목이 없습니다.</p>`
   }
     </section>
-    ${
-    c.askBack?.length
-      ? html`<section>
-          <h3>다시 물어볼 내용</h3>
-          <ul>
-            ${c.askBack.map((q) => html`<li>${q}</li>`)}
-          </ul>
-        </section>`
-      : ''
-  }
     <div class="order-actions">
       <a class="wds-btn wds-btn-outlined wds-btn-sm" href="${detailLink(call.id)}">근거 · 변경 기록 상세</a
-      >${active ? html`<button class="wds-btn wds-btn-ghost wds-btn-sm" data-action="reextract">AI로 다시 정리</button>` : ''}
+      >${active && !editing ? html`<button class="wds-btn wds-btn-ghost wds-btn-sm" data-action="reextract">AI로 다시 정리</button>` : ''}
     </div>
   </div>`;
 }
@@ -745,6 +759,18 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
         el.closest('fieldset').remove();
         return;
       }
+      if (action === 'copyQuestions' && canEdit && call.card?.status === 'draft' && !editing) {
+        const text = orderQuestions(call.card.askBack).map(q => q.text).join('\n');
+        if (text) void copyText(text).then(ok => {
+          if (el.isConnected) notify(ok ? '질문만 복사했습니다.' : '복사하지 못했습니다. 질문을 직접 선택해 주세요.');
+        });
+        return;
+      }
+      if (action === 'answerQuestions' && canEdit && call.card?.status === 'draft') {
+        editing = true;
+        void paint().then(() => root.querySelector('[data-answered]')?.focus());
+        return;
+      }
       if (action === 'edit' || action === 'cancelEdit') {
         editing = action === 'edit';
         void paint();
@@ -816,6 +842,9 @@ ${call.segments[i].text}</textarea></label
       }
       if (e.target.matches('[data-edit]')) {
         const patch = Object.fromEntries(data);
+        const answered = new Set([...e.target.querySelectorAll('[data-answered]:checked')]
+          .map(input => Number(input.dataset.answered)));
+        if (answered.size) patch.askBack = remainingQuestions(call.card.askBack, answered);
         const originals = new Map(call.card.items.map((item) => [item.id, item]));
         patch.items = [...e.target.querySelectorAll('[data-item-id]')].map((group) => {
           const id = group.dataset.itemId;
