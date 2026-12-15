@@ -1,3 +1,4 @@
+import { canReadMemo, memoQuestions, memoView } from './recheck-memo.js';
 import { speakerIdentity } from '../transcript-speakers.js';
 // 통화 상세(F02 · F04 · F05 · F06 · F07 다시 정리 · F11): 최근 통화 · 대화 기록 · 주문 카드.
 // 카드 칸을 누르면 그 말을 한 문장을 칠하고 그 시각부터 재생한다. 처리 중인 통화는 5초마다 다시 읽는다.
@@ -370,6 +371,10 @@ export default {
         <p>${call.summary || '등록된 요약이 없습니다.'}</p>
         ${asks.length ? html`<h3>다시 물어볼 것</h3><ul>${asks.map((a) => html`<li>${a}</li>`)}</ul>` : ''}
         ${checks.length ? html`<h3>담당자 확인 항목</h3><ul>${checks.map((reason) => html`<li>${reason}</li>`)}</ul>` : ''}
+        ${canReadMemo(card, meta.access?.role) ? html`<details class="recheck-memo no-print">
+          <summary>재확인 메모</summary>
+          <div data-memo-content></div>
+        </details>` : ''}
       </div>`;
     }
     function renderOrderDraftAction() {
@@ -442,6 +447,12 @@ export default {
           : call.transcript ? html`<p class="cd-plain">${highlight(call.transcript, marks)}</p>`
             : html`<p class="cd-empty">${WORKING.includes(call.status) ? '받아쓰기가 끝나면 대화가 표시됩니다.' : '받아쓴 글이 없습니다.'}</p>`}
       `);
+      const memo = scroll.querySelector('.recheck-memo');
+      if (memo) memo.ontoggle = () => {
+        const current = curCard();
+        render(memo.querySelector('[data-memo-content]'), memo.open && canReadMemo(current, meta.access?.role)
+          ? memoView(current, segments()) : '');
+      };
       scroll.scrollTop = scrollTop;
       if (playingIdx >= 0) lineEl(playingIdx)?.classList.add('is-playing');
       if (markIdx >= 0) lineEl(markIdx)?.classList.add('is-mark');
@@ -904,6 +915,15 @@ export default {
             restoreDraftFocus = document.activeElement === act;
             void cardCtl?.reextract({ inline: true });
             return;
+          case 'copy-memo': {
+            const current = curCard();
+            if (!act.closest('.recheck-memo[open]') || !canReadMemo(current, meta.access?.role)) return;
+            const text = memoQuestions(current).join('\n');
+            if (text) void copyText(text).then(ok => {
+              if (ok && act.isConnected) toast('미답변 질문만 복사했습니다. 대화 근거는 제외했습니다.', 'ok');
+            });
+            return;
+          }
           case 'copy': copyText(transcriptText(call)); return;
           case 'float': if (audio) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); } return;
           case 'retry-transcription':

@@ -1,0 +1,5 @@
+{"prefix":"","model":"qwen3:4b","hits":[0,0,0,0,0,0],"correct":0,"total":30,"invalid":5,"ms":112251,"tp":0,"fp":0,"fn":3,"precision":null,"recall":0,"edits":33}
+{"prefix":"","model":"PixelBench-Qwen3-VL-2B-PRT","hits":[5,5,5,4,5,4],"correct":28,"total":30,"invalid":0,"ms":19818,"tp":2,"fp":0,"fn":1,"precision":100,"recall":66.7,"edits":3}
+{"judgeN":10,"agree":0}
+{"prefix":"{\"customer\":","model":"qwen3:4b","hits":[0,0,0,0,0,0],"correct":0,"total":30,"invalid":5,"ms":97682,"tp":0,"fp":0,"fn":3,"precision":null,"recall":0,"edits":33}
+{"prefix":"{\"customer\":","model":"PixelBench-Qwen3-VL-2B-PRT","hits":[3,4,4,3,4,4],"correct":22,"total":30,"invalid":1,"ms":7213,"tp":0,"fp":0,"fn":3,"precision":null,"recall":0,"edits":11}

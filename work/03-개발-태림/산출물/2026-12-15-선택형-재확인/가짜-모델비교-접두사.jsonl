@@ -1,0 +1,13 @@
+{"prefix":"{\"customer\":","inputs":"f9726efc0cc2c5c9e87b6204c855d9146d2d550e2a872fe6b8517e8e7c855166","seed":42,"temperature":0,"timeoutMs":120000,"mode":"개발 2차 축약 JSON, 스키마 강제 없음"}
+{"model":"qwen3:4b","digest":"359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7","host":"127.0.0.1","port":11435,"cloudEnabled":false}
+{"id":"D1","ms":24402,"invalid":true,"length":5109,"sha256":"78771f14a4bbf26e876eaa034ce49672860f716621c7fbdc8650cccf38a9f66d"}
+{"id":"D2","ms":15075,"invalid":true,"length":3172,"sha256":"a05543055dbdfc12ad7d19928671a1cb868d5dc0eece972bf2d90eb92a869e9f"}
+{"id":"D3","ms":17941,"invalid":true,"length":3992,"sha256":"b8f2395f689149f59786b4c069477a7f765e391070085608a4344f68732bfdd0"}
+{"id":"D4","ms":23074,"invalid":true,"length":3876,"sha256":"b133683ce724b93f2c0278d1013fb7ca52f9aa9d6270035aa63fd846ccddd625"}
+{"id":"D5","ms":17190,"invalid":true,"length":4001,"sha256":"201ece3568e6400a124f4e3a9768cd3aaaea04e8ac7d353eebfda329d7261bc2"}
+{"model":"PixelBench-Qwen3-VL-2B-PRT","digest":"9138aedab77c915e669ed268995b2ed485edc3112d9b3ba4f640057ce0617e59","device":"mps","torch":"2.15.0","transformers":"4.57.6"}
+{"id":"D1","ms":1474,"text":"{\"customer\":null,\"car_model\":\"니로\",\"items\":[{\"part\":\"점화코일\",\"qty\":5,\"side\":null}],\"due\":null,\"ask_back\":[]}"}
+{"id":"D2","ms":1002,"text":"{\"customer\":null,\"car_model\":\"코나\",\"items\":[{\"part\":\"미러\",\"qty\":null,\"side\":null}],\"due\":null,\"ask_back\":[]}"}
+{"id":"D3","ms":2281,"invalid":true,"length":220,"sha256":"7b40aef1723abd4759e57df6f945eeb7b2c905555afe522586cfcab9b5a7ce0c"}
+{"id":"D4","ms":1389,"text":"{\"customer\":null,\"car_model\":\"K5\",\"items\":[{\"part\":\"도어\",\"qty\":1,\"side\":\"왼쪽\"},{\"part\":\"휀더\",\"qty\":2,\"side\":\"오른쪽\"}],\"due\":\"내일 오전\",\"ask_back\":[]}"}
+{"id":"D5","ms":1067,"text":"{\"customer\":null,\"car_model\":null,\"items\":[{\"part\":\"에어컨필터\",\"qty\":null,\"side\":null}],\"due\":null,\"ask_back\":[]}"}
