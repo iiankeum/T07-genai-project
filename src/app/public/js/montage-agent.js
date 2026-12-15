@@ -1,5 +1,5 @@
 import { workspaceDestination } from './montage-agent-nav.js';
-import { createPartsExpert, promptWithPicked } from './montage-agent-parts.js';
+import { createPartsExpert, isVehicleInput, promptWithPicked } from './montage-agent-parts.js';
 import { setupAgentResize } from './montage-agent-resize.js';
 
 // 각 화면에서 시작한 대화, 초안, 후속 작업은 그 화면의 통화에 고정한다.
@@ -24,7 +24,7 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
 
   const placeholderFor = (mode) => mode === 'dot'
     ? 'Dot 대화 MCP에 질문을 남기세요 (대기열 10분 간격 응답)'
-    : mode === 'parts' ? parts.placeholder()
+    : mode === 'parts' ? parts.placeholder(current)
     : '통화 내용, 할일 정리, 문자 초안을 요청하세요';
 
   // Dot 대화 MCP · 부품 전문가 가운데 하나라도 연결되어 있으면 헤더 아래 모드 전환 바를 표시한다.
@@ -349,7 +349,7 @@ export function setupAgent({ api, meta, openCall, notify, navigate, refreshCount
     event.preventDefault();
     if (!current || current.busy) return;
     // 부품 전문가의 「여러 개 고르기」: 보기를 골라 둔 채 보내기(단추 · Enter)를 누르면 고른 것을 보낸다. 글을 같이 적었으면 뒤에 붙인다.
-    const picked = agentMode === 'parts' && partsEnabled ? parts.picked() : [];
+    const picked = agentMode === 'parts' && partsEnabled && !isVehicleInput(input.value) ? parts.picked() : []; // 차대번호 · 차량번호는 그대로 보낸다(새 차 확인)
     const prompt = promptWithPicked(picked, input.value);
     if (prompt) { input.value = ''; void send(prompt); }
   };

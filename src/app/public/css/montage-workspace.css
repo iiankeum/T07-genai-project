@@ -1829,6 +1829,9 @@ body.auth-mode .center-canvas {
 .is-picked .ask-option-mark.is-box::after { content:""; width:6px; height:11px; margin-top:-3px; border:solid var(--semantic-static-white); border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
 .ask-card-go { flex:none; width:100%; height:50px; margin-top:12px; font-size:16px; }
 .ask-card-go:disabled { background:var(--fill-strong); color:var(--label-neutral); cursor:default; }
+.ask-card-owner-input { display:block; box-sizing:border-box; min-width:0; margin-top:6px; cursor:text; }
+.ask-card-consent { display:flex; align-items:flex-start; gap:8px; overflow-wrap:anywhere; }
+.ask-card-consent input { flex:none; margin-top:4px; accent-color:var(--primary-normal); }
 .ask-card-foot { margin-top:12px; font-size:13.5px; text-align:center; color:var(--label-alternative); }
 @media (prefers-reduced-motion:reduce) { .sound-wave::before, .sound-wave::after, .canvas-page, .ask-card.is-new { animation:none; } }
 
