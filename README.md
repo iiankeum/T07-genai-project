@@ -33,6 +33,18 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 > 인간-인공지능협업제품서비스설계 · T07 생성형 AI 팀 프로젝트 · [MIT 라이선스](LICENSE)
 
 
+## 평가 에이전트용: 직접 실행하고 녹화하기
+
+**[평가 데모 가이드](docs/evaluator-demo.md)** 에 가짜 자료로 서버를 켜는 명령, 주문 검토 → 확정 → CSV 검증, 60~90초 녹화 순서가 있다. 계정이나 API 키 없이 재현할 수 있다. 고정 응답 데모와 실제 Whisper·Ollama 테스트는 구분한다.
+
+### 공식 유튜브 쇼츠
+
+[![아차 랩 공식 쇼츠: “라이트 하나요”라고 전화가 오면](https://i.ytimg.com/vi/udH2reDKNck/hqdefault.jpg)](https://www.youtube.com/shorts/udH2reDKNck)
+
+[“라이트 하나요”: 전구인지 램프인지 다시 묻는 상황 보기](https://www.youtube.com/shorts/udH2reDKNck) · [공식 채널의 쇼츠 더 보기](https://www.youtube.com/channel/UC6lKoeTzdm6-jWyx6q_dnfA/shorts)
+
+부품 이름이 불명확한 주문 상황을 담은 홍보 영상이다. 위 실행 가이드의 실제 데모와는 구분한다.
+
 ## 누구를 위한 것인가요
 
 **유선전화로 주문을 받는 자동차 부품 대리점의 주문 담당자.** 통화하면서 품번을 찾고 전산에 넣느라 메모할 손이 없고, 나중에 「두 개라고 했다 / 안 했다」를 확인하려면 녹음을 처음부터 다시 들어야 한다.
@@ -228,3 +240,11 @@ ops/server/    # 데모 서버 배포 장치
 이 프로젝트는 [MIT License](./LICENSE)에 따라 배포됩니다.
 
 제3자 구성요소 고지는 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)에 있습니다.
+
+## English
+
+**Acha turns automotive parts calls into reviewable order drafts.** It links each supported field back to the call transcript so a parts-counter worker can check the source before confirming the order and exporting it for shipping. The AI does not confirm orders.
+
+- **Run and record:** [Evaluator guide](docs/evaluator-demo.md#english-reproduce-and-record-the-evaluator-demo) provides a local launch command, synthetic sample orders, a review-to-CSV walkthrough, and a recording checklist.
+- **Check the processing path:** the reproducible demo uses fixtures. Real Whisper and Ollama testing requires a [prepared Mac and local models](docs/mac-app.md); the demo is not evidence of recognition accuracy.
+- **Project evidence:** see the [installation guide](docs/설치.md), [architecture](docs/architecture.md), and [development log](work/03-개발-태림/LOG.md).
