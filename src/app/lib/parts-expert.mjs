@@ -2,13 +2,22 @@
 // 찾는 방법(품번 장부 · 도면 조회 · AI 지시문)은 이 저장소에 없다. 여기 있는 것은 서버끼리 부르는 코드뿐이다.
 // · PARTS_EXPERT_URL(https) · PARTS_EXPERT_KEY(32자 이상) · PARTS_EXPERT_ACCOUNTS(쓸 수 있는 로그인 계정) 셋이 다 있어야 켜진다.
 // · 주소와 열쇠는 서버 환경변수에서만 읽는다. 브라우저 응답 · 로그 · 저장소에 넣지 않는다.
-// · 차대번호와 답은 DB · 로그에 남기지 않는다(요청 하나가 지나가는 동안 메모리에만 있다).
+// · 차량번호 · 소유자 성함 · 차대번호 · 답은 DB · 로그에 남기지 않는다(요청 하나가 지나가는 동안 메모리에만 있다).
 import { config, secret } from './config.mjs';
 import { HttpError } from './http.mjs';
 
 const START_TIMEOUT_MS = 40_000;   // 방 열기(차대번호 확인) — 저쪽이 줄 서는 중이면 「기다림」으로 답한다
+const PLATE_TIMEOUT_MS = 40_000;
 const SEND_TIMEOUT_MS = 170_000;   // 한 차례 답 — 도면을 여러 장 볼 때는 1분 넘게 걸린다
 const SHORT_TIMEOUT_MS = 20_000;   // 진행 표시 · 도면
+export const PLATE_TOKEN_RE = /^v\.[A-Za-z0-9_-]{40,80}$/;
+
+const PLATE_ERRORS = {
+  plate: '차량번호를 확인해 주세요. 예: 12가3456',
+  owner: '소유자 성함과 동의를 확인해 주세요.',
+  pick: '차량 후보를 다시 골라 주세요.',
+  token: '차량 확인 정보가 만료되었습니다. 차량번호를 다시 넣어 주세요.',
+};
 
 let testFetch = null;
 export function setPartsExpertFetchForTest(fn) {
@@ -95,13 +104,43 @@ export async function partsExpertPing(timeoutMs) {
   return res.status < 500;
 }
 
-/** 차대번호로 상담을 연다. → { state:'ready', sid, car } 또는 { state:'wait' }(차를 확인하는 중 — 같은 요청을 다시 보낸다) */
-export async function partsStart(vin) {
-  const res = await call('POST', '/api/partner/start', { vin }, START_TIMEOUT_MS);
+/** 차량번호로 확인한 차의 정보와 봉인 번호 또는 다음 확인 단계만 돌려준다. */
+export async function partsPlate(body) {
+  const res = await call('POST', '/api/partner/plate', body, PLATE_TIMEOUT_MS);
+  if (res.status === 429) throw limited();
+  if ([401, 403, 404].includes(res.status)) throw unavailable();
+  if (![200, 202, 400].includes(res.status)) throw busy();
+  const data = await json(res);
+  const token = typeof data.token === 'string' && PLATE_TOKEN_RE.test(data.token) ? data.token : '';
+  if (res.status === 202) return token ? { state: 'wait', token } : { state: 'wait' };
+  if (res.status === 400 && typeof data.error === 'string' && Object.hasOwn(PLATE_ERRORS, data.error)) {
+    throw new HttpError(400, 'bad_' + data.error, PLATE_ERRORS[data.error]);
+  }
+  if (res.status !== 200) throw busy();
+
+  const name = text(data.vehicle?.name, 80);
+  if (token && name) return { token, vehicle: { name, built: text(data.vehicle.built, 40) } };
+  if (typeof data.ref === 'string' && data.ref.length <= 80 && data.ref.trim() && Array.isArray(data.cars) && data.cars.length) {
+    const cars = data.cars.slice(0, 21).map((car) => ({
+      name: text(car?.name, 80), built: text(car?.built, 40), kind: text(car?.kind, 40),
+    }));
+    // 후보 순번을 그대로 돌려보내므로 일부 후보를 걸러내면 안 된다.
+    if (cars.every((car) => car.name)) return { ref: data.ref, cars };
+  }
+  if (data.need === 'owner') return { need: 'owner' };
+  if (['notfound', 'mismatch', 'not_configured', 'error'].includes(data.result)) return { result: data.result };
+  throw busy();
+}
+
+/** 차대번호 또는 봉인 번호로 상담을 연다. { state:'wait' } 면 같은 요청을 다시 보낸다. */
+export async function partsStart(input) {
+  const { vin, token } = typeof input === 'string' ? { vin: input } : input;
+  const res = await call('POST', '/api/partner/start', token ? { token } : { vin }, START_TIMEOUT_MS);
   const data = await json(res);
   if (res.status === 202) return { state: 'wait' };
   if (res.status === 200 && text(data.sid, 80)) return { state: 'ready', sid: text(data.sid, 80), car: text(data.car, 80) };
   if (res.status === 400 && data.error === 'vin') throw new HttpError(400, 'bad_vin', '차대번호 17자리를 확인해 주세요.');
+  if (res.status === 400 && data.error === 'token') throw new HttpError(400, 'bad_token', PLATE_ERRORS.token);
   if (res.status === 404 && data.error === 'notfound') throw new HttpError(404, 'parts_vin_notfound', '그 차대번호로 차를 찾지 못했습니다. 번호를 확인해 주세요.');
   if (res.status === 404 && data.error === 'car') throw new HttpError(404, 'parts_car_unsupported', '이 차는 아직 부품 전문가가 준비하지 못한 차종입니다.');
   if (res.status === 429) throw limited();

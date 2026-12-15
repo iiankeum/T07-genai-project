@@ -1,4 +1,4 @@
-// 부품 전문가 연결(껍데기) 시험 — 바깥 서비스는 가짜 fetch 로 대신한다(실제 연결 · 실제 차대번호 없음).
+// 부품 전문가 연결(껍데기) 시험 — 바깥 서비스는 가짜 fetch 로 대신한다. 차대번호 · 차량번호 · 성함은 가짜 값이다.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -19,13 +19,17 @@ delete process.env.PARTS_EXPERT_ACCOUNTS;
 const { buildRouter, createApp } = await import('../server.mjs');
 const { db, withWorkspace, nowIso } = await import('../lib/db.mjs');
 const { browserAccess } = await import('../lib/auth.mjs');
-const { setPartsExpertFetchForTest } = await import('../lib/parts-expert.mjs');
+const { partsPlate, setPartsExpertFetchForTest } = await import('../lib/parts-expert.mjs');
 const { findVin, maskVin, questionWithoutVin, promptWithPicked, createPartsExpert } = await import('../public/js/montage-agent-parts.js');
 const { clampAgentWidth, AGENT_MIN, AGENT_MAX } = await import('../public/js/montage-agent-resize.js');
 
 const SERVICE = 'https://parts-expert.example.test';
 const KEY = 'test-parts-expert-key-' + 'k'.repeat(24);
 const VIN = 'KNAL341CBKU888888'; // 지어낸 번호
+const PLATE = '12가3456';
+const OWNER = '홍길동';
+const TOKEN = 'v.' + 'aB_-'.repeat(12);
+const PLATE_PATH = '/api/assistant/parts/plate';
 const SID = 'a1b2c3d4e5f6a7b8c9d0';
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const consent = { agreeTerms: true, agreePrivacy: true };
@@ -99,6 +103,7 @@ test('허용한 로그인 계정에만 켜진다 — 데모 접속과 다른 계
   for (const cookie of [undefined, otherCookie]) {
     for (const [method, url, body] of [
       ['POST', '/api/assistant/parts/start', { vin: VIN }],
+      ['POST', PLATE_PATH, { plate: PLATE }],
       ['POST', '/api/assistant/parts/send', { sid: SID, message: '워터펌프' }],
       ['GET', '/api/assistant/parts/progress?sid=' + SID],
       ['GET', '/api/assistant/parts/figure?sid=' + SID + '&no=12345-AB000'],
@@ -227,7 +232,118 @@ test('남이 연 상담은 못 쓰고, 닫힌 상담 · 닫힌 문은 한국어 
   assert.equal((await unknown.json()).error, 'parts_vin_notfound');
 });
 
-test('차대번호 · 품번 · 열쇠는 이 서버의 저장 파일에 남지 않는다', () => {
+test('차량번호 조회는 정해진 응답 칸과 값만 돌려준다', async () => {
+  configure('parts-demo@shop.test');
+  calls.length = 0;
+  const vehicle = { name: '가짜 차', built: '2022-05' };
+  const car = { ...vehicle, kind: '승용' };
+  const extra = { vin: VIN, plate: PLATE, owner: OWNER };
+  const cases = [
+    [200, { token: TOKEN, vehicle: { ...vehicle, ...extra } }, { token: TOKEN, vehicle }],
+    [200, { ref: '가짜 참조', cars: [{ ...car, ...extra }, { ...car, name: '두 번째 차' }] },
+      { ref: '가짜 참조', cars: [car, { ...car, name: '두 번째 차' }] }],
+    [200, { need: 'owner' }, { need: 'owner' }],
+    [202, { wait: true }, { state: 'wait' }],
+    [202, { wait: true, token: TOKEN }, { state: 'wait', token: TOKEN }],
+    [202, { wait: true, token: VIN }, { state: 'wait' }],
+  ];
+  for (const result of ['notfound', 'mismatch', 'not_configured', 'error']) cases.push([200, { result }, { result }]);
+  for (const [status, body, expected] of cases) {
+    upstream = (url, init) => {
+      assert.ok(init.signal instanceof AbortSignal);
+      return json({ ...body, ...extra }, status);
+    };
+    assert.deepEqual(await partsPlate({ plate: PLATE }), expected);
+  }
+  assert.deepEqual(calls[0], { url: SERVICE + '/api/partner/plate', method: 'POST', auth: 'Bearer ' + KEY, body: { plate: PLATE } });
+
+  for (const [status, body, expectedStatus, code] of [
+    [429, { result: 'limit' }, 429, 'parts_expert_limit'],
+    [401, {}, 503, 'parts_expert_unavailable'],
+    [404, {}, 503, 'parts_expert_unavailable'],
+    [503, { result: 'down' }, 502, 'parts_expert_busy'],
+    [500, {}, 502, 'parts_expert_busy'],
+    [200, { token: VIN, vehicle }, 502, 'parts_expert_busy'],
+    [200, { ref: '가짜 참조', cars: [null, car] }, 502, 'parts_expert_busy'],
+    ...['plate', 'owner', 'pick', 'token'].map((error) => [400, { error }, 400, 'bad_' + error]),
+  ]) {
+    upstream = () => json(body, status);
+    await assert.rejects(partsPlate({ plate: PLATE }), { status: expectedStatus, code });
+  }
+});
+
+test('차량번호 입력은 정리하고 네 가지 요청 모양만 바깥으로 넘긴다', async () => {
+  configure('parts-demo@shop.test');
+  calls.length = 0;
+  const post = (body) => request(PLATE_PATH, { method: 'POST', cookie: demoCookie, body });
+  upstream = () => json({ need: 'owner' });
+  for (const [input, expected] of [
+    [{ plate: ' 12 가-3456 ', ignored: VIN }, { plate: PLATE }],
+    [{ plate: '서울 123 가-4567' }, { plate: '서울123가4567' }],
+    [{ plate: PLATE, ref: '가짜 참조', pick: 0 }, { plate: PLATE, ref: '가짜 참조', pick: 0 }],
+    [{ plate: PLATE, owner: ' 홍 길동 ', agree: true }, { plate: PLATE, owner: '홍 길동', agree: true }],
+    [{ plate: PLATE, token: TOKEN }, { plate: PLATE, token: TOKEN }],
+  ]) {
+    const res = await post(input);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await res.json(), { need: 'owner' });
+    assert.deepEqual(calls.at(-1).body, expected);
+  }
+
+  calls.length = 0;
+  for (const input of [
+    {}, { plate: VIN }, { plate: 123456 }, { plate: '서울시12가3456' },
+    { plate: PLATE, owner: OWNER }, { plate: PLATE, agree: true }, { plate: PLATE, owner: OWNER, agree: 'true' },
+    { plate: PLATE, owner: '길동1', agree: true }, { plate: PLATE, owner: ' ', agree: true },
+    { plate: PLATE, owner: '가'.repeat(21), agree: true },
+    { plate: PLATE, ref: 'x', pick: '0' }, { plate: PLATE, ref: 'x', pick: -1 },
+    { plate: PLATE, ref: 'x', pick: 21 }, { plate: PLATE, ref: 'x', pick: 1.5 },
+    { plate: PLATE, ref: 'x'.repeat(81), pick: 0 }, { plate: PLATE, ref: ' ', pick: 0 },
+    { plate: PLATE, pick: 0 }, { plate: PLATE, ref: 'x' }, { plate: PLATE, token: VIN },
+    { plate: PLATE, token: TOKEN, owner: OWNER, agree: true },
+  ]) {
+    const res = await post(input);
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).message, /[가-힣]/);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('봉인 번호로 상담을 열고 방을 연 계정에만 묶는다', async () => {
+  configure('parts-demo@shop.test, ' + otherId);
+  calls.length = 0;
+  const post = (body) => request('/api/assistant/parts/start', { method: 'POST', cookie: demoCookie, body });
+  for (const input of [{ token: TOKEN, vin: VIN }, { token: VIN }, { token: null }, {}]) {
+    assert.equal((await post(input)).status, 400);
+  }
+  assert.equal(calls.length, 0);
+
+  upstream = () => json({ wait: true }, 202);
+  assert.deepEqual(await (await post({ token: TOKEN })).json(), { state: 'wait' });
+  upstream = () => json({ sid: SID, car: '가짜 차', vin: VIN });
+  assert.deepEqual(await (await post({ token: TOKEN })).json(), { state: 'ready', sid: SID, car: '가짜 차' });
+  assert.deepEqual(calls.map(({ body }) => body), [{ token: TOKEN }, { token: TOKEN }]);
+  assert.equal((await request('/api/assistant/parts/progress?sid=' + SID, { cookie: otherCookie })).status, 410);
+});
+
+test('차량번호 · 성함은 조회 오류 안내와 서버 로그에 남지 않는다', async (t) => {
+  configure('parts-demo@shop.test');
+  const logs = ['log', 'warn', 'error'].map((level) => t.mock.method(console, level, () => {}));
+  upstream = () => { throw new Error(PLATE + ' ' + OWNER); };
+  const res = await request(PLATE_PATH, { method: 'POST', cookie: demoCookie, body: { plate: PLATE, owner: OWNER, agree: true } });
+  assert.equal(res.status, 502);
+  const response = await res.json();
+  assert.equal(response.error, 'parts_expert_network');
+  const logged = logs.flatMap((log) => log.mock.calls.map(({ arguments: args }) => args.join(' '))).join('\n');
+  assert.match(logged, /502 parts_expert_network POST/);
+  for (const value of [PLATE, OWNER]) {
+    assert.ok(!logged.includes(value));
+    assert.ok(!JSON.stringify(response).includes(value));
+  }
+});
+
+test('차량번호 · 성함 · 차대번호 · 품번 · 열쇠는 이 서버의 저장 파일에 남지 않는다', () => {
   const files = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
@@ -239,7 +355,7 @@ test('차대번호 · 품번 · 열쇠는 이 서버의 저장 파일에 남지 
   assert.ok(files.length > 0);
   for (const file of files) {
     const bytes = readFileSync(file);
-    for (const secretText of [VIN, '12345-AB000', KEY, SID]) {
+    for (const secretText of [PLATE, OWNER, '홍 길동', TOKEN, VIN, '12345-AB000', KEY, SID]) {
       assert.equal(bytes.includes(Buffer.from(secretText)), false, `${path.basename(file)} 에 ${secretText.slice(0, 6)}… 이 남았다`);
     }
   }
