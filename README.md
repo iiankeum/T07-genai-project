@@ -35,7 +35,9 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 
 ## 평가 에이전트용: 직접 실행하고 녹화하기
 
-**[평가 데모 가이드](docs/evaluator-demo.md)** 에 가짜 자료로 서버를 켜는 명령, 주문 검토 → 확정 → CSV 검증, 60~90초 녹화 순서가 있다. 계정이나 API 키 없이 재현할 수 있다. 고정 응답 데모와 실제 Whisper·Ollama 테스트는 구분한다.
+**[공개 웹 데모 바로 열기](https://t07.3-39-67-126.sslip.io/app#/calls)** · **[로컬 실행·녹화 가이드](docs/evaluator-demo.md)** 에 가짜 자료로 서버를 켜는 명령, 주문 검토 → 확정 → CSV 검증, 60~90초 녹화 순서가 있다. 계정이나 API 키 없이 재현할 수 있다. 고정 응답 데모와 실제 Whisper·Ollama 테스트는 구분한다.
+
+**로컬 LLM 평가:** 가짜 주문 10건에서 기본 지시 47/60칸, 1차 53/60칸, 2차 59/60칸이 맞았다. 2차는 불필요한 질문 4건과 좌우 정정 오류 1건이 남아 운영 지시는 바꾸지 않았다. [평가 설계와 검증 범위](docs/evaluator-demo.md#5-로컬-llm-평가-결과)
 
 ### 공식 유튜브 쇼츠
 
@@ -247,4 +249,5 @@ ops/server/    # 데모 서버 배포 장치
 
 - **Run and record:** [Evaluator guide](docs/evaluator-demo.md#english-reproduce-and-record-the-evaluator-demo) provides a local launch command, synthetic sample orders, a review-to-CSV walkthrough, and a recording checklist.
 - **Check the processing path:** the reproducible demo uses fixtures. Real Whisper and Ollama testing requires a [prepared Mac and local models](docs/mac-app.md); the demo is not evidence of recognition accuracy.
+- **Local LLM evaluation:** on ten synthetic holdout calls, default instructions matched 47/60 fields and revision 2 matched 59/60; unnecessary questions rose from 0 to 4, so the production prompt was not changed. [Results and limits](docs/evaluator-demo.md#5-로컬-llm-평가-결과).
 - **Project evidence:** see the [installation guide](docs/설치.md), [architecture](docs/architecture.md), and [development log](work/03-개발-태림/LOG.md).
