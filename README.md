@@ -208,5 +208,23 @@ ops/server/    # 데모 서버 배포 장치
 제품을 내 컴퓨터나 팀 서버에서 직접 켜 보는 방법은 **[설치 안내](docs/설치.md)** 에 있다 — 키 없이 샘플 열기 · 내 Mac · 팀 서버 · 처음 쓰는 흐름. 써 보기만 하려면 맨 위 소개 페이지나 [아차(로컬) 설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.1)이 더 빠르다.
 
 
-## 라이선스
-[MIT 라이선스](LICENSE) · [제3자 구성요소 고지](THIRD_PARTY_NOTICES.md)
+## Acknowledgments
+
+이 프로젝트는 2026학년도 2학기 한양대학교 산업융합학부
+「인간-인공지능협업제품서비스설계」 수업(담당 교수 정철현 (inbass@hanyang.ac.kr))의
+팀 프로젝트 결과물입니다.
+
+### 저작자
+
+| 이름 | 소속 학과 | 이메일 |
+| --- | --- | --- |
+| 금강현 | 산업융합학부 | hy3231@gmail.com |
+| 김남희 | 산업융합학부 | knh5131@gmail.com |
+| 배한결 | 산업융합학부 | dmms0830@gmail.com, dmms0830@hanyang.ac.kr |
+| 신태림 | 산업융합학부 | taeshindev@gmail.com |
+
+### 라이선스
+
+이 프로젝트는 [MIT License](./LICENSE)에 따라 배포됩니다.
+
+제3자 구성요소 고지는 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)에 있습니다.
